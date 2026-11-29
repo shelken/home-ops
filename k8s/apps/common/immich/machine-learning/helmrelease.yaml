@@ -36,6 +36,8 @@ spec:
               TZ: ${TIMEZONE}
               MPLCONFIGDIR: /cache/matplotlib
               MACHINE_LEARNING_MODEL_TTL: "120"
+              # >1 会为 OCR 识别建 (1, N) 两套 CUDA Session 分桶；设为 1 仅保留单套分桶以减少显存占用
+              MACHINE_LEARNING_MAX_BATCH_SIZE__OCR: "1"
               # CUDA 后端启用 v2 会强制 FP16 推理，可大幅降显存但无 Tensor Core 的显卡吞吐极低；
               # 仅在显存不足时启用，启用后模型落到 /cache/<task>/<model>/v2/，需留意清理外层旧缓存
               # MACHINE_LEARNING_MODEL_REVISION: v2
