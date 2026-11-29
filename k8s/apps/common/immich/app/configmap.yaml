@@ -10,6 +10,8 @@ data:
   IMMICH_MACHINE_LEARNING_URL: http://immich-machine-learning.default.svc.cluster.local:3003
   PUBLIC_IMMICH_SERVER_URL: https://photo.${INTERNAL_DOMAIN}
   # SETTINGS
+  # 上游 v3.4.2 未设 IMMICH_HOST 时默认 ::，OTel PrometheusExporter 拼出无方括号 URL 导致 /metrics 返回 400
+  IMMICH_HOST: "0.0.0.0"
   IMMICH_LOG_LEVEL: log
   UPLOAD_LOCATION: /usr/src/app/upload
   # REDIS
