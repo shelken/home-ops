@@ -34,7 +34,7 @@ spec:
           app:
             image:
               repository: ghcr.io/metatube-community/metatube-server
-              tag: 1.4.0@sha256:04d58879b76624e180cfdb24cde042b657189eabd3bd4cba851f1d56f7a5be82
+              tag: 1.4.1@sha256:3717db70cb73036a872fe634e48fab2e4e6270c8665a05de197c85d7c854a1e3
             env:
               PORT: &port 8080
               # DB_AUTO_MIGRATE 会在首次启动时自动创建表结构
