@@ -1,191 +1,139 @@
 ---
 name: authelia-integration
-description: 在 home-ops 中为服务接入 Authelia。Use when 服务无原生 SSO 需网关 extAuth、服务支持声明式 OIDC、或将已有 components/authelia 迁移到应用原生 OIDC。
+description: 在 home-ops 中为 apps 或 infra 服务接入 Authelia。Use when 服务无原生 SSO 需网关 extAuth、服务支持声明式 OIDC、或将已有 components/authelia 迁移到应用原生 OIDC。
 ---
 
 # Authelia 接入 SOP
 
-## 目标
+## 1. 分流与前置读取
 
 按服务能力只选一条路径：
 
 ```text
 服务需要认证
-├─ 不支持原生 SSO → A. 网关 extAuth
-├─ 支持声明式 OIDC，当前无网关 extAuth → B. 原生 OIDC
-└─ 支持声明式 OIDC，当前已有网关 extAuth → C. 迁移到原生 OIDC
+├─ 不支持声明式 OIDC → A. 网关 extAuth（components/authelia）
+├─ 支持声明式 OIDC，当前无 extAuth → B. 全新原生 OIDC
+└─ 支持声明式 OIDC，当前已有 extAuth → C. 迁移到原生 OIDC
 ```
 
-声明式 OIDC 指 client ID、client secret、issuer、callback 等配置可由环境变量或受 Git 管理的配置文件注入
+声明式 OIDC 指 client ID、client secret、issuer、callback 等可由环境变量或受 Git 管理的配置注入，重启后自动复现。
 
 开始前读取：
 
-- `docs/ARCHITECTURE.md`，确认 Flux 的 infra → apps 顺序
-- `.taskfile/secret.yaml`，使用现有密钥 task
-- `k8s/infra/common/security/authelia/app/configuration.yaml`，参考相同协议客户端
-- 目标服务的 `ks.yaml`、Route、ExternalSecret 与上游 OIDC 文档
+- `docs/ARCHITECTURE.md`（Flux 的 infra → apps 顺序与域名分层）
+- `docs/runbooks/secrets.md`（ESO / Bitwarden Secrets Manager 约束）
+- `.taskfile/secret.yaml`（现有密钥 task）
+- `k8s/infra/common/security/authelia/app/configuration.yaml`（参考同协议 client 与 `claims_policies`）
+- 目标服务的 `ks.yaml`、HTTPRoute、ExternalSecret 与上游认证文档
 
-## 共同调查
+## A. 网关 extAuth（无原生 SSO）
 
-1. 确认服务是否原生支持 OIDC/OAuth2，优先查上游当前文档
-2. 记录 callback URI、scopes、token endpoint auth method、PKCE、grant type、response type
-3. 确认配置可声明式注入，要求重启后仍可复现
-4. 找一个协议行为最接近的现有 client，当字段参考，不复制无依据字段
+1. 在目标 `ks.yaml` 的 `spec` 引入组件（`apps/common/<app>` 为 4 层 `../../../../components/authelia`，`infra/common/<category>/<app>` 为 5 层 `../../../../../components/authelia`）：
 
-完成标准：每个 Authelia client 字段都能对应上游要求，尤其是 `token_endpoint_auth_method`
+   ```yaml
+   components:
+     - ../../../../components/authelia
+   postBuild:
+     substitute:
+       APP: <app>
+       # 仅当目标 HTTPRoute 名与 ${APP} 不同时补充
+       # AUTHELIA_ROUTE: <route-name>
+   ```
 
-## A. 服务不支持原生 SSO
+2. 检查 `k8s/infra/common/security/authelia/app/referencegrant.yaml`：若目标服务所在命名空间尚未在 `spec.from` 登记，必须同步追加，否则 Envoy Gateway 拒绝跨命名空间 `extAuth`
+3. 单 `ks.yaml` 需保护多条 HTTPRoute 时，在 `spec.patches` 向 `/spec/targetRefs/-` 追加其余 Route。因 Flux `patches` 在 `postBuild.substitute` 之前执行，target 须按 `group: gateway.envoyproxy.io` + `kind: SecurityPolicy` 匹配（参考 `k8s/infra/common/observability/kube-prometheus-stack/ks.yaml`）
+4. 若外部健康检查经过该 Route：优先复用 `configuration.yaml` 已放行的 `^/healthz.*$` / `^/ping.*$`；确未覆盖时，为准确域名与准确路径补充最小 `access_control` bypass（注意 `*.${INTERNAL_DOMAIN}` 与 `*.${MAIN_DOMAIN}` 需分别匹配）
 
-在目标 `ks.yaml` 的 `spec` 中引入组件：
-
-```yaml
-components:
-  - ../../../../components/authelia
-postBuild:
-  substitute:
-    APP: <app>
-```
-
-路径深度按目标目录调整，默认组件以 `${APP}` 查找同名 HTTPRoute，Route 名不同则补充：
-
-```yaml
-postBuild:
-  substitute:
-    APP: <app>
-    AUTHELIA_ROUTE: <route-name>
-```
-
-检查 `k8s/components/authelia/securitypolicy.yaml` 获取当前行为，不在 skill 复制策略细节
-
-如果外部健康检查也经过该 Route：
-
-- 优先使用 `configuration.yaml` 已统一放行的健康路径
-- 仅在真实探测路径未覆盖时，为准确域名和准确路径增加最小 bypass
-- 保持业务路径由 extAuth 保护
-
-完成标准：渲染结果存在目标 Route 对应的 `SecurityPolicy`，未认证业务请求被拦截，健康检查仍成功
+完成标准：离线 `flux build ks` 渲染结果包含目标 Route 对应的 `SecurityPolicy`，跨命名空间已放行，未认证业务请求被拦截且健康检查通过。
 
 ## B. 全新接入原生 OIDC
 
-### 1. 注册 Authelia client
+### 1. 调查上游协议
 
-在 `identity_providers.oidc.clients` 增加最小 client：
+核对上游文档并记录：callback URI、scopes、`token_endpoint_auth_method`、PKCE、grant type、response type 及所需的 ID token claims（如 `groups` / `email` / `preferred_username`）。对照 `configuration.yaml` 中协议最接近的现有 client 核对字段。
+
+完成标准：每个 Authelia client 字段均有上游文档或运行证据对应，特别是 `token_endpoint_auth_method`。
+
+### 2. 注册 Authelia client
+
+在 `k8s/infra/common/security/authelia/app/configuration.yaml` 的 `identity_providers.oidc.clients` 增加最小 client（按暴露范围选 `${INTERNAL_DOMAIN}` 或 `${MAIN_DOMAIN}`）：
 
 ```yaml
 - client_id: "<app>"
   client_name: "<display-name>"
-  client_secret: ""
+  client_secret: "" # 或模板注入：'{{ secret "/config/secret/<APP>_OAUTH_CLIENT_DIGEST" }}'
   public: false
   authorization_policy: "two_factor"
   pre_configured_consent_duration: 1y
   redirect_uris:
-    - "https://<subdomain>.${MAIN_DOMAIN}/<callback>"
+    - "https://<subdomain>.${INTERNAL_DOMAIN}/<callback>"
   scopes: ["openid", "profile", "email"]
   response_types: ["code"]
   grant_types: ["authorization_code"]
   token_endpoint_auth_method: "<method-required-by-app>"
 ```
 
-只保留应用明确需要的字段，`token_endpoint_auth_method` 必须来自应用文档或运行证据，不能从相邻 client 猜测
+若应用需要额外 ID token 字段或按 `admins` 组映射角色，引用或新增 `claims_policies`（参考 `configuration.yaml` 中的 `grafana`、`flux-operator`）。
 
-### 2. 生成并写入 OIDC 密钥
+### 3. 生成并写入 OIDC 密钥
 
-Client Secret 明文只进入应用对应的 BWS JSON secret，Argon2 digest 可提交到 Authelia 配置
+BWS 凭据由 `.taskfile/scripts/with-bws.sh` 自动从 1Password 注入（无需预先导出 `BWS_ACCESS_TOKEN`）。敏感值只停留在 shell 与 BWS 中，禁止在工具输出、提交、日志或回复中暴露明文，仅使用 key 名校验（`task secret:keys secret="<bws-json-secret>"`）。
 
-先保持新 client 的 `client_secret: ""`，再执行一次初始化 task：
+按目标模式二选一（两种模式均保证明文与 Argon2id digest 来自同一次生成）：
 
-```bash
-task secret:init-authelia-oidc-client \
-  secret="<bws-json-secret>" \
-  key="<APP>_OIDC_CLIENT_SECRET" \
-  client="<app>"
-```
+- **模式 1（推荐，BWS + ExternalSecret 模板注入）**：在 shell 生成随机明文与 Argon2id digest（有 Docker 用 Authelia 镜像，无 Docker 用 `nix run nixpkgs#libargon2` 按 `configuration.yaml` 注释参数生成），分别用 `task secret:set-key` 写入应用 BWS secret（明文）与 Authelia BWS secret（digest），并在 `k8s/infra/common/security/authelia/app/externalsecret.yaml` 映射该 digest key（参考 `grafana`、`flux-operator`）
+- **模式 2（digest 直写 `configuration.yaml`）**：保留新 client 的 `client_secret: ""`（遵循文件 6/8 空格缩进），执行一次：
+  ```bash
+  task secret:init-authelia-oidc-client \
+    secret="<bws-json-secret>" \
+    key="<APP>_OIDC_CLIENT_SECRET" \
+    client="<app>"
+  ```
+  该 task 仅接受空 `client_secret`，避免误轮换在线密钥。
 
-该 task 从 Authelia HelmRelease 读取当前固定镜像版本，在 shell 内一次生成明文与 digest，使用 `secret:set-key` 写入明文，并按唯一 `client_id` 定点设置 digest，它只接受空的 `client_secret`，重复执行会失败，避免误触发在线密钥轮换
+应用另需 session/cookie 签名密钥时，在 shell 内用 `openssl rand -hex 64` 生成后直接经 `task secret:set-key` 写入并 `unset` 变量。
 
-agent 对 BWS 只使用 `secret:init-authelia-oidc-client`、`secret:set-key` 与 `secret:keys`（需要 `BWS_ACCESS_TOKEN`）：
+### 4. 注入应用配置
 
-```bash
-task secret:keys secret="<bws-json-secret>"
-```
+在应用 `ExternalSecret` 中仅映射实际消费的 key（遵循 `docs/runbooks/secrets.md` 的 `dataFrom.extract` + `target.template.data` 写法，一个 target Secret 只由一个 ExternalSecret 管理）。将非敏感项（issuer、client ID、callback URL、scopes、开关）写入 HelmRelease 或受 Git 管理的配置。
 
-应用另需 session/cookie 签名密钥时，以同一闭环直接写入：
-
-```bash
-set -euo pipefail
-bws_secret="<bws-json-secret>"
-session_key="<APP>_AUTH_SECRET"
-session_secret=$(openssl rand -hex 64)
-task secret:set-key \
-  secret="$bws_secret" \
-  key="$session_key" \
-  value="$session_secret" >/dev/null
-unset session_secret
-printf 'session secret stored\n'
-```
-
-敏感值始终停留在 shell 与 BWS 中，工具调用文本、工具输出、提交、日志和回复只出现 key 名
-
-### 3. 注入应用
-
-在应用现有 `ExternalSecret` 中映射实际消费的 key，并通过 `envFrom` 或明确的 env 引用注入，一个 target Secret 只由一个 ExternalSecret 管理
-
-非敏感项写入 HelmRelease 或受 Git 管理的配置，例如：
-
-- OIDC issuer
-- client ID
-- callback/external URL
-- scopes
-- 启用认证的开关
-
-完成标准：Pod 环境中存在所需 key 名，Git 与渲染输出没有明文 secret
+完成标准：Pod 环境中存在所需 key 名，Git 与渲染产物无明文 secret。
 
 ## C. 从网关 extAuth 迁移到原生 OIDC
 
-先完整执行 B，再清理旧链路：
+完整执行 B，再清理旧 extAuth：
 
-1. 从目标 `ks.yaml` 删除 `components/authelia`
-2. 删除只为该服务 extAuth 健康检查添加的 Authelia `access_control` bypass
-3. 保留应用原生认证明确豁免的健康路径
-4. 渲染确认旧 `SecurityPolicy` 已从期望状态消失
-5. 部署后确认 Flux prune 已删除集群中的旧 `SecurityPolicy`
+1. 从目标 `ks.yaml` 移除 `components/authelia`（及仅为它添加的 `AUTHELIA_ROUTE` / 多路由 patch）
+2. 删除 `configuration.yaml` 中仅为该服务 extAuth 健康检查添加的 `access_control` bypass
+3. 保留应用原生认证明确豁免的健康路径（注：同一应用下若另挂独立辅助 Route 如 `code-server` 且无原生 OIDC，可继续单独挂 `components/authelia`，同一 Route 只保留单层认证）
+4. 用 `flux build ks` 确认旧 `SecurityPolicy` 已从渲染结果消失；部署后确认 Flux prune 已清除集群内旧对象
 
-迁移期间不保留双层认证，一个入口只由应用原生 OIDC 负责登录流程
+完成标准：业务请求直达应用原生 OIDC 登录流程，集群无该 Route 的旧 `SecurityPolicy`，健康检查通过。
 
-完成标准：业务请求直接进入应用登录流程，集群中无该服务旧 extAuth `SecurityPolicy`，健康检查正常
+## 2. 离线验证与顺序部署
 
-## 验证与部署
-
-提交前：
+提交前在仓库根目录执行（普通 `kustomize build` 不会展开 Flux `ks.yaml` 的 `components`，必须用 `flux build ks` 验证 `SecurityPolicy`）：
 
 ```bash
-kustomize build <app-dir>
-kustomize build k8s/infra/staging
-kustomize build k8s/apps/staging
+mise exec -- flux build ks <ks-name> -n <ks-ns> \
+  --path ./k8s/<target-app-dir> \
+  --kustomization-file ./k8s/<target-ks-file> \
+  --dry-run | grep -E 'kind: (SecurityPolicy|HTTPRoute|ExternalSecret)'
+
+task flux:validate-schemas
 prek run --files <modified-files>
 ```
 
-部署严格按顺序：
+推送后严格按 `infra → apps` 顺序验证：
 
-1. push 后先让 `flux-system/infra` 与 Authelia Ready
-2. 确认 Authelia rollout 成功且新日志无 client 配置错误
-3. 再同步 apps，确认目标 ExternalSecret、HelmRelease 与 Pod Ready
-4. A 路径确认 `SecurityPolicy` 存在，B/C 路径确认不存在
-5. 验证健康端点
-6. 由浏览器完成一次真实登录与退出，期间同时观察应用和 Authelia 日志
-
-OIDC 回调失败时，先对照双方日志中的实际认证方式，出现 `client authentication failed` 时，核对 `token_endpoint_auth_method`，修改 Authelia client 与应用真实行为一致的值
-
-## 交付检查
-
-- 已明确选择 A、B 或 C
-- callback、scope、PKCE 和 token 认证方式均有上游依据或运行证据
-- agent 未读取或输出 secret value
-- OIDC client 使用 `task secret:init-authelia-oidc-client` 初始化，其他密钥使用 `task secret:set-key` 写入，用 `task secret:keys` 验证 key 名
-- Authelia digest 与应用明文 Client Secret 来自同一次生成
-- ExternalSecret 只暴露应用实际消费的 key
-- infra Ready 后才处理 apps
-- 浏览器登录、退出与健康检查均通过
+1. 先等待 `flux-system/infra` 与 `security/authelia` Ready，核查新 Pod 日志无 client 配置错误：
+   ```bash
+   mise exec -- kubectl -n security rollout status deploy/authelia
+   mise exec -- kubectl -n security logs deploy/authelia --since=5m
+   ```
+2. 再等待目标 Kustomization（`infra` 或 `apps`）、`ExternalSecret`、`HelmRelease` 与 Pod Ready
+3. 核对 `SecurityPolicy` 状态（A 路径存在且 Accepted，B/C 路径不存在）并验证健康端点
+4. 通过浏览器完成一次真实登录与退出，同步观察应用与 Authelia 日志；回调报 `client authentication failed` 时，对照双方日志核对 `token_endpoint_auth_method` 并以应用实际行为为准修正
 
 ## 官方参考
 

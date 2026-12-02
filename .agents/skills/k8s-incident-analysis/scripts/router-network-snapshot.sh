@@ -7,14 +7,14 @@ usage() {
   router-network-snapshot.sh <ROUTER_HOST>
 
 可选环境变量:
-  WWAN_IF=phy0-sta0
   WAN_IF=wan
-  WWAN_GW=<wwan 上游网关>
-  WAN_GW=<wan 上游网关>
+  WAN_GW=<wan 上游网关，例如 F50>
   TEST_IP=223.5.5.5
   PROXY_DOMAIN=openai.com
   DIRECT_DOMAIN=qq.com
-  UPSTREAM_DNS=<额外想测的上游 DNS>
+  UPSTREAM_DNS=<额外想测的上游 DNS，例如旁路由地址>
+  WWAN_IF=<仅无线中继场景显式传入，例如 phy0-sta0>
+  WWAN_GW=<仅无线中继场景显式传入>
 EOF
 }
 
@@ -24,23 +24,23 @@ if [[ -z "${ROUTER_HOST}" ]]; then
   exit 1
 fi
 
-WWAN_IF="${WWAN_IF:-phy0-sta0}"
 WAN_IF="${WAN_IF:-wan}"
-WWAN_GW="${WWAN_GW:-}"
 WAN_GW="${WAN_GW:-}"
+WWAN_IF="${WWAN_IF:-}"
+WWAN_GW="${WWAN_GW:-}"
 TEST_IP="${TEST_IP:-223.5.5.5}"
 PROXY_DOMAIN="${PROXY_DOMAIN:-openai.com}"
 DIRECT_DOMAIN="${DIRECT_DOMAIN:-qq.com}"
 UPSTREAM_DNS="${UPSTREAM_DNS:-}"
 
 ssh -o BatchMode=yes -o ConnectTimeout=5 "${ROUTER_HOST}" 'sh -s' -- \
-  "${WWAN_IF}" "${WAN_IF}" "${WWAN_GW}" "${WAN_GW}" "${TEST_IP}" "${PROXY_DOMAIN}" "${DIRECT_DOMAIN}" "${UPSTREAM_DNS}" <<'EOF'
+  "${WAN_IF}" "${WAN_GW}" "${WWAN_IF}" "${WWAN_GW}" "${TEST_IP}" "${PROXY_DOMAIN}" "${DIRECT_DOMAIN}" "${UPSTREAM_DNS}" <<'EOF'
 set -eu
 
-WWAN_IF="$1"
-WAN_IF="$2"
-WWAN_GW="$3"
-WAN_GW="$4"
+WAN_IF="$1"
+WAN_GW="$2"
+WWAN_IF="$3"
+WWAN_GW="$4"
 TEST_IP="$5"
 PROXY_DOMAIN="$6"
 DIRECT_DOMAIN="$7"
@@ -51,20 +51,24 @@ section() {
 }
 
 measure_dns() {
-  local name="$1"
-  local server="$2"
-  local count="${3:-4}"
-  local i=1
+  name="$1"
+  server="$2"
+  count="${3:-4}"
+  i=1
   while [ "$i" -le "$count" ]; do
-    read s _ </proc/uptime
+    read -r s _ </proc/uptime
     if out="$(nslookup "$name" "$server" 2>&1)"; then
       rc=0
     else
       rc=$?
     fi
-    read e _ </proc/uptime
+    read -r e _ </proc/uptime
     elapsed=$(awk -v s="$s" -v e="$e" 'BEGIN{printf "%.3f", e-s}')
-    sample=$(printf '%s\n' "$out" | grep -m1 -E '^Name:|^Address:' || true)
+    # BusyBox nslookup 先输出 Server 的 Address 行，再输出 Name: 与解析结果 Address 行
+    sample=$(printf '%s\n' "$out" | awk '/^Name:/{found=1; next} found && /^Address/{print; exit}')
+    if [ -z "$sample" ]; then
+      sample=$(printf '%s\n' "$out" | tail -n 1)
+    fi
     printf 'query=%s server=%s run=%s rc=%s elapsed=%ss sample=%s\n' "$name" "$server" "$i" "$rc" "$elapsed" "$sample"
     i=$((i + 1))
   done
@@ -78,6 +82,9 @@ section routes
 ip route show default || true
 ip rule show || true
 
+section bgp_protocols
+birdc show protocols 2>/dev/null || true
+
 section interfaces
 ubus call network.interface dump || true
 
@@ -87,37 +94,24 @@ free || true
 printf 'nf_conntrack_count='; cat /proc/sys/net/netfilter/nf_conntrack_count 2>/dev/null || true
 printf 'nf_conntrack_max='; cat /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null || true
 
-section wireless_overview
-iw dev || true
-iwinfo 2>/dev/null || true
-
-section wwan_link
-iw dev "$WWAN_IF" link 2>/dev/null || true
-iw dev "$WWAN_IF" station dump 2>/dev/null || true
-
 section local_dns_listeners
 netstat -lntup 2>/dev/null | grep -E ':53 ' || true
 
-if [ -n "$WWAN_GW" ]; then
-  section ping_wwan_gateway
-  ping -c 10 -W 1 -I "$WWAN_IF" "$WWAN_GW" || true
-fi
+section dnsmasq_uci
+uci show dhcp.@dnsmasq[0] 2>/dev/null | grep -E '\.(server|address|address_as_local)=' || true
+
+section route_to_test_ip
+ip route get "$TEST_IP" || true
 
 if [ -n "$WAN_GW" ]; then
   section ping_wan_gateway
   ping -c 10 -W 1 -I "$WAN_IF" "$WAN_GW" || true
 fi
 
-section route_to_test_ip
-ip route get "$TEST_IP" || true
-
-section ping_test_ip_via_wwan
-ping -c 10 -W 2 -I "$WWAN_IF" "$TEST_IP" || true
-
 section ping_test_ip_via_wan
 ping -c 10 -W 2 -I "$WAN_IF" "$TEST_IP" || true
 
-section dns_local_proxy
+section dns_router_local
 measure_dns "$PROXY_DOMAIN" 127.0.0.1 4
 measure_dns "$DIRECT_DOMAIN" 127.0.0.1 4
 
@@ -127,20 +121,23 @@ if [ -n "$UPSTREAM_DNS" ]; then
   measure_dns "$DIRECT_DOMAIN" "$UPSTREAM_DNS" 4
 fi
 
-if [ -n "$WWAN_GW" ]; then
-  section dns_wwan_gateway
-  measure_dns "$PROXY_DOMAIN" "$WWAN_GW" 4
-  measure_dns "$DIRECT_DOMAIN" "$WWAN_GW" 4
-fi
-
 if [ -n "$WAN_GW" ]; then
   section dns_wan_gateway
   measure_dns "$PROXY_DOMAIN" "$WAN_GW" 4
   measure_dns "$DIRECT_DOMAIN" "$WAN_GW" 4
 fi
 
-section recent_wireless_log
-logread | grep -Ei 'phy0-sta0|phy1-sta0|wpa_supplicant|BEACON-LOSS|deauth|disassoc|disconnect|network.interface.wwan' | tail -n 120 || true
+if [ -n "$WWAN_IF" ]; then
+  section wireless_wwan_link
+  iw dev "$WWAN_IF" link 2>/dev/null || true
+  iw dev "$WWAN_IF" station dump 2>/dev/null || true
+  if [ -n "$WWAN_GW" ]; then
+    ping -c 10 -W 1 -I "$WWAN_IF" "$WWAN_GW" || true
+    measure_dns "$PROXY_DOMAIN" "$WWAN_GW" 4
+  fi
+  ping -c 10 -W 2 -I "$WWAN_IF" "$TEST_IP" || true
+  logread | grep -Ei 'phy0-sta0|phy1-sta0|wpa_supplicant|BEACON-LOSS|deauth|disassoc|disconnect|network.interface.wwan' | tail -n 120 || true
+fi
 
 section recent_dns_log
 logread | grep -Ei 'dnsmasq' | tail -n 120 || true
