@@ -1,6 +1,6 @@
 # kube-prometheus-stack
 
-Prometheus、Alertmanager 与 Grafana 的核心配置见 `app/` 目录，`ks.yaml` 为 Prometheus 和 Alertmanager 路由统一注入 `components/authelia` 鉴权
+Prometheus 与 Alertmanager 的核心配置及配套 Grafana Dashboard CR 见 `app/` 目录（内置 Grafana subchart 已关闭，Grafana 本体部署在同级 `../grafana/`）；`ks.yaml` 为 Prometheus 和 Alertmanager 路由统一注入 `components/authelia` 鉴权
 
 ## 外部与特殊抓取目标（`app/scrapeconfig.yaml`）
 

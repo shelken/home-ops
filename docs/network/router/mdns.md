@@ -51,7 +51,7 @@ ssh <ROUTER> "cat /proc/net/nf_conntrack | grep '<HASS_IOT_IP>' | grep 'dport=<H
 
 常见根因是第 3 步 gateway 为旁路由、第 4 步 `src` 被旁路由 masquerade 改写为旁路由地址：LAN 客户端访问 IoT 网段被默认网关送进旁路由
 
-处理方式是在 nix-config 的 `hosts/router-mine/` 中为 LAN DHCP 声明 option 121（`121,<IOT_SUBNET>,<LAN_ROUTER_IP>`，注意遵循 RFC 3442 同时写明默认路由，见 [DNS 配置与排障](../dns.md)），再通过 `just router::push` 下发（勿在路由器上手改 `uci commit`）。重新获取 DHCP 后，`route -n get <HASS_IOT_IP>` 应指向主路由，conntrack 的 `src` 恢复为客户端自身地址；跨网段经旁路由转发时需确保旁路由放行 `LAN→LAN`、`LAN→WAN` 与 `masq/NAT`
+排查与处理：nix-config 的 `hosts/router-mine/hk1box/dhcp.nix` 已在 `hk1box` DHCP tag 中声明 option 121（直连 `192.168.6.0/24`、默认网关 `hk1box`、`192.168.50.0/24` 与 `192.168.69.0/24` 走 `router-mine`）。遇到该问题时，先核对是否已通过 `just router::push` 下发最新配置，以及故障客户端是否正确命中 `hk1box` DHCP tag（勿在路由器上手改 `uci commit`）。客户端重新获取 DHCP 后，`route -n get <HASS_IOT_IP>` 应指向主路由，conntrack 的 `src` 恢复为客户端自身地址；跨网段经旁路由转发时需确保旁路由放行 `LAN→LAN`、`LAN→WAN` 与 `masq/NAT`
 
 ## 相关文档
 

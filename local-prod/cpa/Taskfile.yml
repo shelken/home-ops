@@ -54,7 +54,7 @@ tasks:
       - mkdir -p {{.STATE}}/config
       - kubectl get secret {{.DEPLOY}}-secret -n {{.NS}} -o jsonpath='{.data.config\.yaml}' | base64 -d > {{.STATE}}/config/config.yaml && chmod 600 {{.STATE}}/config/config.yaml
       - kubectl delete pod {{.MOVER}} -n {{.NS}}
-      - task: local-up
+      - task: _local-up
       - echo "LOCAL $(date -Iseconds)" > {{.STATE}}/.state
       - 'echo "checkout 完成: 数据所有权 = LOCAL, 客户端请把 cpa 端点切到 http://localhost:8317"'
 
@@ -93,12 +93,20 @@ tasks:
       - echo "REMOTE $(date -Iseconds)" > {{.STATE}}/.state
       - 'echo "checkin 完成: 数据所有权 = REMOTE, 记得把客户端端点切回集群入口"'
 
-  local-up:
-    desc: 本地启动 cpa 容器(需先 checkout 拿到 data/config)
+  _local-up:
+    internal: true
     cmds:
       - cmd: '[ -f {{.STATE}}/config/config.yaml ] || { echo "缺 {{.STATE}}/config/config.yaml, 先跑 task checkout"; exit 1; }'
       - mkdir -p {{.STATE}}/data/for-run {{.STATE}}/data/plugins
       - docker compose up -d
+
+  local-up:
+    desc: 本地启动 cpa 容器(仅 LOCAL 状态可用, 防 REMOTE 误启双写)
+    preconditions:
+      - sh: '[ "$(awk "{print \$1}" {{.STATE}}/.state 2>/dev/null)" = "LOCAL" ]'
+        msg: .state 不是 LOCAL, 拒绝启动本地容器(防与集群双写)
+    cmds:
+      - task: _local-up
 
   local-down:
     desc: 停本地 cpa 容器

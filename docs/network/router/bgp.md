@@ -31,7 +31,7 @@ birdc show route
 ip route | grep -E '10\.42\.|192\.168\.69\.'
 ```
 
-预期：`router-mine` 应从三个本地节点分别学到各节点的 `10.42.x.0/24` PodCIDR 以及 `192.168.69.x/32` LoadBalancer 路由
+预期：`router-mine` 应从三个本地节点分别学到各节点的 `10.42.x.0/24` PodCIDR；对于配置了 `externalTrafficPolicy: Local` 的 LoadBalancer 服务，对应的 `192.168.69.x/32` 路由仅由当前存在本地 endpoint 的节点通告，不要把「每个节点都通告所有 LB `/32`」当作健康判据
 
 ## 相关文档
 

@@ -188,7 +188,7 @@ sudo launchctl stop com.apple.smbd && sudo launchctl start com.apple.smbd
 
 配置 Multus 的工作负载不适用滚动更新（RollingUpdate），旧 Pod 尚未释放会导致新 Pod 无法分配 IP 与网卡；挂载 `ReadWriteOnce` PVC 的单实例应用同理
 
-如果上游 chart 默认设置滚动更新，可以用 postRenderer 去除滚动更新策略：
+如果上游 chart 默认设置滚动更新，可以用 `postRenderers` 将策略切换为 `Recreate` 并移除 `rollingUpdate` 字段（仅删除 `rollingUpdate` 不会改变默认的 `RollingUpdate` 策略）：
 
 ```yaml
 postRenderers:
@@ -198,6 +198,9 @@ postRenderers:
             kind: Deployment
             name: xxx
           patch: |-
+            - op: replace
+              path: /spec/strategy/type
+              value: Recreate
             - op: remove
               path: /spec/strategy/rollingUpdate
 ```
