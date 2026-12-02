@@ -48,11 +48,11 @@ spec:
         # 控制面 macOS 宿主机压缩内存占比持续过高时，物理内存余量收窄，可能引发磁盘争用并拖慢 VM 内 etcd
         - alert: SakamotoHostMemoryCompressedHigh
           expr: |
-            node_memory_compressed_bytes{job="sakamoto-host"} / node_memory_total_bytes{job="sakamoto-host"} > 0.35
+            node_memory_compressed_bytes{job="sakamoto-host"} / node_memory_total_bytes{job="sakamoto-host"} > 0.5
           for: 5m
           annotations:
             summary: >-
-              控制面宿主机压缩内存占比已达 {{ $value | humanizePercentage }}（> 35%），
+              控制面宿主机压缩内存占比已达 {{ $value | humanizePercentage }}（> 50%），
               存在触发内存压力与拖慢 VM 内 etcd 的风险
           labels:
             severity: critical
