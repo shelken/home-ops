@@ -148,7 +148,7 @@ ssh <ROUTER> "cat /proc/net/nf_conntrack | grep '<HASS_IOT_IP>' | grep 'dport=<H
 
 处理是在主路由 LAN DHCP 保留默认网关为旁路由，同时在 nix-config 的 `hosts/router-mine/` 中为 LAN DHCP 声明 option 121（`121,<IOT_SUBNET>,<LAN_ROUTER_IP>`，注意遵循 RFC 3442 同时写明默认路由，见 [DNS 配置与排障](../dns-settings.md)），再通过 `just router::push` 下发。切勿仅在路由器上 `uci commit` 手改，下次下发会被覆盖
 
-客户端重新获取 DHCP 后，`route -n get <HASS_IOT_IP>` 的 gateway 应从旁路由变为主路由，conntrack 的 src 也恢复为客户端自身地址。跨网段经旁路由转发时需确保旁路由放行 LAN 侧 masquerade/NAT（详见 [22-tvbox-bypass-router.md](../22-tvbox-bypass-router.md)）
+客户端重新获取 DHCP 后，`route -n get <HASS_IOT_IP>` 的 gateway 应从旁路由变为主路由，conntrack 的 src 也恢复为客户端自身地址。跨网段经旁路由转发时需确保旁路由放行 `LAN→LAN`、`LAN→WAN` 与 `masq/NAT`
 
 ## 相关文档
 

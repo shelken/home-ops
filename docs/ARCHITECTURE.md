@@ -503,6 +503,7 @@ graph TB
 
 > 集群外主机的 Kopia 仓库配置由各主机的密钥管理注入（VPS 侧在 nix-config 的 sops），不提交到 Git
 > 139 云盘是 OpenList 的运行时存储配置，不在 Git 内声明
+> 宿主机 RustFS 提供双端点：CNPG 走内部 HTTPS 代理 `https://rustfs.${INTERNAL_DOMAIN}`，Kopiur 走明文直连 `sakamoto.lan:9000`（控制台 `https://rustfs-ui.${INTERNAL_DOMAIN}`，健康检查 `/health/ready`）
 
 ---
 

@@ -26,4 +26,4 @@ printf '02:%02X:%02X:%02X:%02X:%02X\n' $((RANDOM%256)) $((RANDOM%256)) $((RANDOM
 
 - macvlan 子接口无法直接与同宿主机父接口互通：因此 `multus-ipv6` 与 `multus-iot` 均开启 `sbr`（source-based routing），让探针与集群内流量继续走 `eth0`（Cilium），避免健康检查失败
 - 挂载 `multus-iot` / `multus-homekit` 的 Pod 需调度到具备 `eth1.50` 接口的节点
-- 挂上 Multus 后 Pod 流量部分脱离 Kubernetes 网络策略管控，必须由主路由防火墙按需放行（配置见 nix-config `hosts/router-mine/home-ops/firewall.nix`）
+- 挂上 Multus 后 Pod 流量部分脱离 Kubernetes 网络策略管控，必须由主路由防火墙按需放行（配置见 nix-config `hosts/router-mine/home-ops/firewall.nix`）；家用动态 IPv6 前缀下配合固定 MAC 生成的 EUI-64，主路由目的地址用后缀掩码 `::<EUI-64后缀>/::ffff:ffff:ffff:ffff` 精准放行，无需随前缀变化改规则
