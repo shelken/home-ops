@@ -33,18 +33,23 @@ PROXY_DOMAIN="${PROXY_DOMAIN:-openai.com}"
 DIRECT_DOMAIN="${DIRECT_DOMAIN:-qq.com}"
 UPSTREAM_DNS="${UPSTREAM_DNS:-}"
 
-ssh -o BatchMode=yes -o ConnectTimeout=5 "${ROUTER_HOST}" 'sh -s' -- \
-  "${WAN_IF}" "${WAN_GW}" "${WWAN_IF}" "${WWAN_GW}" "${TEST_IP}" "${PROXY_DOMAIN}" "${DIRECT_DOMAIN}" "${UPSTREAM_DNS}" <<'EOF'
-set -eu
+sh_quote() {
+  local s="${1}"
+  printf "'%s'" "${s//\'/\'\\\'\'}"
+}
 
-WAN_IF="$1"
-WAN_GW="$2"
-WWAN_IF="$3"
-WWAN_GW="$4"
-TEST_IP="$5"
-PROXY_DOMAIN="$6"
-DIRECT_DOMAIN="$7"
-UPSTREAM_DNS="$8"
+# 通过 stdin 注入具名变量而非 SSH 命令行位置参数，避免空字符串在远端 shell 拼接时丢失触发 set -u
+{
+  printf 'WAN_IF=%s\n' "$(sh_quote "${WAN_IF}")"
+  printf 'WAN_GW=%s\n' "$(sh_quote "${WAN_GW}")"
+  printf 'WWAN_IF=%s\n' "$(sh_quote "${WWAN_IF}")"
+  printf 'WWAN_GW=%s\n' "$(sh_quote "${WWAN_GW}")"
+  printf 'TEST_IP=%s\n' "$(sh_quote "${TEST_IP}")"
+  printf 'PROXY_DOMAIN=%s\n' "$(sh_quote "${PROXY_DOMAIN}")"
+  printf 'DIRECT_DOMAIN=%s\n' "$(sh_quote "${DIRECT_DOMAIN}")"
+  printf 'UPSTREAM_DNS=%s\n' "$(sh_quote "${UPSTREAM_DNS}")"
+  cat <<'EOF'
+set -eu
 
 section() {
   printf '\n=== %s ===\n' "$1"
@@ -142,3 +147,4 @@ fi
 section recent_dns_log
 logread | grep -Ei 'dnsmasq' | tail -n 120 || true
 EOF
+} | ssh -o BatchMode=yes -o ConnectTimeout=5 "${ROUTER_HOST}" 'sh -s'

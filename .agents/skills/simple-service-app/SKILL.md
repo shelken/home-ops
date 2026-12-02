@@ -54,10 +54,12 @@ curl -fsS http://127.0.0.1:18080/healthz
 docker rm -f simple-<service-name>-preview
 ```
 
-推送 `containers` 后等待 CI 完成并获取镜像 digest：
+推送 `containers` 后按刚推送的 commit SHA 获取 run ID，以非交互方式等待 CI 完成并获取镜像 digest：
 
 ```bash
-gh run watch -R shelken/containers
+sha=$(git rev-parse HEAD)
+run_id=$(gh run list -R shelken/containers --commit "$sha" --json databaseId --jq '.[0].databaseId')
+gh run watch "$run_id" -R shelken/containers --exit-status
 mise exec -- crane digest ghcr.io/shelken/simple-<service-name>:<semver>
 ```
 

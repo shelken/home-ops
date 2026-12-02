@@ -33,11 +33,11 @@ Gatus 只负责探活（指标采集交给 Prometheus，避免抓 `/metrics`）�
 | DNS 服务 | Gatus DNS 探针（实际域名查询） | 校验 `NOERROR` 与真实解析能力 |
 | 无专用健康接口的 Web UI | `HEAD /` | 确认服务进程与路由存活 |
 | 纯 TCP 代理或非 HTTP 端口 | TCP 连通性探测 | 校验端口可达 |
-| 纯 UDP 入站服务（如 `hysteria2`） | **跳过**或改由远端上报 Gatus external/push | **Gatus 没有通用 UDP 端口探针**（见 `outside/vps.yaml` 注释） |
+| 纯 UDP 入站服务（如 `hysteria2`） | **跳过**或改由远端上报 Gatus external/push | Gatus 支持 `udp://` 探针，但无连接 UDP 发包不能证明 Hysteria2 等协议握手健康 |
 
 ## 3. 集群内连通性实测
 
-- 访问 VPS 服务通过 Tailscale proxy Service `ts-node-vps.network.svc`（声明见 `k8s/infra/common/network/tailscale/proxy/node-vps.yaml`；该 proxy 转发整台目标 Tailnet IP，不仅限于 `spec.ports` 列表）
+- 访问 VPS 服务通过 Tailscale proxy Service `ts-node-vps.network.svc`（声明见 `k8s/infra/common/network/tailscale/proxy/node-vps.yaml`）。注意：Tailscale 官方 Egress 契约要求在 `spec.ports` 显式列出全部端口；当前旧式 ProxyClass 虽仍可直连未登记端口（如 `5054`/`5244`/`51515`/`5444`/`5353`），但升级 operator 时存在行为变更风险，新增依赖端口时应优先登记或在汇报中标明风险
 - 务必从集群内已有工具（`wget`/`nc`/`nslookup`）的 Running Pod 实测，以集群实际视角为准：
 
 ```bash

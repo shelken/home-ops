@@ -18,8 +18,8 @@ gh pr view <NUMBER> --json title,body,comments,files,statusCheckRollup
 按以下顺序核对事实：
 
 1. **PR 正文（body）**：确认升级对象（镜像 / chart / operator / action）、版本跨度与 Renovate 生成的 Release Notes 链接
-2. **全部 PR 评论**：`Flate - Diff` 由 `helmrelease` 与 `kustomization` 并发生成两条 sticky comment（先后顺序不固定），**两类评论都要看**，用来核对渲染后的真实 K8s 清单 diff
-3. **CI 检查（`statusCheckRollup`）**：确认 `Flate - Validate`（废弃 API + kubeconform schema）与 `Lint - Repository checks`（`$schema` 版本注释、`yamllint`、镜像端点探测）是否通过；有失败时直接查明根因
+2. **全部已存在的 PR 评论**：`Flate - Diff` 仅对目标分支为 `main` 且命中监听路径的 PR 运行，并按 `helmrelease` 与 `kustomization` 并发生成 sticky comment（先后顺序不固定，某类 diff 为空时不创建）。读取实际存在的全部评论核对渲染后 K8s 清单差异；若无评论，核对 `.github/workflows/flate.yaml` 的分支/路径触发条件与 diff 是否为空
+3. **CI 检查（`statusCheckRollup`）**：核对 `Flate - Validate`（废弃 API + kubeconform schema）与 `Lint - Repository checks`（`$schema` 版本注释、`yamllint`、镜像端点探测）；注意两套 workflow 仅对 base 为 `main` 的 PR 触发，未触发时如实标为「未运行」，有失败时查明根因
 4. **上游说明（仅在 PR 信息不足时补查）**：按 release notes → changelog → tag compare 摘要顺序查，停在发布与升级说明，不深入分析上游源码
 5. **当前仓库配置**：对照实际引用位置判断是否需要同步改配置
 
@@ -45,7 +45,7 @@ gh pr view <NUMBER> --json title,body,comments,files,statusCheckRollup
 ```markdown
 ## PR `<#编号 标题>`
 
-- **CI 状态**：通过 / 失败（具体失败项与原因）
+- **CI 状态**：通过 / 失败（具体失败项与原因） / 未运行（说明未命中分支或路径条件）
 - **亮点更新**
   - ...（仅列与本集群相关的亮点，无则写「无」）
 - **破坏更新**

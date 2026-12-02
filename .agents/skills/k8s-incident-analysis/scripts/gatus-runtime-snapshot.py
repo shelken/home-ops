@@ -18,17 +18,21 @@ DEFAULT_NAMESPACE = "observability"
 DEFAULT_SERVICE = "gatus"
 DEFAULT_PORT = "80"
 
-_FRAC_RE = re.compile(r"(\.\d{6})\d+")
+_FRAC_RE = re.compile(r"\.(\d+)(?=[Z+-])")
 
 
-def parse_ts(value: str) -> dt.datetime:
-    normalized = _FRAC_RE.sub(r"\1", value)
-    if normalized.endswith("Z"):
-        normalized = normalized[:-1] + "+00:00"
-    parsed = dt.datetime.fromisoformat(normalized)
+def parse_ts(value: str) -> tuple[dt.datetime, int]:
+    match = _FRAC_RE.search(value)
+    nanos = int(match.group(1)[:9].ljust(9, "0")) if match else 0
+    base = _FRAC_RE.sub("", value)
+    if base.endswith("Z"):
+        base = base[:-1] + "+00:00"
+    parsed = dt.datetime.fromisoformat(base)
     if parsed.tzinfo is None:
-        return parsed.replace(tzinfo=dt.timezone.utc)
-    return parsed.astimezone(dt.timezone.utc)
+        parsed = parsed.replace(tzinfo=dt.timezone.utc)
+    else:
+        parsed = parsed.astimezone(dt.timezone.utc)
+    return parsed.replace(microsecond=0), nanos
 
 
 def run(cmd: list[str]) -> str:
@@ -89,6 +93,10 @@ def is_success(result: dict[str, Any] | None) -> bool:
 def is_current_failed(endpoint: dict[str, Any]) -> bool:
     last = last_result(endpoint)
     return bool(last is not None and last.get("success") is False)
+
+
+def is_current_unknown(endpoint: dict[str, Any]) -> bool:
+    return last_result(endpoint) is None
 
 
 def failed_conditions(result: dict[str, Any]) -> list[str]:
@@ -154,6 +162,7 @@ def summarize(endpoints: list[dict[str, Any]], args: argparse.Namespace) -> dict
     timestamps_start = [ts for endpoint in filtered if (ts := first_timestamp(endpoint))]
     timestamps_end = [ts for endpoint in filtered if (ts := last_timestamp(endpoint))]
     current_failed = [endpoint for endpoint in filtered if is_current_failed(endpoint)]
+    current_unknown = [endpoint for endpoint in filtered if is_current_unknown(endpoint)]
     ever_failed = [endpoint for endpoint in filtered if failure_count(endpoint) > 0]
     top_failures = sorted(
         ever_failed,
@@ -166,6 +175,7 @@ def summarize(endpoints: list[dict[str, Any]], args: argparse.Namespace) -> dict
         "window_start": min(timestamps_start, key=parse_ts) if timestamps_start else None,
         "window_end": max(timestamps_end, key=parse_ts) if timestamps_end else None,
         "current_failed": current_failed,
+        "current_unknown": current_unknown,
         "ever_failed": ever_failed,
         "top_failures": top_failures,
         "filtered": filtered,
@@ -222,9 +232,11 @@ def print_json(summary: dict[str, Any], args: argparse.Namespace) -> None:
             "window_start": summary["window_start"],
             "window_end": summary["window_end"],
             "current_failed": len(summary["current_failed"]),
+            "current_unknown": len(summary["current_unknown"]),
             "ever_failed": len(summary["ever_failed"]),
         },
         "current_failed": [endpoint_for_json(endpoint) for endpoint in summary["current_failed"]],
+        "current_unknown": [endpoint_for_json(endpoint) for endpoint in summary["current_unknown"]],
         "top_failures": [endpoint_for_json(endpoint) for endpoint in summary["top_failures"]],
         "timeline": timeline,
     }
@@ -238,6 +250,7 @@ def print_text(summary: dict[str, Any], args: argparse.Namespace) -> None:
         print(f"  matched endpoints: {summary['matched_endpoints']}")
     print(f"  window: {summary['window_start']} -> {summary['window_end']}")
     print(f"  current failed: {len(summary['current_failed'])}")
+    print(f"  current unknown (no results yet): {len(summary['current_unknown'])}")
     print(f"  ever failed: {len(summary['ever_failed'])}")
 
     print("\nCurrent failed:")
@@ -251,6 +264,11 @@ def print_text(summary: dict[str, Any], args: argparse.Namespace) -> None:
             f"duration={duration_text(last.get('duration'))} ts={last.get('timestamp', '-')} "
             f"failed={failed}"
         )
+
+    if summary["current_unknown"]:
+        print("\nCurrent unknown (no results yet):")
+        for endpoint in sorted(summary["current_unknown"], key=lambda item: endpoint_label(item)):
+            print(f"  {endpoint_label(endpoint)}")
 
     print("\nTop historical failures:")
     if not summary["top_failures"]:

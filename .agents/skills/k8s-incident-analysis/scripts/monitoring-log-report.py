@@ -15,7 +15,7 @@ VL_SERVICE = "victoria-logs-server"
 KUBECTL_CMD = ["mise", "exec", "--", "kubectl"]
 VL_TIMEOUT_SECONDS = 30
 
-_FRAC_RE = re.compile(r"(\.\d{6})\d+")
+_FRAC_RE = re.compile(r"\.(\d+)(?=[Z+-])")
 
 
 @dataclass(frozen=True)
@@ -48,14 +48,22 @@ def utc_now() -> dt.datetime:
     return dt.datetime.now(dt.timezone.utc)
 
 
-def parse_utc(value: str) -> dt.datetime:
-    normalized = _FRAC_RE.sub(r"\1", value)
-    if normalized.endswith("Z"):
-        normalized = normalized[:-1] + "+00:00"
-    parsed = dt.datetime.fromisoformat(normalized)
+def parse_utc_ns(value: str) -> tuple[dt.datetime, int]:
+    """Parse ISO8601/RFC3339Nano timestamp into (whole-second UTC datetime, nanoseconds)."""
+    match = _FRAC_RE.search(value)
+    nanos = int(match.group(1)[:9].ljust(9, "0")) if match else 0
+    base = _FRAC_RE.sub("", value)
+    if base.endswith("Z"):
+        base = base[:-1] + "+00:00"
+    parsed = dt.datetime.fromisoformat(base)
     if parsed.tzinfo is None:
         raise ValueError(f"time must include timezone: {value}")
-    return parsed.astimezone(dt.timezone.utc)
+    return parsed.astimezone(dt.timezone.utc).replace(microsecond=0), nanos
+
+
+def parse_utc(value: str) -> dt.datetime:
+    sec, nanos = parse_utc_ns(value)
+    return sec.replace(microsecond=nanos // 1000)
 
 
 def resolve_window(args: argparse.Namespace) -> tuple[dt.datetime, dt.datetime]:
@@ -182,15 +190,16 @@ def resolve_pod_from_selector(namespace: str, selector: str) -> str:
 
 
 def filter_lines_before_end(lines: list[str], end: dt.datetime) -> list[str]:
+    end_key = (end.astimezone(dt.timezone.utc).replace(microsecond=0), end.microsecond * 1000)
     kept: list[str] = []
     for line in lines:
         head = line.split(" ", 1)[0]
         try:
-            ts = parse_utc(head)
+            ts_key = parse_utc_ns(head)
         except ValueError:
             kept.append(line)
             continue
-        if ts <= end:
+        if ts_key <= end_key:
             kept.append(line)
     return kept
 

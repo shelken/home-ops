@@ -18,11 +18,12 @@ description: Kubernetes 事故取证与故障断点定位流程。Use when 服�
 3. **查变更**：对齐 GitOps 期望、集群实时镜像/配置、近期提交/Renovate PR/上游 Release（命令见 [REFERENCE.md §1](REFERENCE.md#1-最近升级--renovate-pr-排查)）。回退前先以日志与版本差异证明回归相关。完成标准：明确本地、Git、集群三者是否一致。
 4. **建历史时间线**：历史跨 Pod 统计优先查 Victoria Logs（`REFERENCE.md §3`）；`mise exec -- kubectl logs` 仅补当前容器与 `--previous`。完成标准：跨窗口结论来自持久日志。
 5. **定位六段断点**：按需查对应段直到锁定唯一断点：
-   - 探测段：Gatus / blackbox 是否持续失败（[REFERENCE.md §4](REFERENCE.md#4-探测段gatus--blackbox)）
-   - 采集段：Prometheus 是否有时序、是否因重启/抓取盲区断档（[REFERENCE.md §5](REFERENCE.md#5-prometheus-api)）
-   - 规则段：规则 `health`/`lastError`/`for` 是否满足（[REFERENCE.md §5](REFERENCE.md#5-prometheus-api)）
-   - 路由与通知段：Alertmanager 发件与接收端（如 `zte-mifi-healer`）必须成对核对（[REFERENCE.md §6](REFERENCE.md#6-alertmanager发件与收件成对查)）
-   - 外部网络旁路：旁路由 `hk1box`（sing-box）、主路由 `router-mine`（dnsmasq/BIRD）、F50 WAN 与节点 DNS（[REFERENCE.md §7](REFERENCE.md#7-外部网络与路由器旁路)）
+   - **探测段**：Gatus / blackbox 是否持续失败（[REFERENCE.md §4](REFERENCE.md#4-探测段gatus--blackbox)）
+   - **采集段**：Prometheus 是否有时序、是否因重启/抓取盲区断档（[REFERENCE.md §5](REFERENCE.md#5-prometheus-api)）
+   - **规则段**：规则 `health`/`lastError`/`for` 是否满足（[REFERENCE.md §5](REFERENCE.md#5-prometheus-api)）
+   - **路由段**：Alertmanager 路由树是否命中预期 receiver（[REFERENCE.md §6](REFERENCE.md#6-alertmanager发件与收件成对查)）
+   - **通知段**：接收端（如 `zte-mifi-healer`、通知机器人）是否真正收到并执行成功（[REFERENCE.md §6](REFERENCE.md#6-alertmanager发件与收件成对查)）
+   - **外部网络旁路**：旁路由 `hk1box`（sing-box）、主路由 `router-mine`（dnsmasq/BIRD）、F50 WAN 与节点 DNS（[REFERENCE.md §7](REFERENCE.md#7-外部网络与路由器旁路)）
 6. **交付结论**：按下方输出结构给结论；需要改集群时只提供 GitOps 声明式方案，不执行 `kubectl apply`；若仓库根存在 `DISCOVERY.md`，追加未记录的新事实。
 
 ## 2. 专项分支（命中时再读对应参考，不预读无关章节）
@@ -58,6 +59,15 @@ description: Kubernetes 事故取证与故障断点定位流程。Use when 服�
   - 内网 DNS 规则归属：`docs/ARCHITECTURE.md#内网记录归属`
   - 路由器 BGP / VLAN / mDNS：`docs/network/router/README.md`
 - 关键判据：公网 RTT、代理 DNS（旁路由 sing-box）、主路由 dnsmasq 53、集群 k8s-gateway 与基础 WAN 出口必须逐层拆测，不混为一谈。
+
+### E. 备份与恢复链路故障（Kopiur / CNPG）
+- 触发：Kopiur 备份/复制失败、`ClusterRepository` 处于 `Locked` / `Ready=False`、`Restore` 卡住、CloudNativePG WAL 归档或 `Backup` CR 失败。
+- 排查入口：
+  - Kopiur 本地/云端仓库、SnapshotReplication 与切换恢复：`docs/runbooks/kopiur.md`
+  - OpenList WebDAV `BLOB not found` / `Locked` 历史根因：`postmortems/029-kopia-webdav-move-silent-rename-failure.md`
+  - CloudNativePG `barman-cloud` 备份与恢复：`k8s/infra/common/database/cloudnative-pg/README.md`
+- 核对点：先区分本地仓库（宿主机 RustFS `sakamoto.lan:9000` / HTTPS）与云端仓库（`yun139` rclone → OpenList WebDAV），再查对应 `ClusterRepository`、`SnapshotReplication`、`Restore` 与 `Backup` 状态及对象存储连通性。
+- 完成标准：明确故障落在源卷快照、本地 RustFS、OpenList WebDAV/云盘还是恢复声明，并给出无损修复路径。
 
 ## 3. 输出要求
 
