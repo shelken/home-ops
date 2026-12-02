@@ -1,8 +1,7 @@
 # ServiceMonitor 排查报告
 
-> 排查时间: 2025-12-11
+> 状态：历史快照（2025-12-11），仅供查阅；实时清单请用下方命令现跑
 > 排查范围: `k8s/apps/common` 目录下使用 `app-template` 的 HelmRelease
-> 注：高优先级的 `immich-server` 与 `vaultwarden` (anubis) metrics 现已配置落地
 
 ## 概述
 

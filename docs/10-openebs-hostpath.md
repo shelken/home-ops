@@ -1,22 +1,5 @@
 # OpenEBS HostPath 本地存储
 
-参考配置：[`k8s/infra/common/openebs-system/openebs/app/helmrelease.yaml`](../k8s/infra/common/openebs-system/openebs/app/helmrelease.yaml)
+配置以 [`k8s/infra/common/openebs-system/openebs/app/helmrelease.yaml`](../k8s/infra/common/openebs-system/openebs/app/helmrelease.yaml) 为准
 
-当前 OpenEBS HostPath 已移除特定节点亲和性限制（本仓库不再设置 `nodeAffinityLabels`），基准存储路径统一为 `/var/mnt/local-hostpath`：
-
-```yaml
-spec:
-  values:
-    localpv-provisioner:
-      localpv:
-        image:
-          registry: quay.io/
-        basePath: &hostPath /var/mnt/local-hostpath
-      hostpathClass:
-        enabled: true
-        name: openebs-hostpath
-        isDefaultClass: false
-        basePath: *hostPath
-```
-
-集群实际节点名称以 `kubectl get nodes` 为准（`sakamoto-k8s`、`homelab-1`、`yuuko-k8s`）
+当前 `openebs-hostpath` 已移除特定节点亲和性限制，基准存储路径统一为 `/var/mnt/local-hostpath`，实际可用节点以 `mise exec -- kubectl get nodes` 为准

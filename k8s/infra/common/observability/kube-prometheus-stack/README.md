@@ -1,5 +1,16 @@
 # kube-prometheus-stack
 
-## 外部节点部署
+Prometheus、Alertmanager 与 Grafana 的核心配置见 `app/` 目录，`ks.yaml` 为 Prometheus 和 Alertmanager 路由统一注入 `components/authelia` 鉴权
 
-VPS 的 node-exporter 由 nix-config 的 `hosts/vps/vps-cc/apps/node-exporter.nix` 声明（NixOS 的 oci-containers）运行，抓取目标配置在 [`app/scrapeconfig.yaml`](./app/scrapeconfig.yaml)
+## 外部与特殊抓取目标（`app/scrapeconfig.yaml`）
+
+| ScrapeConfig | 目标 | 来源与说明 |
+| --- | --- | --- |
+| `caddy-sakamoto` | `sakamoto.lan:2019` | 宿主机 Caddy 指标 |
+| `sakamoto-host` | `sakamoto.lan:9100` | 宿主机 node-exporter |
+| `caddy-vps-cc` | `ts-node-vps.network.svc:2019` | VPS Caddy 指标（经 Tailscale proxy） |
+| `vps-cc` | `ts-node-vps.network.svc:9100` | VPS node-exporter（nix-config `hosts/vps/vps-cc/apps/node-exporter.nix`） |
+| `openwrt-mine` | `router-mine.lan:9100` | 主路由 node-exporter（nix-config `hosts/router-mine/home-ops/node-exporter.nix`） |
+| `kube-etcd-nodes` | `192.168.6.80:2381` | k3s 内嵌 etcd 非 Pod，chart 自带 ServiceMonitor 抓不到，改由静态目标抓取控制面 `:2381`（nix-config 开启 `etcd-expose-metrics`） |
+
+> `openwrt-home` 已随远程站点下线注释停用

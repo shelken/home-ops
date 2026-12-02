@@ -1,48 +1,17 @@
-# Cilium BGP 与网络配置
+# Cilium 网络与 BGP 说明
 
-> 状态：本地站点正常（`sakamoto-k8s` / `homelab-1` / `yuuko-k8s` 与 `router-mine` 建立 eBGP 对等）
-> 跨地域部分（`router-home` 经 ZeroTier 中继）已断开
+Cilium 配置文件位于 [`app/values.yaml`](./app/values.yaml) 与 [`app/networks.yaml`](./app/networks.yaml)
 
-### router-mine (192.168.6.1)
+## 关键配置取舍
 
-配置由 nix-config 的 `hosts/router-mine/home-ops/bird.nix` 声明，见 [BGP 配置](../../../../../docs/router/bgp.md)
+- `kubeProxyReplacement: true` + `routingMode: native` + `autoDirectNodeRoutes: true`：原生路由替代 kube-proxy，避免额外封装开销
+- `loadBalancer.mode: dsr`：LoadBalancer 流量走 DSR，回程直达客户端，主路由需对 `192.168.69.0/24` 配 `NOTRACK` 避免 Netfilter 丢弃非对称路由的 ACK/TLS 握手包（规则见 nix-config `hosts/router-mine/home-ops/firewall.nix`）
+- `bpf.datapathMode: netkit`：使用 netkit 数据面替代传统 veth
+- `cni.exclusive: false`：允许与 Multus 共存
+- `socketLB.hostNamespaceOnly: true`：让 Tailscale Operator 等依赖 Pod 网络命名空间路由的组件绕开 host socketLB 劫持
+- `ipv6.enabled: false`：集群网络只跑 IPv4，需要公网 IPv6 直连的 Pod 通过 `multus-ipv6` 独立获取（见 [ADR-0005](../../../../../docs/adr/0005-k8s-node-no-ipv6-egress.md)）
+- `l2announcements.enabled: false` + `bgpControlPlane.enabled: true`：LoadBalancer IP（`192.168.69.0/24`）与 Pod CIDR（`10.42.0.0/16`）全部通过 eBGP 向主路由通告
 
-逐节点显式配置 neighbor（无网段接受），本地节点：`sakamoto-k8s`、`homelab-1`、`yuuko-k8s`
+## 路由器侧对等与排障
 
-```mermaid
-graph TD
-    R_Mine[Router: Mine<br/>LAN: 192.168.6.1<br/>AS: 64513]
-    Saka[Node: sakamoto-k8s<br/>192.168.6.80<br/>AS: 64514]
-    H1[Node: homelab-1<br/>192.168.6.110<br/>AS: 64514]
-    Yuuko[Node: yuuko-k8s<br/>192.168.6.81<br/>AS: 64514]
-
-    R_Mine -- "eBGP (LAN)" --> Saka
-    R_Mine -- "eBGP (LAN)" --> H1
-    R_Mine -- "eBGP (LAN)" --> Yuuko
-```
-
-### 防火墙规则
-
-主路由防火墙配置：`/etc/config/firewall`
-
-`NOTRACK` 告知 Netfilter 跳过连接跟踪，避免因为非对称路由（未看到回程包）丢弃后续 ACK/TLS 握手数据：
-
-```conf
-config rule
-	option name 'Allow-K8s-LB-Asymmetric'
-	option src 'lan'
-	option dest 'lan'
-	list proto 'all'
-	option dest_ip '192.168.69.0/24'
-	option target 'NOTRACK'
-```
-
-对于本地站点 Pod CIDR（`10.42.0.0/16`）流量，确保相应接口区域之间启用转发规则
-
-```bash
-# Check BIRD status
-birdc configure check
-birdc configure
-birdc show protocols
-birdc show route
-```
+主路由 `router-mine`（AS 64513）与集群三台节点（AS 64514：`sakamoto-k8s`、`homelab-1`、`yuuko-k8s`）建立 eBGP 对等。路由器侧 BIRD 配置、拓扑图与 `birdc` 验证命令统一见 [BGP 配置](../../../../../docs/router/bgp.md)

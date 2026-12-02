@@ -1,32 +1,14 @@
-# 网络配置记录
+# 网络配置记录（IPv6 入站）
 
-## IPv6
+现行 k8s 节点禁用了 IPv6 RA 默认网关且 Cilium 未启用 IPv6（见 [ADR-0005](adr/0005-k8s-node-no-ipv6-egress.md) 与 [DNS 配置与排障](./dns-settings.md)）；需要公网 IPv6 直连的 Pod 通过 `multus-ipv6` 固定 MAC 生成稳定 EUI-64 地址获取公网 GUA（见 [`k8s/infra/common/network/multus/networks/README.md`](../k8s/infra/common/network/multus/networks/README.md)）
 
-[HomeLab 中 K3s 的 IPv6 配置](https://yadom.in/archives/k3s-ipv6-configuration.html)
+## 动态前缀下的 IPv6 防火墙放行技巧
 
-### 防火墙与 IPv6 后缀固定
+家用宽带 IPv6 前缀动态变化，主路由防火墙用**后缀掩码**精准放行指定 Pod 的 EUI-64 后缀，无需随前缀变化改规则：
 
-所有设备获取公网 IPv6 时的后缀固定策略：
+- 目的地址写法：`::<EUI-64 后缀>/::ffff:ffff:ffff:ffff`
+- 主路由当前实际声明见 nix-config `hosts/router-mine/home-ops/firewall.nix`（放行 `caddy-external`、`qbit`、`ss-rust`、`tailscale`）
 
-- 启用 EUI-64 生成固定后缀（`addr-gen-mode=eui64`）
-- 关闭 IPv6 临时隐私扩展（`ip6-privacy=0`），避免动态变化地址干扰 DDNS 解析与防火墙放行
+## 参考
 
-防火墙规则仅放行固定后缀目的地址：
-
-目的地：`::[实际 EUI-64 后缀]/::ffff:ffff:ffff:ffff` 端口 `443`
-
-> 注：历史 Armbian 阶段通过 nmcli 配置（`ipv6.addr-gen-mode eui64`、`ipv6.ip6-privacy 0`）；旁路由现为 NixOS，由 nix-config 声明
-
-### NAT6
-
-> 主路由获取公网，内部所有设备仅获取内网ipv6
->
-
-主路由获取公网 IPv6 后，局域网下发 ULA 或通过 NAT6 进行源地址伪装，并将 `2000::/3` 默认路由指向 WAN 上游网关
-
-### k3s node-ip
-
-```bash
-# 查看默认的ipv6,前缀为路由的 ula地址 ，后缀为 eui64
-ssh <节点> ip -6 addr show scope global
-```
+- [HomeLab 中 K3s 的 IPv6 配置](https://yadom.in/archives/k3s-ipv6-configuration.html)

@@ -21,7 +21,7 @@
 | [Proxmox 创建虚拟机](./1-proxmox创建虚拟机.md) | GPU worker 虚拟机的 PVE 侧设置 |
 | [部署 k3s](./2-部署k3s.md) | 节点部署入口与节点移除 |
 | [Flux GitOps](./3-flux-cicd.md) | Flux 引导、密钥和同步说明 |
-| [Cilium](./5-cni-cilium.md) | Cilium 安装、BGP 和网络相关记录 |
+| [Cilium](./5-cni-cilium.md) | Cilium 分步引导与 `ipam.mode` 约束 |
 | [密钥管理](./6-secrets.md) | SOPS、External Secrets 和 bootstrap secret |
 | [Renovate](./7-renovate.md) | 镜像和依赖升级自动化 |
 | [升级](./8-upgrade.md) | 集群升级相关记录 |
@@ -31,7 +31,7 @@
 
 | 文档 | 用途 |
 |------|------|
-| [OpenEBS HostPath](./10-openebs-hostpath.md) | OpenEBS 卷固定到 sakamoto 的记录 |
+| [OpenEBS HostPath](./10-openebs-hostpath.md) | OpenEBS HostPath 本地存储路径与配置入口 |
 | [Kopiur](./11-kopiur.md) | PVC 双仓库备份（本地每小时、云端每日）与声明式恢复 |
 | [Tailscale](./12-tailscale.md) | Tailscale operator 和代理记录 |
 | [RustFS](./13-rustfs.md) | S3 存储和访问策略记录 |

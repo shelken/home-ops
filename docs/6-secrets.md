@@ -1,76 +1,55 @@
 # 密钥管理
 
+## 工具与鉴权
 
-## SOPS
+- `mise.toml` 提供 `task`、`bws`（Bitwarden Secrets Manager CLI）并注入 `BWS_PROJECT_ID`；`sops` 与 `age` 由宿主机系统环境提供
+- `task secret:*` 通过 `.taskfile/scripts/with-bws.sh` 自动注入 `BWS_ACCESS_TOKEN`：若当前 shell 未设置该变量，会自动调用 `op read` 从 1Password 读取
 
-```bash
-# 进入仓库根目录后 mise 自动提供 sops 与 task
-task sops:encrypt-all    # 批量加密未加密的 SOPS 目标文件
-task sops:updatekey-all  # 密钥变更时批量更新已加密文件
-task secret:bootstrap    # 渲染并应用集群自举所需 Secret
-```
+## 集群引导 Secret
 
-## 初始化所需 Secret
+`task secret:bootstrap` 依据 [`bootstrap/resources.yaml`](../bootstrap/resources.yaml) 创建自举所需的 namespace 与 K8s Secret（`external-secrets/bitwarden-access-token`、`flux-system/git-token-auth`、`flux-system/sops-age`），占位符 `bws://<name>[/<json_key>]` 由 [`scripts/secret-inject.py`](../scripts/secret-inject.py) 解析注入
 
-`task secret:bootstrap` 会根据 [`bootstrap/resources.yaml`](../bootstrap/resources.yaml) 创建集群引导阶段需要的 namespace 和 K8s Secret。外部密钥值由 [`scripts/secret-inject.py`](../scripts/secret-inject.py) 按 `bws://` 占位符从 Bitwarden Secrets Manager 读取。执行前必须配置 `BWS_ACCESS_TOKEN`，并通过 mise 注入 `BWS_PROJECT_ID`
+通配 TLS 证书（主域与第二域两张证书，见 `k8s/infra/common/network/certificates/export/certificate.yaml`）不经 `bootstrap/resources.yaml` 创建，由 `certificates/export` 与 `certificates/import` 链路通过 PushSecret / ExternalSecret 同步
 
-| 外部 secret key | 集群内资源 | 用途 | 备注 |
-|-----------------|------------|------|------|
-| `bitwarden-access-token` | `external-secrets/bitwarden-access-token` | External Secrets 访问 Bitwarden Secrets Manager | 值取自 BWS 中同名 secret（`bws://bitwarden-access-token`），集群内 key 为 `token`，供 `bitwarden-store` 认证使用 |
-| `flux-instance` | `flux-system/git-token-auth` | Flux instance 拉取 Git 仓库 | `flux-instance` 是 BWS secret 名；集群内 Secret 名是 `git-token-auth` |
-| `sops` | `flux-system/sops-age` | Flux 解密 SOPS 加密资源 | `sops` 是 BWS secret 名；集群内 Secret 名是 `sops-age` |
-| `ooooo-space-tls` | 由 certificates/export-import 同步 | 通配 TLS 证书 | 不在 `bootstrap/resources.yaml` 中直接创建；由证书同步链路管理 |
+## Bitwarden Secrets Manager 与 ESO 约束
 
-## Bitwarden Secrets Manager
+集群内所有 ExternalSecret 与 PushSecret 统一使用 ClusterSecretStore `bitwarden-store`
 
-集群内所有 ExternalSecret 与 PushSecret 都使用 ClusterSecretStore `bitwarden-store`，数据源是 BWS 项目。bootstrap 和 `task secret:*` 的读写也使用 BWS。仓库不再提供 Azure Key Vault 的 store、bootstrap 凭据或轮换任务
+BWS provider 硬约束：
 
-BWS provider 的使用约束：
-
-- `remoteRef.key` 为 secret 名；`property` 与 `version` 会被忽略，取到的始终为整段值。若需消费 JSON 字段，使用 `dataFrom.extract` 提取整个 JSON，再通过 `target.template.data` 映射
+- `remoteRef.key` 为 secret 名；`property` 与 `version` 会被忽略，取到的始终为整段值。消费 JSON 字段时必须用 `dataFrom.extract` 提取整段 JSON，再通过 `target.template.data` 映射
 - 不支持 `dataFrom.find`
-- `bitwarden-store` 处于 Ready 只说明 store 校验通过，实际可用性以具体 ExternalSecret 同步成功为准
-- 单一项目内出现同名 secret 会导致 ESO 报错
+- `bitwarden-store` 状态为 `Ready` 只说明 store 校验通过，不代表实际拉取可用，以具体 ExternalSecret 同步成功为准
+- 同一 BWS 项目内出现同名 secret 会导致 ESO 报错；`scripts/secret-inject.py` 与 `scripts/secret-store.py` 检测到同名 secret 时也会直接中止
 
-渲染脚本 `scripts/secret-inject.py` 约定：
+## 常用任务
 
-- 占位符：`bws://<name>[/<json_key>]`，`name` 为 BWS secret 名，值为 JSON 时以 `/<json_key>` 取键
-- 环境变量：`BWS_ACCESS_TOKEN` 为机器账号访问令牌，由外部 shell 提供，不提交仓库；`BWS_PROJECT_ID` 为项目 ID，已由 [`mise.toml`](../mise.toml) 注入
-- CLI：`bws` 由 mise 统一管理
-- 脚本运行期间单次拉取 `bws secret list`，检测到同名 secret 即中止报错
+完整任务定义与参数见 [`.taskfile/sops.yaml`](../.taskfile/sops.yaml) 与 [`.taskfile/secret.yaml`](../.taskfile/secret.yaml)：
 
 ```bash
-export BWS_ACCESS_TOKEN=<机器账号令牌>
+# SOPS 加解密与密钥更新
+task sops:encrypt-all
+task sops:updatekey-all
+
+# 自举与校验
 task secret:bootstrap
-```
+task secret:verify
 
-### 写入命令
-
-写入由 [`scripts/secret-store.py`](../scripts/secret-store.py) 完成，`task secret:*` 都调用它，同样需要 `BWS_ACCESS_TOKEN` 与 `BWS_PROJECT_ID`。一个 BWS secret 存一个 JSON 对象，按键增删改；写入前校验 JSON，同名 secret 拒绝写入，空值拒绝写入，除 `show` 外不打印值：
-
-```bash
-task secret:azsecret [key=<name>]                 # 不带 key 列出所有 secret 名，带 key 显示该 secret 的值
-task secret:keys secret=<name>                    # 只看有哪些键，不显示值
-task secret:set-key secret=<name> key=<k> value=<v> # secret 不存在则创建，键已存在则更新
-task secret:edit secret=<name>                    # 用 $EDITOR 编辑，内容有变化且是合法 JSON 才写入
+# BWS secret 读写（JSON 对象按键管理，除查看外不回显值）
+task secret:azsecret [key=<name>]
+task secret:keys secret=<name>
+task secret:set-key secret=<name> key=<k> value=<v>
+task secret:edit secret=<name>
 task secret:delete-key secret=<name> key=<k>
-task secret:delete [key=<name>]                   # 不带 key 时用 fzf 选择
+task secret:delete [key=<name>]
+
+# 轮换与 OIDC 初始化
+task secret:sops-rotate
+task secret:rotate-flux-token
+task secret:init-authelia-oidc-client
 ```
 
-## external-secrets
+## 参考
 
-> [doc](https://external-secrets.io/latest/introduction/overview/)
-> [quick-start](https://external-secrets.io/latest/introduction/getting-started)
-> [Bitwarden Secrets Manager provider](https://external-secrets.io/latest/provider/bitwarden-secrets-manager/)
-
-## Azure 资源保留范围
-
-仓库收尾只删除闲置的 Azure 声明、注入支持和运维工具。合并后，Flux 会回收 `azure-store` Kustomization、ClusterSecretStore 和原 Azure PrometheusRule；通用同步失败告警保留在 BWS 规则文件中
-
-以下资源不随本次 PR 删除：
-
-- Azure Key Vault 及其中的 secret，包括 `azure-creds`
-- Azure App、credential、Service Principal 和 Key Vault RBAC 授权
-- 集群中的 `external-secrets/azure-creds` Secret，由旧 bootstrap 创建，不在 Flux inventory 中，删除前必须单独确认
-
-保留 Azure 云端资源用于后续人工清理，集群没有自动回退到 Azure 的配置。后续删除必须单独确认；BWS 切换后更新的值不会反向同步到 Azure，因此保留的数据不保证与 BWS 当前值一致
+- [External Secrets Docs](https://external-secrets.io/latest/introduction/overview/)
+- [Bitwarden Secrets Manager provider](https://external-secrets.io/latest/provider/bitwarden-secrets-manager/)

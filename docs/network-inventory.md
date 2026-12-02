@@ -14,7 +14,7 @@ LB IP range: `192.168.69.0/24`
 | postgres-lb            | `192.168.69.52` | PostgreSQL LoadBalancer   |        |
 | plex                   | `192.168.69.54` | Plex 服务                 |        |
 | immich-db              | `192.168.69.56` | Immich 数据库             |        |
-| seafile-db             | `192.168.69.57` | Seafile 数据库            |        |
+| seafile-db             | `192.168.69.57` | 已停用，保留记录          |        |
 | mosquitto              | `192.168.69.59` | MQTT 服务                 |        |
 | cli-proxy-api          | `192.168.69.60` | CLI Proxy API 服务        |        |
 | victoria-logs          | `192.168.69.66` | 接收外部设备日志          |        |
@@ -42,7 +42,7 @@ LB IP range: `192.168.69.0/24`
 - `multus-homekit`：需要 HomeKit/mDNS 特定网络路径的服务（如 go2rtc）
 - `multus-main`：保留备用
 
-其他需要独立 IP 的服务优先使用 LoadBalancer / L2 宣告，并严格限定暴露端口
+其他需要独立 IP 的服务优先使用 LoadBalancer（Cilium eBGP 宣告），并严格限定暴露端口
 
 Multus 声明中的 IP 掩码区分：`/32` 与 `/24` 会直接影响容器是否自动生成对应出口网段路由
 

@@ -105,7 +105,7 @@ avahi-resolve -n <hostname>.local
 dns-sd -B _hap._tcp local.
 
 # 查询具体服务
-dns-sd -L "HASS Bridge F76928" _hap._tcp local.
+dns-sd -L "<HASS_BRIDGE_NAME>" _hap._tcp local.
 
 # 解析主机名到 IP
 dns-sd -G v4 <hostname>.local
@@ -146,15 +146,9 @@ ssh <ROUTER> "cat /proc/net/nf_conntrack | grep '<HASS_IOT_IP>' | grep 'dport=<H
 
 常见故障是第 3 步 gateway 为旁路由地址、第 4 步 src 已被改成旁路由地址：LAN 客户端默认网关是旁路由，访问 IoT 网段时也被送进旁路由，旁路由对 LAN 转发开启 masquerade 后源地址被改写
 
-处理是在主路由 LAN DHCP 保留默认网关为旁路由，同时下发到 IoT 网段的精确路由。option 121 是 DHCP Classless Static Route，`121,<目标网段>,<网关>` 表示给客户端下发「`<目标网段>` via `<网关>`」，让访问该网段的流量走主路由而非旁路由
+处理是在主路由 LAN DHCP 保留默认网关为旁路由，同时在 nix-config 的 `hosts/router-mine/` 中为 LAN DHCP 声明 option 121（`121,<IOT_SUBNET>,<LAN_ROUTER_IP>`，注意遵循 RFC 3442 同时写明默认路由，见 [DNS 配置与排障](../dns-settings.md)），再通过 `just router::push` 下发。切勿仅在路由器上 `uci commit` 手改，下次下发会被覆盖
 
-```bash
-uci add_list dhcp.lan.dhcp_option='121,<IOT_SUBNET>,<LAN_ROUTER_IP>'
-uci commit dhcp
-/etc/init.d/dnsmasq restart
-```
-
-客户端重新获取 DHCP 后，`route -n get <HASS_IOT_IP>` 的 gateway 应从旁路由变为主路由，conntrack 的 src 也恢复为客户端自身地址。旁路由防火墙需放行 masq/NAT，见 [22-tvbox-bypass-router.md](../22-tvbox-bypass-router.md) 的「旁路由防火墙」小节
+客户端重新获取 DHCP 后，`route -n get <HASS_IOT_IP>` 的 gateway 应从旁路由变为主路由，conntrack 的 src 也恢复为客户端自身地址。跨网段经旁路由转发时需确保旁路由放行 LAN 侧 masquerade/NAT（详见 [22-tvbox-bypass-router.md](../22-tvbox-bypass-router.md)）
 
 ## 相关文档
 

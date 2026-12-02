@@ -37,6 +37,8 @@ VPS agent / 集群 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL / profile / noti
 
 ### 集群 LAPI
 
+> 快捷方式：可使用仓库根任务 `task cscli -- <args>` 替代下方 `kubectl exec ... -- cscli`
+
 - 查看组件状态与日志
   ```bash
   mise exec -- kubectl -n security get pods,svc,pvc | grep crowdsec
@@ -97,7 +99,7 @@ VPS agent / 集群 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL / profile / noti
   ssh <VPS_HOST> 'docker logs crowdsec-agent --since 10m | grep -Ei "unauthorized|invalid API key|Error checking auth|decisions/stream"'
   mise exec -- kubectl -n security logs deploy/crowdsec-lapi --since=10m | grep 'HEAD /v1/decisions/stream'
   ```
-- 区分拦截来源 → 401 为 AppSec 鉴权失败，403 来自业务或 Caddy，429 来自限流，firewall ban 表现为超时且不一定留下 access log
+- 区分拦截来源 → 401 为 AppSec 鉴权失败，403 可能来自业务、Caddy（CrowdSec/AppSec）或 Envoy Gateway GeoIP `SecurityPolicy`，429 来自限流，firewall ban 表现为超时且不一定留下 access log
 - 误判自家出口 IP → 通过 `cscli alerts inspect <ALERT_ID> -d` 区分本地生成（`Kind: crowdsec`）与社区情报（`Source: CAPI`），确认出口 IP 时交叉比对国内回显、代理回显与 VPS Caddy access log 中的 `client_ip`
 
 ## 外部参考

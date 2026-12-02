@@ -18,7 +18,7 @@
 ```mermaid
 graph TD
     subgraph "Remote Site (Home)"
-        Yuuko[Node: yuuko-k8s<br>IP: 192.168.6.81<br>AS: 64514]
+        Yuuko[Node: yuuko-k8s<br>IP: 192.168.0.81<br>AS: 64514]
         R_Home[Router: Home<br>LAN: 192.168.0.1<br>ZT: 192.168.191.10<br>AS: 64515]
     end
 
@@ -31,8 +31,8 @@ graph TD
     %% Connections
     Yuuko -- "eBGP (LAN)" --> R_Home
     R_Home -- "eBGP (ZeroTier)" --> R_Mine
-    R_Mine -- "iBGP (LAN)" --> Sakamoto
-    R_Mine -- "iBGP (LAN)" --> OtherNodes
+    R_Mine -- "eBGP (LAN)" --> Sakamoto
+    R_Mine -- "eBGP (LAN)" --> OtherNodes
 
     %% Routing Flow
     Yuuko -.-> |"Advertise 10.42.3.0/24"| R_Home
@@ -61,52 +61,7 @@ graph TD
 
 ### 2.2 Cilium 配置 (BGP)
 
-使用 `CiliumBGPClusterConfig` 的 `nodeSelector` 功能，将本地节点和远程节点指向各自的**本地网关**。
-
-**文件**: `k8s/infra/common/kube-system/cilium/app/networks.yaml`
-
-```yaml
-# 本地节点配置：连接 192.168.6.1
-apiVersion: cilium.io/v2
-kind: CiliumBGPClusterConfig
-metadata:
-  name: bgp-local
-spec:
-  nodeSelector:
-    matchExpressions:
-      - key: node-type
-        operator: NotIn
-        values: ["remote"]
-  bgpInstances:
-    - name: cilium
-      localASN: 64514
-      peers:
-        - name: router-mine
-          peerASN: 64513
-          peerAddress: 192.168.6.1
-          peerConfigRef:
-            name: l3-bgp-peer-config
-
----
-# 远程节点配置：连接 192.168.0.1
-apiVersion: cilium.io/v2
-kind: CiliumBGPClusterConfig
-metadata:
-  name: bgp-remote
-spec:
-  nodeSelector:
-    matchLabels:
-      node-type: remote # Yuuko 需打上此标签
-  bgpInstances:
-    - name: cilium
-      localASN: 64514
-      peers:
-        - name: router-home
-          peerASN: 64515
-          peerAddress: 192.168.0.1
-          peerConfigRef:
-            name: l3-bgp-peer-config
-```
+使用 `CiliumBGPClusterConfig` 的 `nodeSelector` 功能，将本地节点与远程节点分别指向各自的本地路由器（实际清单见 [`k8s/infra/common/kube-system/cilium/app/networks.yaml`](../k8s/infra/common/kube-system/cilium/app/networks.yaml)，当前 `bgp-remote` 已注释停用）
 
 ### 2.3 防火墙与路由
 

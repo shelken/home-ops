@@ -86,8 +86,8 @@ uci commit dhcp
 验证：
 
 ```sh
-dig @8.8.8.8 cli-proxy-api.<MAIN_DOMAIN> A
-# 期望：CNAME homelab-internal.<MAIN_DOMAIN>，A 记录为内网地址
+dig @8.8.8.8 <INTERNAL_APP>.<INTERNAL_DOMAIN> A
+# 期望：返回内网 LB 地址（现行架构经 k8s-gateway 直接返回 A 记录）
 
 dig @8.8.8.8 www.google.com A
 # 期望：Google 正常地址，不是污染 IP

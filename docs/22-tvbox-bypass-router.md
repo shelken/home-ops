@@ -163,7 +163,7 @@ ifstatus wan6
 
 如果 `ipv6-prefix=[]` 且 `delegation=false`，则不能直接把 LAN RA 从 relay 改成 server，否则客户端失去 IPv6。
 
-当前止血方案：保留 RA relay，阻断 LAN 到 WAN 的 IPv6 DNS 53 端口，让客户端回退到 DHCPv4 下发的 IPv4 DNS（由主路由 DHCP option 6 设定）。
+当前止血方案（历史 ImmortalWrt 做法；现行主路由由 nix-config 声明且**不再全局下发 DHCP option 6**，K8s 节点改由 systemd-networkd 直接忽略 RA DNS）：保留 RA relay，阻断 LAN 到 WAN 的 IPv6 DNS 53 端口，让客户端回退到 IPv4 DNS。
 
 ```sh
 uci add firewall rule

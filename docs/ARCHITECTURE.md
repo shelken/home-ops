@@ -1,7 +1,7 @@
 # 架构总览
 
 > 本文件描述整个 homelab 的物理部署、服务分布、网络入口、
-> 监控采集和备份链路。公网入口地址以占位符表示，内网地址与网段按真实值描述（架构图中的 envoy-external 地址除外）。
+> 监控采集和备份链路。公网入口地址以占位符表示，内网地址与网段按真实值描述。
 
 ![集群全景架构动态图](./assets/svgs/cluster-architecture.svg)
 
@@ -119,7 +119,7 @@ graph LR
 | 控制面节点 ↔ 工作节点 B / 工作节点 A | LAN (VLAN 6) | k3s 节点间通信 |
 | 主路由 ↔ k3s 节点 | eBGP | Cilium 向主路由通告 PodCIDR 和 LoadBalancerIP |
 | Cilium LB IPAM | 192.168.69.0/24 | k8s-gateway: 192.168.69.41；envoy-external: 192.168.69.45；envoy-internal: 192.168.69.46 |
-| VPS ↔ 工作节点 B | Tailscale | 100.97.0.0/16，subnet router + exit node 由 operator Connector `ts-router` 承载（调度偏好工作节点 B），通告 192.168.6.0/24、192.168.10.0/24、192.168.69.0/24 |
+| VPS ↔ 集群 | Tailscale | 100.97.0.0/16，subnet router + exit node 由 operator Connector `ts-router` 承载，通告 192.168.6.0/24、192.168.10.0/24、192.168.69.0/24 |
 
 ---
 
@@ -156,7 +156,7 @@ Kopia (备份源)
 Fluent Bit (日志采集)
 dhp (Docker Registry pull-through)
 sbtools-server (配置交付 · subs 域名)
-node-exporter / dockerproxy"]
+node-exporter / homepage-labels (Caddy :2576)"]
     end
 ```
 
@@ -185,6 +185,7 @@ K8s 节点本机 DNS (nix-config):
                        ├── 境内域名 -> alidns (223.5.5.5) -> 直连
                        ├── 境外域名 -> 海外 DoH -> 走代理
                        └── 内网域名 (*.int 与 *.lan) -> 主路由 (192.168.6.1)
+```
 
 ### 流量路径
 
@@ -430,7 +431,7 @@ graph LR
 |--------|---------|---------|
 | VPS node-exporter | ts-node-vps:9100 | Prometheus |
 | VPS Caddy metrics | ts-node-vps:2019 | Prometheus |
-| VPS Docker 状态 | ts-node-vps:2575 | Gatus / Homepage |
+| VPS 容器状态 | ts-node-vps:2576 | Gatus / Homepage（Caddy 静态 `containers/json`） |
 | 宿主机 Caddy | 192.168.6.144:2019 | Prometheus |
 | VPS Caddy 访问日志 | VPS Fluent Bit | VictoriaLogs |
 | k8s 容器日志 | 集群 Fluent Bit | VictoriaLogs |
@@ -493,7 +494,7 @@ graph TB
 | 链路 | 备份源 | 存储后端 | 目标 | 调度 |
 |------|--------|---------|------|------|
 | k8s PVC（本地） | Longhorn VolumeSnapshot | Kopiur（Kopia mover）→ RustFS (宿主机 S3, bucket kopiur) | 宿主机本地 | 每小时 |
-| k8s PVC（云端副本） | 本地仓库 `sakamoto` 的最新快照 | Kopiur SnapshotReplication（`kopia snapshot migrate`）→ ClusterRepository `yun139`（WebDAV → 集群 OpenList `/dav/kopiur`） | 139 云盘 | 每天 |
+| k8s PVC（云端副本） | 本地仓库 `sakamoto` 的最新快照 | Kopiur SnapshotReplication（`kopia snapshot migrate`）→ ClusterRepository `yun139`（rclone → 集群 OpenList WebDAV `/dav/kopiur`） | 139 云盘 | 每天 |
 | PostgreSQL | CNPG 集群 | Barman → RustFS (宿主机 S3) | 139 云盘 | 按 WAL 归档 |
 | 宿主机 RustFS | RustFS 数据（不含 kopiur 桶） | Kopia → OpenList (WebDAV) | 139 云盘 | 每天 03:30 |
 | 宿主机 Compose | Compose 数据 | Kopia → OpenList (WebDAV) | 139 云盘 | 1 小时 |
@@ -530,7 +531,7 @@ graph TB
     end
 
     subgraph KUSTOMIZE_INFRA["kustomize build -> 生成子级 Flux CRD"]
-        IN_CAT["k8s/infra/staging/kustomization.yaml<br/>resources: ../common/ 下 13 个 category<br/>(network · database · observability · storage · security · …)"]
+        IN_CAT["k8s/infra/staging/kustomization.yaml<br/>resources: ../common/ 下 12 个 category<br/>(network · database · observability · storage · security · …)"]
         IN_CATEGORY["k8s/infra/common/{category}/kustomization.yaml"]
         IN_CHILD["k8s/infra/common/{category}/{app}/ks.yaml<br/>(network/external/caddy-external, ss-rust)"]
         IN_CAT --> IN_CATEGORY --> IN_CHILD

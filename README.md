@@ -18,7 +18,7 @@
 [![Pod-Count](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_pod_count%3Fformat%3Dshields&logo=kubernetes&labelColor=363a4f&style=for-the-badge&label=Pods)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
 [![CPU-Usage](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_cpu_usage%3Fformat%3Dshields&labelColor=363a4f&style=for-the-badge&label=CPU)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
 [![Memory-Usage](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_memory_usage%3Fformat%3Dshields&labelColor=363a4f&style=for-the-badge&label=Memory)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
-[![Alerts](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_alert_count%3Fformat%3Dshields&logo=prometheus&labelColor=363a4f&style=for-the-badge&label=Alerts)](https://prometheus.ooooo.space/alerts)
+[![Alerts](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_alert_count%3Fformat%3Dshields&logo=prometheus&labelColor=363a4f&style=for-the-badge&label=Alerts)](https://github.com/home-operations/kromgo)
 
 [![MiFi-Network](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fmifi_network_type%3Fformat%3Dshields&logo=wifi&labelColor=363a4f&style=for-the-badge&label=Network)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
 [![MiFi-Operator](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fmifi_operator%3Fformat%3Dshields&logo=simpleicons&labelColor=363a4f&style=for-the-badge&label=Operator)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
@@ -30,17 +30,18 @@
 
 # home-ops
 
-Homelab GitOps 仓库。Kubernetes 集群、基础设施组件、应用、外部 Compose 服务、备份和运维文档统一由此管理
+Homelab GitOps 仓库，负责 Kubernetes 集群、基础设施组件、应用、备份与运维文档的声明式管理
 
 ## 架构摘要
 
 - 容器编排：Kubernetes / k3s
 - GitOps：Flux CD v2
-- 网络：Cilium、Multus、Envoy Gateway、External-DNS
+- 网络：Cilium、Multus、Envoy Gateway、External-DNS、Tailscale
 - 密钥：SOPS、External Secrets、Bitwarden Secrets Manager
-- 存储：Longhorn、OpenEBS、CloudNativePG、SMB
+- 数据与存储：CloudNativePG、Dragonfly、Longhorn、OpenEBS、SMB
 - 备份：kopiur、RustFS、Kopia
-- 集群外配置：路由器、旁路由与集群外的容器都在 nix-config 声明（VPS 走 NixOS 的 oci-containers、sakamoto 走 Compose），节点系统由 nix-config 声明，本仓库只保留 recovery VM（`lima/recovery.yaml`）等
+- 可观测性：Prometheus、Grafana、Gatus、VictoriaLogs、Fluent Bit
+- 集群外配置：节点系统、路由器、旁路由以及 VPS / sakamoto 的容器都在 nix-config 声明，本仓库只保留集群侧联动与应急模板（如 `lima/recovery.yaml`）
 
 完整架构见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 
@@ -64,7 +65,10 @@ Homelab GitOps 仓库。Kubernetes 集群、基础设施组件、应用、外部
 | `k8s/infra/common/` | 基础设施部署 |
 | `k8s/components/` | 可复用组件模板 |
 | `bootstrap/` | 集群引导资源 |
-| `.taskfile/` | Task 子任务定义 |
+| `local-prod/` | 集群有状态服务的本地离线运行环境 |
+| `lima/` | 应急恢复用 Lima VM 模板 |
+| `.taskfile/`、`scripts/` | Task 子任务定义与运维脚本 |
+| `.renovate/` | 依赖与镜像升级规则 |
 | `docs/` | 架构、部署和运维文档 |
 
 ## 工作原则
@@ -72,7 +76,7 @@ Homelab GitOps 仓库。Kubernetes 集群、基础设施组件、应用、外部
 - 常规变更走 Git 与 Flux，不直接 `kubectl apply`
 - 资源删除必须先确认目标和影响范围
 - 本地未提交与未推送的文件不代表集群状态
-- 新增或禁用 `k8s/apps/common/` 应用时，同步维护 `.renovate/packageRules.json5`
+- 启用或禁用 `k8s/apps/common/` 应用时，同步更新 `.renovate/packageRules.json5` 中的 Disabled Packages
 - 需要暴露单独地址时，优先确认 LoadBalancer、Multus、Gateway、External-DNS 的责任边界
 - 需要容器镜像时固定版本和 digest，由 Renovate 自动跟踪更新
 

@@ -5,6 +5,8 @@ status: accepted
 
 # Kopiur 云端副本改由单个 SnapshotReplication 复制
 
+> 注记：云端目标仓库后续已由原 OpenList S3 切换为 `yun139`（rclone → 集群 OpenList WebDAV `/dav/kopiur`），SnapshotReplication 复制机制本身保持不变
+
 [ADR-0006](0006-kopiur-cloud-daily-repository.md) 选的云端仓库不变，只换写入方。原方案让每个应用各自直写，每个卷每天多做一次卷快照、暂存克隆与一个 mover Pod，写进云端的还是本地仓库已有的数据；现在由 `kopiur-system/sakamoto-to-cloud` 每天复制本地仓库每个身份的最新快照
 
 ## Consequences

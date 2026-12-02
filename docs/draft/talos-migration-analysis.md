@@ -1,6 +1,6 @@
 # Talos 迁移分析：从 k3s 到 Talos Linux
 
-> **状态**: 草稿（待决策）
+> **状态**: 历史调研（已搁置，节点已按 [ADR-0011](../adr/0011-k8s-nodes-declared-in-nix-config.md) 统一迁至 nix-config 声明的 NixOS + k3s）
 > **创建日期**: 2025-12
 > **参考**: [onedr0p/home-ops](https://github.com/onedr0p/home-ops)
 
@@ -230,7 +230,7 @@ QEMU + HVF:
 1. 下载 Talos ISO (AMD64)
 
 ```bash
-wget https://factory.talos.dev/image/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba/v1.11.6/metal-amd64.iso
+wget https://factory.talos.dev/image/<TALOS_SCHEMATIC_ID>/v1.11.6/metal-amd64.iso
 ```
 
 2. 在 Proxmox 创建 VM

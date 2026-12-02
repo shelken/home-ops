@@ -2,14 +2,14 @@
 
 ## CloudNativePG 立即备份
 
-### 创建一次性备份
+> 例外操作：该命令绕过 GitOps，直接创建一次性 `Backup` CR，仅用于升级或变更前的临时手动备份
 
 ```bash
-kubectl apply -f - <<EOF
+mise exec -- kubectl apply -n database -f - <<EOF
 apiVersion: postgresql.cnpg.io/v1
 kind: Backup
 metadata:
-  name: postgres17-immediate-backup-$(date +%s)
+  name: postgres-immediate-backup-$(date +%s)
 spec:
   cluster:
     name: postgres
@@ -19,19 +19,12 @@ spec:
 EOF
 ```
 
-### 查看备份状态
+查看备份状态：
 
 ```bash
-# 查看所有备份
-kubectl get backups -n <namespace>
-
-# 查看备份详情
-kubectl describe backup <backup-name> -n <namespace>
-
-# 在 k9s 中查看
-# 按 / 搜索 "backup" 或 "backups.backup.postgresql.cnpg.io"
+mise exec -- kubectl get backups -n database
+mise exec -- kubectl describe backup <backup-name> -n database
 ```
-
 
 ## Envoy Gateway 调试与控制台
 
@@ -40,11 +33,11 @@ kubectl describe backup <backup-name> -n <namespace>
 管理控制台端口转发（Envoy Gateway Admin Console）：
 
 ```bash
-kubectl port-forward -n network deployment/envoy-gateway 19001:19000
+mise exec -- kubectl port-forward -n network deployment/envoy-gateway 19001:19000
 ```
 
-查看 Envoy Proxy 实际运行配置（admin / config_dump）：
+查看 Envoy Proxy 实际运行配置（admin / `config_dump`）：
 
 ```bash
-kubectl port-forward -n network deployment/envoy-external 19000:19000
+mise exec -- kubectl port-forward -n network deployment/envoy-external 19000:19000
 ```
