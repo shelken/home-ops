@@ -16,12 +16,7 @@ dry-run failed: no matches for kind "OCIRepository" in version "source.toolkit.f
 
 ### HelmRelease / Kustomization 卡住
 
-优先排查近期提交是否引入不一致，不将 suspend / resume 作为常规同步手段。事故恢复时可执行：
-
-```bash
-flux suspend helmrelease cilium -n kube-system
-flux resume helmrelease cilium -n kube-system
-```
+优先排查近期提交是否引入不一致，不将反复 suspend / resume 作为常规同步手段。
 
 长期卡在 `Ready: False` 时先查 HelmRelease 是否 `Stalled: True`
 
@@ -29,7 +24,12 @@ flux resume helmrelease cilium -n kube-system
 flux get hr -A
 ```
 
-`Stalled` 是终态（`Reason: RetriesExceeded`，默认 `install.remediation.retries: 0`），控制器不再自动重试，`kustomize-controller` 的 healthCheck 会因 `stalled resources` 直接短路，把 `infra` → `apps` 整链拖死；此时底层 Pod 往往本身健康。解除方式是删除该 HelmRelease 触发重新对账
+`Stalled` 是终态（`Reason: RetriesExceeded`，默认 `install.remediation.retries: 0`），控制器不再自动重试，`kustomize-controller` 的 healthCheck 会因 `stalled resources` 直接短路，把 `infra` → `apps` 整链拖死；此时底层 Pod 往往本身健康。按规范处理方式是删除该 HelmRelease 后执行 `flux reconcile ks` 触发重建（属于删除操作，执行前确认目标）
+
+```bash
+mise exec -- kubectl delete hr <NAME> -n <NS>
+flux reconcile ks <KS_NAME> -n flux-system
+```
 
 ### 子级停滞定位
 
@@ -50,7 +50,7 @@ flux get hr -A
 删除 Longhorn HelmRelease 前，需要显式设置删除确认标记：
 
 ```bash
-kubectl -n longhorn-system patch -p '{"value": "true"}' --type=merge lhs deleting-confirmation-flag
+mise exec -- kubectl -n longhorn-system patch -p '{"value": "true"}' --type=merge lhs deleting-confirmation-flag
 ```
 
 属于危险操作，仅在明确需要彻底销毁 Longhorn 时执行
@@ -63,16 +63,16 @@ k3s 或宿主机重启后，Longhorn DaemonSet 可能出现 Misscheduled。先�
 
 出现 `reason: DiskFilesystemChanged` 时 Longhorn 不会自动接纳：Node spec 与 status 仍记录旧 UUID，磁盘上的 `longhorn-disk.cfg` 已是新 UUID，磁盘停在 `Ready=False`、`Schedulable=False`，即使文件系统可挂载也不会恢复调度
 
-动 disk entry 之前先处理仍停在盘上的临时恢复卷与 replica CR：暂停对应子 Kustomization，确认这些卷无业务 Pod 挂载、源端快照可用后，删除对应应用的 Kustomization（PVC 与 `Restore` 随 prune 级联重建），让 Longhorn 卷与 replica CR 一并清理，不强删 finalizer（恢复流程见 `skill://kopiur-restore`）
+动 disk entry 之前先处理仍停在盘上的临时恢复卷与 replica CR：暂停对应子 Kustomization，确认这些卷无业务 Pod 挂载、源端快照可用后，删除对应应用的 Kustomization（PVC 与 `Restore` 随 prune 级联重建），让 Longhorn 卷与 replica CR 一并清理，不强删 finalizer（恢复流程见 [Kopiur 备份与恢复](./kopiur.md)）
 
 重新纳入磁盘：
 
 ```bash
 # 1. 确认挂载路径是预期挂载点、容量正确，且不是系统盘目录
-kubectl -n longhorn-system get nodes.longhorn.io <NODE> -o jsonpath='{.spec.disks}'
+mise exec -- kubectl -n longhorn-system get nodes.longhorn.io <NODE> -o jsonpath='{.spec.disks}'
 # 2. 从 spec.disks 删除旧 disk entry，等待对应 status.diskStatus 消失
 # 3. 用相同 diskName、相同挂载路径和原 storageReserved 重新添加，并设置 allowScheduling: true
-kubectl -n longhorn-system get nodes.longhorn.io <NODE> -o jsonpath='{.status.diskStatus}'
+mise exec -- kubectl -n longhorn-system get nodes.longhorn.io <NODE> -o jsonpath='{.status.diskStatus}'
 # 4. 校验磁盘读取到新 UUID，且 Ready=True、Schedulable=True、可用容量正常
 ```
 
@@ -85,18 +85,6 @@ kubectl -n longhorn-system get nodes.longhorn.io <NODE> -o jsonpath='{.status.di
 ```bash
 task restart-cilium
 ```
-
-### L2 宣告与 `externalTrafficPolicy=Local`
-
-当服务需要 LoadBalancer IP 且 leader lease 漂移至未调度后端 Pod 的节点时，若配置了 `externalTrafficPolicy=Local`，入站流量会被丢弃
-
-事故恢复时可删除对应 lease 触发重新选主（属于删除操作，执行前必须确认目标 lease）：
-
-```bash
-kubectl delete lease <LEASE_NAME> -n kube-system
-```
-
-长期防范方案：此类服务应至少配置两个副本，避免单节点调度与 L2 leader 错位
 
 ## Lima
 
@@ -115,6 +103,45 @@ kubectl delete lease <LEASE_NAME> -n kube-system
 
 ```bash
 limactl disk unlock longhorn
+```
+
+### 宿主变更与网络核对注意
+
+- `additionalDisks` 必须显式配置 `format: false`，否则 Lima 会把脏盘误判为未初始化盘并执行 `mkfs` 覆盖 Longhorn 数据
+- `limactl list` 显示 Running 不代表 guest 网络就绪，须在 guest 内核对 `ip -br a`、`ip route`、`networkctl status`
+- 用 `ip -d link` 区分接口名与 `altname`（`enp0s1` 可能只是 `eth0` 的 altname），不要把 `renamed from` 误判为改名
+- 离线挂载 guest 磁盘前必须先停 VM，运行中挂载会破坏 ext4
+- 单控制面场景下，未定位根因前不得盲目重启宿主机
+
+## 节点升级与重建
+
+### 控制面启动参数变更守则
+
+k3s 启动参数与版本均在 nix-config 维护（流程见 nix-config `hosts/k8s/README.md`）。部署成功不代表守护进程能以新参数拉起：改控制面启动参数前必须先建回滚点，在有观察窗的时段操作，并确认 k3s 实际重启恢复，单控制面参数写错会直接中断 API
+
+### 重建后节点标签核验
+
+GPU 与存储标签均由 nix-config 的 `shelken.k3s.nodeLabels` 自动写入，重装或重建后用下述命令复核：
+
+```bash
+mise exec -- kubectl get nodes -L nvidia.com/gpu.present,intel.feature.node.kubernetes.io/gpu,node.longhorn.io/create-default-disk
+```
+
+## 中兴 F50
+
+- **插拔顺序**：先连接网线，再插入电源线，不要同时插入
+- **常用任务**（见 [`.taskfile/zte.yaml`](../../.taskfile/zte.yaml)）：`task zte:status` 查看网络与流量状态，`task zte:reconnect` 手动触发断线重连（自动愈合由 `zte-mifi-healer` 承担）
+
+## Envoy Gateway 调试
+
+参考文档：[Envoy Gateway Docs](https://gateway.envoyproxy.io/docs)
+
+```bash
+# 管理控制台端口转发（Envoy Gateway Admin Console）
+mise exec -- kubectl port-forward -n network deployment/envoy-gateway 19001:19000
+
+# 查看 Envoy Proxy 实际运行配置（admin / config_dump）
+mise exec -- kubectl port-forward -n network deployment/envoy-external 19000:19000
 ```
 
 ## External Secrets
@@ -161,7 +188,7 @@ sudo launchctl stop com.apple.smbd && sudo launchctl start com.apple.smbd
 
 配置 Multus 的工作负载不适用滚动更新（RollingUpdate），旧 Pod 尚未释放会导致新 Pod 无法分配 IP 与网卡；挂载 `ReadWriteOnce` PVC 的单实例应用同理
 
-如果上游 chart 默认设置滚动更新，可以用 postRenderer 去除滚动更新策略：
+如果上游 chart 默认设置滚动更新，可以用 `postRenderers` 将策略切换为 `Recreate` 并移除 `rollingUpdate` 字段（仅删除 `rollingUpdate` 不会改变默认的 `RollingUpdate` 策略）：
 
 ```yaml
 postRenderers:
@@ -171,6 +198,9 @@ postRenderers:
             kind: Deployment
             name: xxx
           patch: |-
+            - op: replace
+              path: /spec/strategy/type
+              value: Recreate
             - op: remove
               path: /spec/strategy/rollingUpdate
 ```

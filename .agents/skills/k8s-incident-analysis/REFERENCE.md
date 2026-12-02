@@ -387,7 +387,7 @@ ssh <ROUTER_HOST> 'uci show dhcp.@dnsmasq[0] | grep -E "\\.(server|address|addre
 - k8s-gateway 不可用时，集群服务名称无法解析
 - 自举记录用 `address_as_local` 本地权威应答，不依赖集群，集群挂了仍应能解析
 
-分流规则与自举记录见 `docs/router/dns.md`；后端决策见 `docs/adr/0003-internal-dns-via-gateway.md`，所有权见 `docs/adr/0009-router-dnsmasq-declared-in-nix-config.md`。
+分流规则与自举记录见 `docs/ARCHITECTURE.md`（内网记录归属）与 `docs/network/dns.md`；后端决策见 `docs/adr/0003-internal-dns-via-gateway.md`，所有权见 `docs/adr/0009-router-dnsmasq-declared-in-nix-config.md`。
 
 ### 7.5 Wi‑Fi 中继 / WWAN 的判定经验
 

@@ -1,6 +1,5 @@
 # Recovery VM — 单次恢复群晖磁盘数据用
-# 参考：sakamoto.yaml
-# 需要 Lima HEAD (v2.2.0-dev) 以上才支持 blockDevices
+# 需要 Lima >= 2.3 与 macOS >= 14 才支持 VZ blockDevices（且需按设备生成 limactl sudoers）
 
 vmType: "vz"
 
