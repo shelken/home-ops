@@ -17,6 +17,28 @@
 grant all privileges on database <dbname> to <user>;
 ```
 
+## 手动触发一次性备份
+
+> 例外操作：绕过 GitOps 直接创建 `Backup` CR，仅用于升级或重大变更前的临时备份
+
+```bash
+mise exec -- kubectl apply -n database -f - <<EOF
+apiVersion: postgresql.cnpg.io/v1
+kind: Backup
+metadata:
+  name: postgres-immediate-backup-$(date +%s)
+spec:
+  cluster:
+    name: postgres
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+EOF
+
+mise exec -- kubectl get backups -n database
+mise exec -- kubectl describe backup <backup-name> -n database
+```
+
 ## 备份恢复流程
 
 本仓库已全面采用 `barman-cloud` plugin 配合 `ObjectStore` CR 管理 WAL 归档与基础备份（配置见 `cluster/cluster.yaml`、`cluster/objectstore.yaml`）

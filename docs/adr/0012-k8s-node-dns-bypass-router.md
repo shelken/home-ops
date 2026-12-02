@@ -5,7 +5,7 @@ status: accepted
 
 # K8s 节点 DNS 直接指向旁路由
 
-K8s 节点主网卡的 DNS 直接填旁路由地址，并忽略 DHCP 下发的 DNS。旁路由的 sing-box 在 53 端口提供 DNS（`dns-in`），按域名分流：境外域名经代理 DoH，境内域名走国内 DNS，内网域名转回主路由。地址取自 nix-config 的 `vars/networking.nix`，配置在 `hosts/k8s/common.nix`，运维见 [dns-settings](../dns-settings.md)。取代 [ADR-0004](./0004-k8s-node-dns-daed-routing.md)
+K8s 节点主网卡的 DNS 直接填旁路由地址，并忽略 DHCP 下发的 DNS。旁路由的 sing-box 在 53 端口提供 DNS（`dns-in`），按域名分流：境外域名经代理 DoH，境内域名走国内 DNS，内网域名转回主路由。地址取自 nix-config 的 `vars/networking.nix`，配置在 `hosts/k8s/common.nix`，运维见 [dns.md](../network/dns.md)。取代 [ADR-0004](./0004-k8s-node-dns-daed-routing.md)
 
 ## Considered Options
 

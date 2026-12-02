@@ -7,7 +7,7 @@
 
 ## 集群引导 Secret
 
-`task secret:bootstrap` 依据 [`bootstrap/resources.yaml`](../bootstrap/resources.yaml) 创建自举所需的 namespace 与 K8s Secret（`external-secrets/bitwarden-access-token`、`flux-system/git-token-auth`、`flux-system/sops-age`），占位符 `bws://<name>[/<json_key>]` 由 [`scripts/secret-inject.py`](../scripts/secret-inject.py) 解析注入
+`task secret:bootstrap` 依据 [`bootstrap/resources.yaml`](../../bootstrap/resources.yaml) 创建自举所需的 namespace 与 K8s Secret（`external-secrets/bitwarden-access-token`、`flux-system/git-token-auth`、`flux-system/sops-age`），占位符 `bws://<name>[/<json_key>]` 由 [`scripts/secret-inject.py`](../../scripts/secret-inject.py) 解析注入
 
 通配 TLS 证书（主域与第二域两张证书，见 `k8s/infra/common/network/certificates/export/certificate.yaml`）不经 `bootstrap/resources.yaml` 创建，由 `certificates/export` 与 `certificates/import` 链路通过 PushSecret / ExternalSecret 同步
 
@@ -24,7 +24,7 @@ BWS provider 硬约束：
 
 ## 常用任务
 
-完整任务定义与参数见 [`.taskfile/sops.yaml`](../.taskfile/sops.yaml) 与 [`.taskfile/secret.yaml`](../.taskfile/secret.yaml)：
+完整任务定义与参数见 [`.taskfile/sops.yaml`](../../.taskfile/sops.yaml) 与 [`.taskfile/secret.yaml`](../../.taskfile/secret.yaml)：
 
 ```bash
 # SOPS 加解密与密钥更新

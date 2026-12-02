@@ -11,8 +11,8 @@ router-mine (192.168.6.1, AS 64513)
   └── eBGP ── yuuko-k8s    (192.168.6.81,  AS 64514)
 ```
 
-- 集群侧 Cilium BGP 配置见 [`k8s/infra/common/kube-system/cilium/app/networks.yaml`](../../k8s/infra/common/kube-system/cilium/app/networks.yaml) 与 [Cilium README](../../k8s/infra/common/kube-system/cilium/README.md)
-- 路由器侧 BIRD 配置由 nix-config 的 `hosts/router-mine/home-ops/bird.nix` 声明，使用 `just router::push` 下发，邻居地址取自 nix-config 的 `vars/networking.nix`（见 [ADR-0010](../adr/0010-router-bird-avahi-declared-in-nix-config.md)）
+- 集群侧 Cilium BGP 配置见 [`k8s/infra/common/kube-system/cilium/app/networks.yaml`](../../../k8s/infra/common/kube-system/cilium/app/networks.yaml) 与 [Cilium README](../../../k8s/infra/common/kube-system/cilium/README.md)
+- 路由器侧 BIRD 配置由 nix-config 的 `hosts/router-mine/home-ops/bird.nix` 声明，使用 `just router::push` 下发，邻居地址取自 nix-config 的 `vars/networking.nix`（见 [ADR-0010](../../adr/0010-router-bird-avahi-declared-in-nix-config.md)）
 - 下发时先跑 `bird -p` 校验，通过后执行 `birdc configure` 软重载，不中断既有会话；校验失败时保留旧配置
 - 主路由防火墙对 `192.168.69.0/24` 配置 `NOTRACK`（nix-config `hosts/router-mine/home-ops/firewall.nix`），避免 Cilium DSR 非对称路由被连接跟踪丢包
 
@@ -37,4 +37,4 @@ ip route | grep -E '10\.42\.|192\.168\.69\.'
 
 - [VLAN 配置](./vlan.md)
 - [mDNS 配置](./mdns.md)
-- [Cilium 网络与 BGP](../../k8s/infra/common/kube-system/cilium/README.md)
+- [Cilium 网络与 BGP](../../../k8s/infra/common/kube-system/cilium/README.md)

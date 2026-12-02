@@ -14,4 +14,4 @@ Cilium 配置文件位于 [`app/values.yaml`](./app/values.yaml) 与 [`app/netwo
 
 ## 路由器侧对等与排障
 
-主路由 `router-mine`（AS 64513）与集群三台节点（AS 64514：`sakamoto-k8s`、`homelab-1`、`yuuko-k8s`）建立 eBGP 对等。路由器侧 BIRD 配置、拓扑图与 `birdc` 验证命令统一见 [BGP 配置](../../../../../docs/router/bgp.md)
+主路由 `router-mine`（AS 64513）与集群三台节点（AS 64514：`sakamoto-k8s`、`homelab-1`、`yuuko-k8s`）建立 eBGP 对等。路由器侧 BIRD 配置、拓扑图与 `birdc` 验证命令统一见 [BGP 配置](../../../../../docs/network/router/bgp.md)

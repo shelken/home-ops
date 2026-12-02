@@ -130,7 +130,19 @@ mise exec -- kubectl get nodes -L nvidia.com/gpu.present,intel.feature.node.kube
 ## 中兴 F50
 
 - **插拔顺序**：先连接网线，再插入电源线，不要同时插入
-- **常用任务**（见 [`.taskfile/zte.yaml`](../.taskfile/zte.yaml)）：`task zte:status` 查看网络与流量状态，`task zte:reconnect` 手动触发断线重连（自动愈合由 `zte-mifi-healer` 承担）
+- **常用任务**（见 [`.taskfile/zte.yaml`](../../.taskfile/zte.yaml)）：`task zte:status` 查看网络与流量状态，`task zte:reconnect` 手动触发断线重连（自动愈合由 `zte-mifi-healer` 承担）
+
+## Envoy Gateway 调试
+
+参考文档：[Envoy Gateway Docs](https://gateway.envoyproxy.io/docs)
+
+```bash
+# 管理控制台端口转发（Envoy Gateway Admin Console）
+mise exec -- kubectl port-forward -n network deployment/envoy-gateway 19001:19000
+
+# 查看 Envoy Proxy 实际运行配置（admin / config_dump）
+mise exec -- kubectl port-forward -n network deployment/envoy-external 19000:19000
+```
 
 ## External Secrets
 

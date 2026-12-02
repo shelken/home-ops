@@ -1,6 +1,6 @@
 # Multus 附加网络
 
-各 `NetworkAttachmentDefinition` 定义见同目录 YAML，固定 IP 分配表统一见 [`docs/network-inventory.md`](../../../../../../docs/network-inventory.md)
+各 `NetworkAttachmentDefinition` 定义见同目录 YAML，固定 IP 分配表统一见 [`docs/network/inventory.md`](../../../../../../docs/network/inventory.md)
 
 ## 生成本地管理 MAC
 

@@ -51,9 +51,9 @@ Homelab GitOps 仓库，负责 Kubernetes 集群、基础设施组件、应用�
 |------|------|
 | [`docs/README.md`](docs/README.md) | 文档总索引 |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 物理部署、服务分布、入口流量、监控采集、备份链路 |
-| [`docs/network-inventory.md`](docs/network-inventory.md) | LoadBalancer、Multus 和固定服务地址清单 |
-| [`docs/operations-notes.md`](docs/operations-notes.md) | 常见 Flux、Cilium、Longhorn、SMB、Multus 排障入口 |
-| [`docs/router/README.md`](docs/router/README.md) | OpenWrt、BGP、VLAN、mDNS 配置 |
+| [`docs/network/inventory.md`](docs/network/inventory.md) | LoadBalancer、Multus 和固定服务地址清单 |
+| [`docs/runbooks/operations-notes.md`](docs/runbooks/operations-notes.md) | 常见 Flux、Cilium、Longhorn、SMB、Multus、F50 与 Envoy 排障入口 |
+| [`docs/network/router/README.md`](docs/network/router/README.md) | OpenWrt、BGP、VLAN、mDNS 与集群对接 |
 | [`postmortems/README.md`](postmortems/README.md) | 事故复盘和长期规则 |
 
 ## 重要路径

@@ -13,4 +13,4 @@ status: accepted
 
 - 上云从每应用各自调度变成单点调度。复制对象不可用期间没有新的云端副本，本地每小时备份不受影响
 - 改造前直写的快照转为 catalog 的 `discovered`，不在新复制 `pruning` 的范围内，需要时手工清理
-- 恢复没有 `${APP}-cloud` 策略可切，改走目标仓库的身份查询，见 [Kopiur 备份](../kopiur.md)
+- 恢复没有 `${APP}-cloud` 策略可切，改走目标仓库的身份查询，见 [Kopiur 备份](../runbooks/kopiur.md)

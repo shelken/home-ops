@@ -1,6 +1,6 @@
 # Kopiur 备份与恢复
 
-集群 PVC 备份使用 [Kopiur](https://github.com/home-operations/kopiur) + Kopia（决策见 [ADR-0008](adr/0008-kopiur-cloud-snapshotreplication.md)）：
+集群 PVC 备份使用 [Kopiur](https://github.com/home-operations/kopiur) + Kopia（决策见 [ADR-0008](../adr/0008-kopiur-cloud-snapshotreplication.md)）：
 
 - 本地仓库 `sakamoto`：宿主机 RustFS 的 `kopiur` 桶，每小时备份，用于细粒度回滚
 - 云端仓库 `yun139`：通过 rclone 后端写入集群 OpenList WebDAV（`/dav/kopiur` → 139 网盘，靠 `atomicWrites` 绕过 WebDAV 改名静默失败），由集群级 SnapshotReplication `sakamoto-to-cloud` 每天同步本地最新快照
@@ -9,7 +9,7 @@
 
 ## 添加新应用
 
-在应用的 `ks.yaml` 引入 `components/kopiur/backup` 并配置 `postBuild.substitute`（可选变量与默认值以 [`k8s/components/kopiur/backup/snapshotpolicy.yaml`](../k8s/components/kopiur/backup/snapshotpolicy.yaml) 为准，常用覆盖项包括 `KOPIUR_CACHE_CAPACITY` 默认 `3Gi`、`KOPIUR_CACHE_STORAGECLASS` 默认 `longhorn-cache`、`KOPIUR_PUID`/`KOPIUR_PGID`）：
+在应用的 `ks.yaml` 引入 `components/kopiur/backup` 并配置 `postBuild.substitute`（可选变量与默认值以 [`k8s/components/kopiur/backup/snapshotpolicy.yaml`](../../k8s/components/kopiur/backup/snapshotpolicy.yaml) 为准，常用覆盖项包括 `KOPIUR_CACHE_CAPACITY` 默认 `3Gi`、`KOPIUR_CACHE_STORAGECLASS` 默认 `longhorn-cache`、`KOPIUR_PUID`/`KOPIUR_PGID`）：
 
 ```yaml
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -33,7 +33,7 @@ spec:
 
 ## 云端副本
 
-集群级单一资源位于 [`k8s/infra/common/kopiur-system/kopiur/replication/snapshotreplication.yaml`](../k8s/infra/common/kopiur-system/kopiur/replication/snapshotreplication.yaml)（`sakamoto-to-cloud`）。执行 `task kopiur:replicate` 可绕过每日窗口手动触发复制，成功后顺延下一个自动窗口
+集群级单一资源位于 [`k8s/infra/common/kopiur-system/kopiur/replication/snapshotreplication.yaml`](../../k8s/infra/common/kopiur-system/kopiur/replication/snapshotreplication.yaml)（`sakamoto-to-cloud`）。执行 `task kopiur:replicate` 可绕过每日窗口手动触发复制，成功后顺延下一个自动窗口
 
 ## 恢复
 
@@ -89,4 +89,4 @@ task browse-pvc namespace=<ns> claim=<app-name>
 task kube-run pvc=<app-name>
 ```
 
-> 另见 [`.taskfile/kopia.yaml`](../.taskfile/kopia.yaml)：`task kopia:list` / `task kopia:full` 用于 VPS `/data/docker` 与宿主机的数据同步；`migrate-active` / `migrate-inactive` 为历史 `kopia-backup` 桶冷迁移任务
+> 另见 [`.taskfile/kopia.yaml`](../../.taskfile/kopia.yaml)：`task kopia:list` / `task kopia:full` 用于 VPS `/data/docker` 与宿主机的数据同步；`migrate-active` / `migrate-inactive` 为历史 `kopia-backup` 桶冷迁移任务

@@ -2,7 +2,7 @@
 # yaml-language-server: $schema=https://taskfile.dev/schema.json
 version: "3"
 
-# 集群 Kopiur 快照与状态查看。恢复由备份组件声明完成，见 docs/11-kopiur.md。
+# 集群 Kopiur 快照与状态查看。恢复由备份组件声明完成，见 docs/runbooks/kopiur.md。
 
 vars:
   KOPIA_EXEC: kubectl exec -n kopiur-system deploy/kopia --
@@ -11,7 +11,7 @@ vars:
 
 tasks:
   snapshots:
-    desc: "列本地仓库 kopia 快照（云端见 docs/11-kopiur.md）。可选 APP=metatube（匹配 source 名）"
+    desc: "列本地仓库 kopia 快照（云端见 docs/runbooks/kopiur.md）。可选 APP=metatube（匹配 source 名）"
     silent: true
     vars:
       APP: '{{.APP | default ""}}'
