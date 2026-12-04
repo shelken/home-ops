@@ -45,6 +45,10 @@ access_control:
     - domain: "qbittorrent.${INTERNAL_DOMAIN}"
       resources: ["^/api/.*$"]
       policy: "bypass"
+    ## magpie web 插件页的本地服务代理：iframe 为 sandbox 不带 cookie，路径中的 token 由 magpie 签发并校验
+    - domain: "magpie-ui.${INTERNAL_DOMAIN}"
+      resources: ["^/_magpie/plugin/[0-9a-f]{32,}/_magpie/service/.*$"]
+      policy: "bypass"
     ## - domain: ["navidrome.${MAIN_DOMAIN}"]
     ##   resources: ["^/ping.*$", "^/rest.*$"]
     ##   policy: bypass
