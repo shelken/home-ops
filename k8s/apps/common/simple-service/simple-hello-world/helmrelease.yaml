@@ -19,7 +19,7 @@ spec:
           app:
             image:
               repository: ghcr.io/shelken/simple-hello-world
-              tag: 0.1.6@sha256:87d9419dc5bc972ec31c9b7fa4ceb2a93997fb509011e8c3f8468b7d2ef91c46
+              tag: 0.1.7@sha256:8e23411d4384739409f095011e6aa32cb84bda82e7b74306d1f1cc7a91b73c9d
             probes:
               liveness: &probes
                 enabled: true
