@@ -28,7 +28,7 @@ spec:
           seed-public:
             image: &image
               repository: foru17/neko-master
-              tag: 1.4.4@sha256:d764afea4ebcbc0b7304483ff53cc7f54493b91620177e91b5fad2a15e5329aa
+              tag: 1.4.5@sha256:dbf67eacc9fe5147a7b4c8aa51214c8071d442da39fc7719090f4aa1905cffa5
             command: ["sh", "-c", "cp -R /app/apps/web/.next/standalone/apps/web/public/. /seed/"]
             securityContext:
               allowPrivilegeEscalation: false
