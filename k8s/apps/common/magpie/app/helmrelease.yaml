@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: ghcr.io/yetone/magpie
-              tag: 0.1.5712@sha256:19d2ff2af1ad188fdc473e32e89932216d87fbb1c1cbd94c3009bfde7ffacc1f
+              tag: 0.1.5847@sha256:58ebf227a5802893fd1a2f642444b42b82fd7e59fc6097d5c82db279ea0e7ec3
             args:
               - web
               - --addr
