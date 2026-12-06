@@ -106,7 +106,7 @@ spec:
           gethomepage.dev/enabled: "true"
           gethomepage.dev/group: 文章
           gethomepage.dev/name: Memos
-          gethomepage.dev/icon: memos.png
+          gethomepage.dev/icon: sh-memos.webp
           gethomepage.dev/description: ""
           gethomepage.dev/app: *app
         hostnames: ["{{ .Release.Name }}.${MAIN_DOMAIN}"]

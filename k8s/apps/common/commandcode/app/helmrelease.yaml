@@ -86,7 +86,7 @@ spec:
           gethomepage.dev/enabled: "true"
           gethomepage.dev/group: internal
           gethomepage.dev/name: *app
-          gethomepage.dev/icon: kubernetes-dashboard.svg
+          gethomepage.dev/icon: https://gcore.jsdelivr.net/npm/@lobehub/icons-static-png@latest/dark/commandcode.webp
         hostnames:
           - "{{ .Release.Name }}.${INTERNAL_DOMAIN}"
         parentRefs:

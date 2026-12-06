@@ -80,7 +80,7 @@ spec:
           gethomepage.dev/enabled: "true"
           gethomepage.dev/group: internal
           gethomepage.dev/name: new-api
-          gethomepage.dev/icon: kubernetes-dashboard.svg
+          gethomepage.dev/icon: new-api.webp
           gethomepage.dev/description: ""
         hostnames: ["chat-api.${INTERNAL_DOMAIN}"]
         parentRefs:

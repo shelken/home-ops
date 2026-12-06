@@ -142,7 +142,7 @@ spec:
           gethomepage.dev/enabled: "true"
           gethomepage.dev/group: internal
           gethomepage.dev/name: Magpie
-          gethomepage.dev/icon: kubernetes-dashboard.svg
+          gethomepage.dev/icon: https://gcore.jsdelivr.net/npm/@lobehub/icons-static-svg@latest/icons/magpie.svg
           gethomepage.dev/app: *app
         hostnames: ["magpie-ui.${INTERNAL_DOMAIN}"]
         parentRefs:
