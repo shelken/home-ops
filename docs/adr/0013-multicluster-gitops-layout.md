@@ -5,7 +5,7 @@ status: accepted
 
 # 多集群同仓平等目录结构与 Flux Kustomization 归属约定
 
-本仓库以同一 Git 仓库管理多个独立集群（当前为 `home` 与 `edge`）。`k8s/apps/common/` 只存放集群无关的纯资源本体，不含 `ks.yaml`，也不按集群或监控拆出 `base/`、`-base` 后缀目录。各集群在 `k8s/apps/<cluster>/` 下作为平等的一等公民维护自己的 `ks.yaml`：无差异模块直指 `common/`，有差异模块指向同目录 `app/` 下的标准 Kustomize overlay。同目录树下由父级 `kustomization.yaml` 直接列出 `./<app>/ks.yaml`，不为单个 `ks.yaml` 额外套 4 行 `kustomization.yaml` 壳，也不通过 Kustomize JSON patch 篡改 `spec.path`。所有子级 `ks.yaml` 的 `metadata.namespace` 统一归属 `flux-system`，经 `spec.targetNamespace` 将业务资源投递至目标命名空间；`sops-age`、`cluster-secrets`、`cluster-settings` 与 `github-status` 全集群只在 `flux-system` 引入一次 `components/common`，业务命名空间由集群级 `namespaces.yaml` 统一声明
+本仓库以同一 Git 仓库管理多个独立集群（当前为 `home` 与 `edge`）。`k8s/apps/common/` 只存放集群无关的纯资源本体，不含 `ks.yaml`，也不按集群或监控拆出 `base/`、`-base` 后缀目录。各集群在 `k8s/apps/<cluster>/` 下作为平等的一等公民维护自己的 `ks.yaml`：无差异模块直指 `common/`，有差异模块指向同目录 `app/` 下的标准 Kustomize overlay。同目录树下由父级 `kustomization.yaml` 直接列出 `./<app>/ks.yaml`，不为单个 `ks.yaml` 额外套 4 行 `kustomization.yaml` 壳，也不通过 Kustomize JSON patch 篡改 `spec.path`。所有子级 `ks.yaml` 无需逐个声明 `metadata.namespace`，由集群入口 `apps.yml` 统一 patch 归属 `flux-system`，经 `spec.targetNamespace` 将业务资源投递至目标命名空间；`sops-age`、`cluster-secrets`、`cluster-settings` 与 `github-status` 全集群只在 `flux-system` 引入一次 `components/common`，业务命名空间由集群级 `namespaces.yaml` 统一声明
 
 ## Considered Options
 
