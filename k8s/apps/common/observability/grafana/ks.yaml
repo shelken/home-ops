@@ -32,6 +32,7 @@ spec:
   interval: 1h
   path: ./k8s/apps/common/observability/grafana/instance
   prune: true
+  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system

@@ -1,0 +1,69 @@
+---
+id: no-home-ks-cross-path
+language: yaml
+severity: error
+message: "home 集群的 ks.yaml 禁止将 spec.path 跨目录指向非 ./k8s/apps/home/ 路径（ADR-0013）"
+files:
+  - k8s/apps/home/**/ks.yaml
+rule:
+  kind: block_mapping_pair
+  has:
+    field: key
+    regex: ^path$
+  inside:
+    kind: block_mapping_pair
+    has:
+      field: key
+      regex: ^spec$
+    stopBy:
+      kind: block_mapping_pair
+  not:
+    has:
+      field: value
+      regex: ^['"]?\./k8s/apps/home/
+---
+id: no-edge-ks-cross-path
+language: yaml
+severity: error
+message: "edge 集群的 ks.yaml 禁止将 spec.path 跨目录指向非 ./k8s/apps/edge/ 路径（ADR-0013）"
+files:
+  - k8s/apps/edge/**/ks.yaml
+rule:
+  kind: block_mapping_pair
+  has:
+    field: key
+    regex: ^path$
+  inside:
+    kind: block_mapping_pair
+    has:
+      field: key
+      regex: ^spec$
+    stopBy:
+      kind: block_mapping_pair
+  not:
+    has:
+      field: value
+      regex: ^['"]?\./k8s/apps/edge/
+---
+id: no-common-ks-cross-path
+language: yaml
+severity: error
+message: "common 目录的 ks.yaml 禁止将 spec.path 跨目录指向非 ./k8s/apps/common/ 路径（ADR-0013）"
+files:
+  - k8s/apps/common/**/ks.yaml
+rule:
+  kind: block_mapping_pair
+  has:
+    field: key
+    regex: ^path$
+  inside:
+    kind: block_mapping_pair
+    has:
+      field: key
+      regex: ^spec$
+    stopBy:
+      kind: block_mapping_pair
+  not:
+    has:
+      field: value
+      regex: ^['"]?\./k8s/apps/common/

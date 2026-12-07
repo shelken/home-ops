@@ -47,3 +47,10 @@ repos:
         entry: gitleaks protect --staged --config gitleaks.toml --redact -v
         language: system
         pass_filenames: false
+
+      - id: ast-grep
+        name: ast-grep
+        entry: ast-grep scan
+        language: system
+        files: ^(k8s/|\.ast-grep/|sgconfig\.yml)
+        pass_filenames: false
