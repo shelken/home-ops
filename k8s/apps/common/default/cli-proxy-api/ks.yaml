@@ -1,0 +1,66 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app cli-proxy-api
+  namespace: &namespace default
+spec:
+  targetNamespace: *namespace
+  components:
+    - ../../../../../components/kopiur/backup
+  dependsOn:
+    - name: cilium
+      namespace: kube-system
+    - name: bitwarden-store
+      namespace: external-secrets
+    - name: kopiur-repository
+      namespace: kopiur-system
+  postBuild:
+    substitute:
+      APP: *app
+      KOPIUR_CAPACITY: 1Gi
+      KOPIUR_CACHE_CAPACITY: 3Gi
+  interval: 1h
+  path: ./k8s/apps/common/default/cli-proxy-api/app
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 5m
+  wait: false
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app cpa-usage-keeper
+  namespace: &namespace default
+spec:
+  targetNamespace: *namespace
+  components:
+    - ../../../../../components/kopiur/backup
+  dependsOn:
+    - name: cilium
+      namespace: kube-system
+    - name: bitwarden-store
+      namespace: external-secrets
+    - name: kopiur-repository
+      namespace: kopiur-system
+    - name: cli-proxy-api
+      namespace: default
+  postBuild:
+    substitute:
+      APP: *app
+      KOPIUR_CAPACITY: 3Gi
+      KOPIUR_CACHE_CAPACITY: 5Gi
+  path: ./k8s/apps/common/default/cli-proxy-api/cpa-usage-keeper
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m

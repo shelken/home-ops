@@ -65,7 +65,7 @@ description: Kubernetes 事故取证与故障断点定位流程。Use when 服�
 - 排查入口：
   - Kopiur 本地/云端仓库、SnapshotReplication 与切换恢复：`docs/runbooks/kopiur.md`
   - OpenList WebDAV `BLOB not found` / `Locked` 历史根因：`postmortems/029-kopia-webdav-move-silent-rename-failure.md`
-  - CloudNativePG `barman-cloud` 备份与恢复：`k8s/infra/common/database/cloudnative-pg/README.md`
+  - CloudNativePG `barman-cloud` 备份与恢复：`k8s/apps/common/database/cloudnative-pg/README.md`
 - 核对点：先区分本地仓库（宿主机 RustFS `sakamoto.lan:9000` / HTTPS）与云端仓库（`yun139` rclone → OpenList WebDAV），再查对应 `ClusterRepository`、`SnapshotReplication`、`Restore` 与 `Backup` 状态及对象存储连通性。
 - 完成标准：明确故障落在源卷快照、本地 RustFS、OpenList WebDAV/云盘还是恢复声明，并给出无损修复路径。
 

@@ -61,8 +61,8 @@ Homelab GitOps 仓库，负责 Kubernetes 集群、基础设施组件、应用�
 | 路径 | 用途 |
 |------|------|
 | `k8s/clusters/home/kustomization.yaml` | Flux 监控的应用与基础设施入口 |
-| `k8s/apps/common/` | 应用部署 |
-| `k8s/infra/common/` | 基础设施部署 |
+| `k8s/apps/common/` | 按 Namespace 平铺的应用与基础设施模块 |
+| `k8s/apps/home/` | home 集群启用的命名空间与应用清单 |
 | `k8s/components/` | 可复用组件模板 |
 | `bootstrap/` | 集群引导资源 |
 | `local-prod/` | 集群有状态服务的本地离线运行环境 |
@@ -76,7 +76,7 @@ Homelab GitOps 仓库，负责 Kubernetes 集群、基础设施组件、应用�
 - 常规变更走 Git 与 Flux，不直接 `kubectl apply`
 - 资源删除必须先确认目标和影响范围
 - 本地未提交与未推送的文件不代表集群状态
-- 启用或禁用 `k8s/apps/common/` 应用时，同步更新 `.renovate/packageRules.json5` 中的 Disabled Packages
+- 启用或禁用 `k8s/apps/home/` 应用时，同步更新 `.renovate/packageRules.json5` 中的 Disabled Packages
 - 需要暴露单独地址时，优先确认 LoadBalancer、Multus、Gateway、External-DNS 的责任边界
 - 需要容器镜像时固定版本和 digest，由 Renovate 自动跟踪更新
 

@@ -33,7 +33,7 @@ spec:
 
 ## 云端副本
 
-集群级单一资源位于 [`k8s/infra/common/kopiur-system/kopiur/replication/snapshotreplication.yaml`](../../k8s/infra/common/kopiur-system/kopiur/replication/snapshotreplication.yaml)（`sakamoto-to-cloud`）。执行 `task kopiur:replicate` 可绕过每日窗口手动触发复制，成功后顺延下一个自动窗口
+集群级单一资源位于 [`k8s/apps/common/kopiur-system/kopiur/replication/snapshotreplication.yaml`](../../k8s/apps/common/kopiur-system/kopiur/replication/snapshotreplication.yaml)（`sakamoto-to-cloud`）。执行 `task kopiur:replicate` 可绕过每日窗口手动触发复制，成功后顺延下一个自动窗口
 
 ## 恢复
 

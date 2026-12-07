@@ -25,7 +25,7 @@ gh pr view <NUMBER> --json title,body,comments,files,statusCheckRollup
 
 ## 2. 仓库检查范围与必检项
 
-对照受影响路径：`k8s/apps/common/`、`k8s/infra/common/`、`k8s/components/`、`k8s/clusters/common/repos/`（共享 `app-template.yaml` 影响面极大）、`k8s/clusters/home/`、`k8s/infra/home/`、`k8s/apps/home/`、`bootstrap/`、`.github/workflows/`、`.renovate/packageRules.json5`；重点资源包括 `OCIRepository`、`HelmRelease`、`Kustomization`、`ExternalSecret`、`HTTPRoute` 与 `SecurityPolicy`。
+对照受影响路径：`k8s/apps/common/`（含 `default/` 与各基建命名空间）、`k8s/components/`、`k8s/clusters/common/repos/`（共享 `app-template.yaml` 影响面极大）、`k8s/clusters/home/`、`k8s/apps/home/`、`bootstrap/`、`.github/workflows/`、`.renovate/packageRules.json5`；重点资源包括 `OCIRepository`、`HelmRelease`、`Kustomization`、`ExternalSecret`、`HTTPRoute` 与 `SecurityPolicy`。
 
 按维度检查：
 
@@ -34,7 +34,7 @@ gh pr view <NUMBER> --json title,body,comments,files,statusCheckRollup
 - **权限与安全**：新增权限、root / privileged / capabilities、容器用户或 `readOnlyRootFilesystem` 变化；本项目遵循最小权限，凡涉及权限提升或安全敏感项必须单独指出并核对官方文档或发布日志来源
 - **存储与状态**：数据迁移、schema 升级、卷路径变更、不可逆升级（如数据库大版本、Longhorn 不可降级）与备份回滚限制
 - **网络与入口**：Service 端口、健康检查路径、Envoy Gateway / `HTTPRoute`、TLS / Authelia / header 行为
-- **依赖顺序**：`k8s/infra/common/` 变更影响基础层，确认与 `apps` 的依赖及 CRD 升级步骤
+- **依赖顺序**：基础层命名空间（如 `kube-system`、`cert-manager`、`external-secrets`、`network`、`security`）变更影响全局，确认子级 `dependsOn` 及 CRD 升级步骤
 
 完成标准：已核查 PR body、全部 Flate Diff 评论、CI 状态与仓库实际配置文件，每条影响结论均附精确代码路径与行号。
 

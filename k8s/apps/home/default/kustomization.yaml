@@ -1,0 +1,46 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: default
+components:
+  - ../../../components/common
+  - ../../../components/alerts/alertmanager
+resources:
+  # - ../../common/default/affine
+  - ../../common/default/caches
+  - ../../common/default/cli-proxy-api
+  # - ../../common/default/commandcode
+  # - ../../common/default/dozzle
+  - ../../common/default/echo
+  - ../../common/default/frigate
+  # - ../../common/default/glance
+  - ../../common/default/go2rtc
+  - ../../common/default/home-assistant
+  - ../../common/default/homepage
+  # - ../../common/default/icloudpd # 使用immich管理备份
+  - ../../common/default/immich
+  - ../../common/default/it-tools
+  - ../../common/default/jellyfin
+  # - ../../common/default/kite
+  # - ../../common/default/karakeep
+  - ../../common/default/kromgo
+  # - ../../common/default/librespeed
+  - ../../common/default/magpie
+  - ../../common/default/memos
+  - ../../common/default/metatube
+  - ../../common/default/mosquitto # for frigate
+  - ../../common/default/neko-master
+  # - ../../common/default/n8n
+  # - ../../common/default/new-api
+  # - ../../common/default/ollama
+  - ../../common/default/openlist
+  - ../../common/default/outside
+  - ../../common/default/qbittorrent # 没流量了
+  - ../../common/default/qui
+  - ../../common/default/plex
+  # - ../../common/default/seafile
+  # - ../../common/default/shlink
+  # - ../../common/default/slash
+  # - ../../common/default/simple-service
+  - ../../common/default/smb-volumes
+  # - ../../common/default/vaultwarden
+  - ../../common/default/zte-mifi-exporter

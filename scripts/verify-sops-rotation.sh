@@ -115,7 +115,7 @@ fi
 
 # 7. 验证 Kustomize 构建能力
 echo -e "\n${BLUE}--> 7. 验证 Kustomize 架构完整性${NC}"
-assert_cmd "kustomize build k8s/infra/home 编译成功" mise exec -- kustomize build k8s/infra/home
+assert_cmd "kustomize build k8s/apps/home 编译成功" mise exec -- kustomize build k8s/apps/home
 
 echo -e "\n${BLUE}============================================================${NC}"
 echo -e "证明测试结果: 通过 [${GREEN}$pass_count${NC}] | 失败 [${RED}$fail_count${NC}]"

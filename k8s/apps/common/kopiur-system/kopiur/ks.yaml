@@ -1,0 +1,110 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app kopiur
+  namespace: &namespace kopiur-system
+spec:
+  # kopiur-ui 以匿名身份运行，访问控制交给网关前置的 Authelia
+  components:
+    - ../../../../../components/authelia
+  postBuild:
+    substitute:
+      APP: *app
+  dependsOn:
+    - name: longhorn
+      namespace: longhorn-system
+    - name: snapshot-controller
+      namespace: kube-system
+  healthChecks:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: kopiur
+      namespace: kopiur-system
+  interval: 1h
+  path: ./k8s/apps/common/kopiur-system/kopiur/app
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  timeout: 5m
+  wait: true
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app kopiur-repository
+  namespace: &namespace kopiur-system
+spec:
+  dependsOn:
+    - name: kopiur
+      namespace: kopiur-system
+    - name: bitwarden-store
+      namespace: external-secrets
+  interval: 1h
+  path: ./k8s/apps/common/kopiur-system/kopiur/repository
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  timeout: 5m
+  wait: true
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app kopiur-repository-cloud
+  namespace: &namespace kopiur-system
+spec:
+  dependsOn:
+    - name: kopiur
+      namespace: kopiur-system
+    - name: bitwarden-store
+      namespace: external-secrets
+  interval: 1h
+  path: ./k8s/apps/common/kopiur-system/kopiur/repository-cloud
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  timeout: 5m
+  wait: true
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# 复制规则依赖源仓库 (sakamoto) 与目标仓库 (yun139) 均已在集群就绪
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app kopiur-replication
+  namespace: &namespace kopiur-system
+spec:
+  dependsOn:
+    - name: kopiur
+      namespace: kopiur-system
+    - name: kopiur-repository
+      namespace: kopiur-system
+    - name: kopiur-repository-cloud
+      namespace: kopiur-system
+  interval: 1h
+  path: ./k8s/apps/common/kopiur-system/kopiur/replication
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  timeout: 5m
+  wait: true

@@ -7,14 +7,14 @@ description: 在 containers 仓库创建无后端轻量前端应用，并完成 
 
 ## 1. 适用边界
 
-仅用于无后端、单一目的的前端应用（展示页、查询/转换/计算小工具、SPA）。若需求含后端 API、数据库、PVC、复杂认证或持久化状态，先提示超出 simple-service 范围，按常规 `k8s/apps/common/<app>` 服务处理。
+仅用于无后端、单一目的的前端应用（展示页、查询/转换/计算小工具、SPA）。若需求含后端 API、数据库、PVC、复杂认证或持久化状态，先提示超出 simple-service 范围，按常规 `k8s/apps/common/default/<app>` 服务处理。
 
 ## 2. 端到端流程
 
 1. 在 `containers` 仓库复制模板至 `apps/simple-<service-name>/`（统一 `simple-` 前缀），清理模板残留与示例内容
 2. 本地完成构建、容器冒烟测试与浏览器预览，等待用户确认后再清理预览容器并进入部署
 3. 推送 `containers` 仓库，等待 GitHub Actions 构建镜像并获取真实 digest
-4. 在 `home-ops` 添加部署清单，注册到 `k8s/apps/common/simple-service/ks.yaml`，并确认 `k8s/apps/common/kustomization.yaml` 已启用 `simple-service/ks.yaml`
+4. 在 `home-ops` 添加部署清单，注册到 `k8s/apps/common/default/simple-service/ks.yaml`，并确认 `k8s/apps/home/default/kustomization.yaml` 已启用 `../../common/default/simple-service`
 5. 通过本地全量 schema 与规范校验，给出最终访问地址
 
 ## 3. `containers` 仓库创建与验证
@@ -70,12 +70,12 @@ mise exec -- crane digest ghcr.io/shelken/simple-<service-name>:<semver>
 新增目录与文件：
 
 ```text
-k8s/apps/common/simple-service/simple-<service-name>/
+k8s/apps/common/default/simple-service/simple-<service-name>/
 ├── kustomization.yaml
 └── helmrelease.yaml
 ```
 
-并在 `k8s/apps/common/simple-service/ks.yaml` 注册对应的 Flux `Kustomization`（同时确认 `k8s/apps/common/kustomization.yaml` 未注释 `simple-service/ks.yaml`）。
+并在 `k8s/apps/common/default/simple-service/ks.yaml` 注册对应的 Flux `Kustomization`（同时确认 `k8s/apps/home/default/kustomization.yaml` 未注释 `../../common/default/simple-service`）。
 
 ### 清单必守约定
 
