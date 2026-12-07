@@ -10,3 +10,4 @@ resources:
   - ./kube-system
   - ./external-secrets
   - ./network
+  - ./default

@@ -10,7 +10,6 @@ resources:
   - ../../common/default/cli-proxy-api
   # - ../../common/default/commandcode
   # - ../../common/default/dozzle
-  - ../../common/default/echo
   - ../../common/default/frigate
   # - ../../common/default/glance
   - ../../common/default/go2rtc
