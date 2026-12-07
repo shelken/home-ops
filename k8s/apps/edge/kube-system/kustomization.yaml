@@ -6,4 +6,4 @@ namespace: kube-system
 components:
   - ../../../components/common
 resources:
-  - ./reloader/ks.yaml
+  - ../../common/kube-system/reloader

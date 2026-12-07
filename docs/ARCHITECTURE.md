@@ -574,7 +574,7 @@ graph TB
 | 0 | `flux-system` GitRepository | 由 bootstrap 创建 | 无 | 监听代码仓库，触发所有同步 |
 | 1 | `flux-repositories` | `repos.yaml` → `k8s/clusters/common/repos/` | 无 | 预注册 Helm chart 源（app-template 等），多集群共享 |
 | 2 | `apps` | `k8s/clusters/<cluster>/apps.yml` → `k8s/apps/<cluster>/` | 无 | 单层平铺纳管各集群启用的命名空间，`wait: false` |
-| 3 | 各子 Kustomization | `k8s/apps/<cluster>/<namespace>/<app>/ks.yaml` | `apps` 与自身 `dependsOn` | 无差异模块直指 `k8s/apps/common/`，有差异模块走同目录 overlay |
+| 3 | 各子 Kustomization | `k8s/apps/{common,<cluster>}/<namespace>/<app>/ks.yaml` | `apps` 与自身 `dependsOn` | 零差异模块在 `common/` 维护一份 `ks.yaml` 由各集群一行引用；有差异模块在集群目录维护各自 `ks.yaml` 与 overlay |
 
 ### 关键机制
 

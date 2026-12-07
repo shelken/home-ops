@@ -7,6 +7,15 @@ metadata:
 spec:
   dependsOn:
     - name: certificates
+  healthChecks:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: envoy-gateway
+      namespace: network
+    - apiVersion: gateway.networking.k8s.io/v1
+      kind: Gateway
+      name: envoy-external
+      namespace: network
   interval: 1h
   path: ./k8s/apps/edge/network/envoy-gateway/app
   prune: true
