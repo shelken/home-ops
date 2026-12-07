@@ -7,4 +7,5 @@ components:
   - ../../../components/common
   - ../../../components/cluster-settings/edge
 resources:
-  - ./ks.yaml
+  - ./flux-operator/ks.yaml
+  - ./flux-instance/ks.yaml

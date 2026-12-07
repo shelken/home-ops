@@ -1,0 +1,20 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../../common/flux-system/flux-instance
+patches:
+  - target:
+      kind: HelmRelease
+      name: flux-instance
+    patch: |-
+      apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      metadata:
+        name: flux-instance
+      spec:
+        values:
+          instance:
+            sync:
+              interval: 5m

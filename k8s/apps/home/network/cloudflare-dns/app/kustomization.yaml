@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../../common/network/external/cloudflare-dns
+  - dnsendpoint.yaml
+  - prometheusrule.yaml
+patches:
+  - target:
+      kind: HelmRelease
+      name: external-dns-cloudflare
+    patch: |-
+      - op: replace
+        path: /spec/values/serviceMonitor/enabled
+        value: true

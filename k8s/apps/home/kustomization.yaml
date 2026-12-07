@@ -3,16 +3,16 @@ kind: Kustomization
 components:
   - ../../components/cluster-settings/home
 resources:
-  - ../common/flux-system
+  - ./flux-system
   - ../common/cert-manager
   - ../common/kube-system
-  - ../common/external-secrets
+  - ./external-secrets
   - ../common/longhorn-system
   # - ../common/rook-ceph
   - ../common/openebs-system
   - ../common/kopiur-system
   - ../common/database
-  - ../common/network
+  - ./network
   - ../common/observability
   - ../common/storage
   - ../common/security

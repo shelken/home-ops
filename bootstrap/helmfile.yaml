@@ -38,21 +38,21 @@ releases:
     namespace: external-secrets
     chart: oci://ghcr.io/external-secrets/charts/external-secrets
     version: 2.15.0
-    values: ['../k8s/apps/common/external-secrets/external-secrets/app/values.yaml']
+    values: ['../k8s/apps/home/external-secrets/external-secrets/app/values.yaml']
     needs: ['cert-manager/cert-manager']
 
   - name: flux-operator
     namespace: flux-system
     chart: oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator
     version: 0.64.0
-    values: ['../k8s/apps/common/flux-system/flux-operator/app/values.yaml']
+    values: ['../k8s/apps/home/flux-system/flux-operator/app/values.yaml']
     needs: ['external-secrets/external-secrets']
 
   - name: flux-instance
     namespace: flux-system
     chart: oci://ghcr.io/controlplaneio-fluxcd/charts/flux-instance
     version: 0.64.0
-    values: ['../k8s/apps/common/flux-system/flux-instance/app/values.yaml']
+    values: ['../k8s/apps/common/flux-system/flux-instance/values.yaml']
     set:
       - name: instance.sync.path
         value: k8s/clusters/home
