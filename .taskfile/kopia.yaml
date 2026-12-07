@@ -16,8 +16,8 @@ vars:
   STAGING_DIR: /tmp/kopia-restore-vps
   STAGING_MARKER: "{{.STAGING_DIR}}/.snapshot_id"
   STAGING_ARCHIVE: "{{.STAGING_DIR}}/snapshot.tar"
-  KOPIA_POD: "kubectl exec -n kopiur-system deploy/kopia -- kopia"
-  KOPIA_EXEC: "kubectl exec -n kopiur-system deploy/kopia --"
+  KOPIA_POD: "kubectl --context home exec -n kopiur-system deploy/kopia -- kopia"
+  KOPIA_EXEC: "kubectl --context home exec -n kopiur-system deploy/kopia --"
 
 tasks:
   list:
@@ -110,9 +110,9 @@ tasks:
         trap 'rm -rf "$TMP_DIR"' EXIT
 
         echo "==> 获取 Kopia 连接凭据..."
-        AWS_ACCESS_KEY_ID=$(kubectl -n kopiur-system get secret kopiur-repository-secret -o jsonpath='{.data.AWS_ACCESS_KEY_ID}' | base64 -d)
-        AWS_SECRET_ACCESS_KEY=$(kubectl -n kopiur-system get secret kopiur-repository-secret -o jsonpath='{.data.AWS_SECRET_ACCESS_KEY}' | base64 -d)
-        KOPIA_PASSWORD=$(kubectl -n kopiur-system get secret kopiur-repository-secret -o jsonpath='{.data.KOPIA_PASSWORD}' | base64 -d)
+        AWS_ACCESS_KEY_ID=$(kubectl --context home -n kopiur-system get secret kopiur-repository-secret -o jsonpath='{.data.AWS_ACCESS_KEY_ID}' | base64 -d)
+        AWS_SECRET_ACCESS_KEY=$(kubectl --context home -n kopiur-system get secret kopiur-repository-secret -o jsonpath='{.data.AWS_SECRET_ACCESS_KEY}' | base64 -d)
+        KOPIA_PASSWORD=$(kubectl --context home -n kopiur-system get secret kopiur-repository-secret -o jsonpath='{.data.KOPIA_PASSWORD}' | base64 -d)
 
         echo "==> 连接源仓库 (s3/kopia-backup)..."
         env AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" \
@@ -182,9 +182,9 @@ tasks:
         trap 'rm -rf "$TMP_DIR"' EXIT
 
         echo "==> 获取 Kopia 连接凭据..."
-        AWS_ACCESS_KEY_ID=$(kubectl -n kopiur-system get secret kopiur-repository-secret -o jsonpath='{.data.AWS_ACCESS_KEY_ID}' | base64 -d)
-        AWS_SECRET_ACCESS_KEY=$(kubectl -n kopiur-system get secret kopiur-repository-secret -o jsonpath='{.data.AWS_SECRET_ACCESS_KEY}' | base64 -d)
-        KOPIA_PASSWORD=$(kubectl -n kopiur-system get secret kopiur-repository-secret -o jsonpath='{.data.KOPIA_PASSWORD}' | base64 -d)
+        AWS_ACCESS_KEY_ID=$(kubectl --context home -n kopiur-system get secret kopiur-repository-secret -o jsonpath='{.data.AWS_ACCESS_KEY_ID}' | base64 -d)
+        AWS_SECRET_ACCESS_KEY=$(kubectl --context home -n kopiur-system get secret kopiur-repository-secret -o jsonpath='{.data.AWS_SECRET_ACCESS_KEY}' | base64 -d)
+        KOPIA_PASSWORD=$(kubectl --context home -n kopiur-system get secret kopiur-repository-secret -o jsonpath='{.data.KOPIA_PASSWORD}' | base64 -d)
 
         echo "==> 连接源仓库 (s3/kopia-backup)..."
         env AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" \

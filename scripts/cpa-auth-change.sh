@@ -8,8 +8,8 @@ LOCAL=./tmp
 
 rm -rf "$LOCAL"
 mkdir -p "$LOCAL"
-POD=$(kubectl get pod -l $LABEL -o jsonpath='{.items[0].metadata.name}' | head -1)
-kubectl -n "$NS" cp "$POD:$REMOTE" "$LOCAL" -c "$CONTAINER"
+POD=$(kubectl --context home get pod -l $LABEL -o jsonpath='{.items[0].metadata.name}' | head -1)
+kubectl --context home -n "$NS" cp "$POD:$REMOTE" "$LOCAL" -c "$CONTAINER"
 
 find "$LOCAL" -type f -name 'codex-*.json' -print0 |
     while IFS= read -r -d '' f; do
@@ -19,5 +19,5 @@ find "$LOCAL" -type f -name 'codex-*.json' -print0 |
         # jq 'del(.websocket)' "$f" >"$tmp" && mv "$tmp" "$f"
     done
 
-kubectl -n "$NS" cp "$LOCAL/." "$POD:$REMOTE" -c "$CONTAINER"
+kubectl --context home -n "$NS" cp "$LOCAL/." "$POD:$REMOTE" -c "$CONTAINER"
 rm -rf "$LOCAL"

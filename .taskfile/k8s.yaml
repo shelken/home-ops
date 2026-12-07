@@ -18,7 +18,7 @@ tasks:
         tmp=$(mktemp "{{.KUBECONFIG_FILE}}.XXXXXX")
         trap 'rm -f "$tmp"' EXIT
         ssh -l "{{.SSH_USER}}" "{{.HOST}}" cat /etc/rancher/k3s/k3s.yaml \
-          | yq ".clusters[0].cluster.server = \"https://${api_host}:6443\" | .clusters[0].cluster.tls-server-name = \"{{.HOST}}\" | .clusters[0].name = \"{{.CLUSTER}}\" | .contexts[0].name = \"{{.CLUSTER}}\" | .contexts[0].context.cluster = \"{{.CLUSTER}}\" | .contexts[0].context.user = \"{{.CLUSTER}}\" | .current-context = \"{{.CLUSTER}}\" | .users[0].name = \"{{.CLUSTER}}\"" \
+          | yq ".clusters[0].cluster.server = \"https://${api_host}:6443\" | .clusters[0].cluster.tls-server-name = \"{{.HOST}}\" | .clusters[0].name = \"{{.CLUSTER}}\" | .contexts[0].name = \"{{.CLUSTER}}\" | .contexts[0].context.cluster = \"{{.CLUSTER}}\" | .contexts[0].context.user = \"{{.CLUSTER}}\" | del(.current-context) | .users[0].name = \"{{.CLUSTER}}\"" \
           > "$tmp"
         chmod 600 "$tmp"
         mv "$tmp" "{{.KUBECONFIG_FILE}}"
@@ -48,7 +48,7 @@ tasks:
 
         # kubectl cp 只能对 Pod 操作，先解析当前 cli-proxy-api 的真实 Pod 名。
         POD="$(
-          kubectl -n "{{ .NAMESPACE }}" get pod -o json \
+          kubectl --context home -n "{{ .NAMESPACE }}" get pod -o json \
             | jq -r '.items[] | select(.metadata.name | startswith("cli-proxy-api-")) | .metadata.name' \
             | head -n 1
         )"
@@ -64,7 +64,7 @@ tasks:
           name="$(basename "{{ .FILE }}")"
           echo "源文件: {{ .FILE }}"
           echo "复制 $name"
-          kubectl -n "{{ .NAMESPACE }}" cp -c app "{{ .FILE }}" "$POD:/.cli-proxy-api/$name"
+          kubectl --context home -n "{{ .NAMESPACE }}" cp -c app "{{ .FILE }}" "$POD:/.cli-proxy-api/$name"
           exit 0
         fi
 
@@ -75,7 +75,7 @@ tasks:
         find "{{ .DIR }}" -maxdepth 1 -type f -name "*.json" -exec cp -f {} "$STAGING_DIR"/ \;
 
         echo "批量复制目录中的 JSON 文件"
-        kubectl -n "{{ .NAMESPACE }}" cp -c app "$STAGING_DIR/." "$POD:/.cli-proxy-api/"
+        kubectl --context home -n "{{ .NAMESPACE }}" cp -c app "$STAGING_DIR/." "$POD:/.cli-proxy-api/"
 
   restart-network-problem-pods:
     silent: true
@@ -107,7 +107,7 @@ tasks:
           if [ -z "$ns" ] || [ -z "$pod" ]; then continue; fi
 
           # 获取 Pod 的 owner
-          OWNER=$(kubectl get pod -n "$ns" "$pod" -o jsonpath='{.metadata.ownerReferences[0].kind}/{.metadata.ownerReferences[0].name}' 2>/dev/null)
+          OWNER=$(kubectl --context home get pod -n "$ns" "$pod" -o jsonpath='{.metadata.ownerReferences[0].kind}/{.metadata.ownerReferences[0].name}' 2>/dev/null)
           if [ -z "$OWNER" ]; then continue; fi
 
           KIND=$(echo "$OWNER" | cut -d/ -f1)
@@ -116,19 +116,19 @@ tasks:
           case "$KIND" in
             ReplicaSet)
               # 获取 Deployment 名称
-              DEPLOY=$(kubectl get rs -n "$ns" "$NAME" -o jsonpath='{.metadata.ownerReferences[0].name}' 2>/dev/null)
+              DEPLOY=$(kubectl --context home get rs -n "$ns" "$NAME" -o jsonpath='{.metadata.ownerReferences[0].name}' 2>/dev/null)
               if [ -n "$DEPLOY" ]; then
                 echo "重启 Deployment: $ns/$DEPLOY"
-                kubectl rollout restart deploy -n "$ns" "$DEPLOY" 2>/dev/null || true
+                kubectl --context home rollout restart deploy -n "$ns" "$DEPLOY" 2>/dev/null || true
               fi
               ;;
             DaemonSet)
               echo "重启 DaemonSet: $ns/$NAME"
-              kubectl rollout restart ds -n "$ns" "$NAME" 2>/dev/null || true
+              kubectl --context home rollout restart ds -n "$ns" "$NAME" 2>/dev/null || true
               ;;
             StatefulSet)
               echo "重启 StatefulSet: $ns/$NAME"
-              kubectl rollout restart sts -n "$ns" "$NAME" 2>/dev/null || true
+              kubectl --context home rollout restart sts -n "$ns" "$NAME" 2>/dev/null || true
               ;;
           esac
         done | sort -u
@@ -138,15 +138,15 @@ tasks:
 
   restart-all-old-pods:
     silent: true
-    desc: "重启所有比 Cilium 更早启动的 Pod（用于 datapathMode 切换后）"
+    desc: "重启所有比 Cilium 更早启动的 Pod（home 集群，用于 datapathMode 切换后）"
     cmds:
       - |
-        CILIUM_START=$(kubectl get pods -n kube-system -l k8s-app=cilium -o jsonpath='{.items[0].status.startTime}')
+        CILIUM_START=$(kubectl --context home get pods -n kube-system -l k8s-app=cilium -o jsonpath='{.items[0].status.startTime}')
         echo "Cilium 启动时间: $CILIUM_START"
         echo ""
 
         echo "比 Cilium 更早的 Pod:"
-        kubectl get pods -A -o json | jq -r --arg cilium_time "$CILIUM_START" '
+        kubectl --context home get pods -A -o json | jq -r --arg cilium_time "$CILIUM_START" '
           .items[] |
           select(.status.startTime < $cilium_time and .status.phase == "Running") |
           "\(.metadata.namespace)/\(.metadata.name)"
@@ -160,16 +160,16 @@ tasks:
           exit 0
         fi
 
-        for ns in $(kubectl get ns -o jsonpath='{.items[*].metadata.name}'); do
-          kubectl rollout restart deploy -n "$ns" 2>/dev/null || true
-          kubectl rollout restart sts -n "$ns" 2>/dev/null || true
+        for ns in $(kubectl --context home get ns -o jsonpath='{.items[*].metadata.name}'); do
+          kubectl --context home rollout restart deploy -n "$ns" 2>/dev/null || true
+          kubectl --context home rollout restart sts -n "$ns" 2>/dev/null || true
         done
 
         # DaemonSet 除了 Cilium
-        for ns in $(kubectl get ns -o jsonpath='{.items[*].metadata.name}'); do
-          for ds in $(kubectl get ds -n "$ns" -o jsonpath='{.items[*].metadata.name}' 2>/dev/null); do
+        for ns in $(kubectl --context home get ns -o jsonpath='{.items[*].metadata.name}'); do
+          for ds in $(kubectl --context home get ds -n "$ns" -o jsonpath='{.items[*].metadata.name}' 2>/dev/null); do
             if [ "$ds" != "cilium" ]; then
-              kubectl rollout restart ds -n "$ns" "$ds" 2>/dev/null || true
+              kubectl --context home rollout restart ds -n "$ns" "$ds" 2>/dev/null || true
             fi
           done
         done
@@ -178,10 +178,10 @@ tasks:
 
   restart-old-controllers:
     silent: true
-    desc: "重启比 Cilium 更早启动的 Controller/Operator 类 Pod（用于 datapathMode 切换后）"
+    desc: "重启比 Cilium 更早启动的 Controller/Operator 类 Pod（home 集群，用于 datapathMode 切换后）"
     cmds:
       - |
-        CILIUM_START=$(kubectl get pods -n kube-system -l k8s-app=cilium -o jsonpath='{.items[0].status.startTime}')
+        CILIUM_START=$(kubectl --context home get pods -n kube-system -l k8s-app=cilium -o jsonpath='{.items[0].status.startTime}')
         echo "Cilium 启动时间: $CILIUM_START"
         echo ""
 
@@ -189,7 +189,7 @@ tasks:
         PATTERN="operator|controller|provisioner|webhook|manager|scheduler|cainjector|csi-"
 
         echo "=== 比 Cilium 更早的 Controller/Operator 类 Pod ==="
-        OLD_PODS=$(kubectl get pods -A -o json | jq -r --arg cilium_time "$CILIUM_START" --arg pattern "$PATTERN" '
+        OLD_PODS=$(kubectl --context home get pods -A -o json | jq -r --arg cilium_time "$CILIUM_START" --arg pattern "$PATTERN" '
           .items[] |
           select(.status.startTime < $cilium_time and .status.phase == "Running") |
           select(.metadata.name | test($pattern)) |
@@ -221,7 +221,7 @@ tasks:
           if echo "$pod" | grep -q "^cilium"; then continue; fi
 
           # 获取 Pod 的 owner
-          OWNER=$(kubectl get pod -n "$ns" "$pod" -o jsonpath='{.metadata.ownerReferences[0].kind}/{.metadata.ownerReferences[0].name}' 2>/dev/null)
+          OWNER=$(kubectl --context home get pod -n "$ns" "$pod" -o jsonpath='{.metadata.ownerReferences[0].kind}/{.metadata.ownerReferences[0].name}' 2>/dev/null)
           if [ -z "$OWNER" ]; then continue; fi
 
           KIND=$(echo "$OWNER" | cut -d/ -f1)
@@ -229,7 +229,7 @@ tasks:
 
           case "$KIND" in
             ReplicaSet)
-              DEPLOY=$(kubectl get rs -n "$ns" "$NAME" -o jsonpath='{.metadata.ownerReferences[0].name}' 2>/dev/null)
+              DEPLOY=$(kubectl --context home get rs -n "$ns" "$NAME" -o jsonpath='{.metadata.ownerReferences[0].name}' 2>/dev/null)
               if [ -n "$DEPLOY" ]; then
                 DEPLOYMENTS="$DEPLOYMENTS $ns/$DEPLOY"
               fi
@@ -249,7 +249,7 @@ tasks:
             ns=$(echo "$item" | cut -d/ -f1)
             name=$(echo "$item" | cut -d/ -f2)
             echo "重启 Deployment: $ns/$name"
-            kubectl rollout restart deploy -n "$ns" "$name" 2>/dev/null || true
+            kubectl --context home rollout restart deploy -n "$ns" "$name" 2>/dev/null || true
           fi
         done
 
@@ -258,7 +258,7 @@ tasks:
             ns=$(echo "$item" | cut -d/ -f1)
             name=$(echo "$item" | cut -d/ -f2)
             echo "重启 DaemonSet: $ns/$name"
-            kubectl rollout restart ds -n "$ns" "$name" 2>/dev/null || true
+            kubectl --context home rollout restart ds -n "$ns" "$name" 2>/dev/null || true
           fi
         done
 
@@ -267,7 +267,7 @@ tasks:
             ns=$(echo "$item" | cut -d/ -f1)
             name=$(echo "$item" | cut -d/ -f2)
             echo "重启 StatefulSet: $ns/$name"
-            kubectl rollout restart sts -n "$ns" "$name" 2>/dev/null || true
+            kubectl --context home rollout restart sts -n "$ns" "$name" 2>/dev/null || true
           fi
         done
 

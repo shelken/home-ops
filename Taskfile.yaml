@@ -59,10 +59,12 @@ tasks:
       - cmd: KUBECONFIG="{{.KUBECONFIG_FILE}}" helmfile --kube-context "{{.CLUSTER}}" --file "{{.HELMFILE}}" sync --hide-notes
 
   show-route:
-    desc: "显示gateway和对应的服务"
+    desc: "显示 gateway 和对应的服务（必传 CLUSTER=home|edge）"
     silent: true
+    requires:
+      vars: ["CLUSTER"]
     cmd: |
-      kubectl get httproutes --all-namespaces -o json | jq -r '
+      kubectl --context "{{.CLUSTER}}" get httproutes --all-namespaces -o json | jq -r '
       .items[] |
       {
         namespace: .metadata.namespace,
@@ -75,18 +77,18 @@ tasks:
       } |
       "Gateways: \(.gateways)\t\(.namespace)/\(.name)\tHosts: \(.hosts)\tPaths: \(.paths)"
       '
-      kubectl get -A ingress
+      kubectl --context "{{.CLUSTER}}" get -A ingress
 
   restart-cilium:
-    desc: "restart-cilium"
+    desc: "restart-cilium（home 集群）"
     silent: false
     # preconditions:
     cmds:
       - |
-        kubectl rollout restart deployment  -n kube-system cilium-operator && \
-        kubectl rollout restart daemonset -n kube-system cilium && \
-        kubectl rollout restart daemonset -n kube-system cilium-envoy && \
-        kubectl rollout restart deployment -n kube-system coredns
+        kubectl --context home rollout restart deployment  -n kube-system cilium-operator && \
+        kubectl --context home rollout restart daemonset -n kube-system cilium && \
+        kubectl --context home rollout restart daemonset -n kube-system cilium-envoy && \
+        kubectl --context home rollout restart deployment -n kube-system coredns
 
   relpath:
     silent: true
@@ -103,20 +105,22 @@ tasks:
       - { msg: "End file not found", sh: "test -d {{ .end }}" }
 
   # 将某个pvc（可选）挂载并起一个pod
-  # pvc= kube-run
+  # CLUSTER=home pvc= task kube-run
   kube-run:
     silent: true
+    requires:
+      vars: ["CLUSTER"]
     vars:
       image: '{{.image | default "busybox:latest"}}'
       pod: '{{.pod | default "test"}}'
       _node_default:
-        sh: kubectl get nodes -l node-role.kubernetes.io/control-plane -o jsonpath='{.items[0].metadata.name}'
+        sh: kubectl --context "{{.CLUSTER}}" get nodes -l node-role.kubernetes.io/control-plane -o jsonpath='{.items[0].metadata.name}'
       node: "{{.node | default ._node_default}}"
       pvc: '{{.pvc | default ""}}'
       mount_path: '{{.mount_path | default "/data"}}'
     cmds:
       - |
-        cat <<EOF | kubectl apply -f -
+        cat <<EOF | kubectl --context "{{.CLUSTER}}" apply -f -
         apiVersion: v1
         kind: Pod
         metadata:
@@ -141,21 +145,21 @@ tasks:
           {{- end }}
         EOF
       - echo "Waiting for pod to be ready..."
-      - kubectl wait --for=condition=Ready pod/{{.pod}} --timeout=60s
-      - kubectl exec -it {{.pod}} -- /bin/sh
-      - defer: kubectl delete pod {{.pod}} --ignore-not-found=true
+      - kubectl --context "{{.CLUSTER}}" wait --for=condition=Ready pod/{{.pod}} --timeout=60s
+      - kubectl --context "{{.CLUSTER}}" exec -it {{.pod}} -- /bin/sh
+      - defer: kubectl --context "{{.CLUSTER}}" delete pod {{.pod}} --ignore-not-found=true
 
   cscli:
     silent: true
     cmd: |
-      kubectl exec -it -n security deployments/crowdsec-lapi -- cscli {{.CLI_ARGS}}
+      kubectl --context home exec -it -n security deployments/crowdsec-lapi -- cscli {{.CLI_ARGS}}
 
   browse-pvc:
     silent: true
     requires:
-      vars: ["namespace", "claim"]
+      vars: ["CLUSTER", "namespace", "claim"]
     cmd: |
-      kubectl browse-pvc -n {{ .namespace }} -i alpine:latest {{ .claim }}
+      kubectl --context "{{.CLUSTER}}" browse-pvc -n {{ .namespace }} -i alpine:latest {{ .claim }}
     preconditions:
       - { msg: "need to install krew", sh: "which krew" }
       - {
