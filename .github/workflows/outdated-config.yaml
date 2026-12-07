@@ -35,11 +35,15 @@ jobs:
 
       # 诊断信息（未使用的 values、冲突的产出方）只写在 stderr
       - name: Render manifests
-        run: >-
-          flate build --no-progress
-          --path k8s/clusters/staging
-          --supply .github/flate/inputs.yaml
-          --skip-kinds Secret > rendered.yaml 2> flate.log
+        run: |
+          : > rendered.yaml
+          : > flate.log
+          for cluster in home; do
+            flate build --no-progress \
+              --path "k8s/clusters/${cluster}" \
+              --supply .github/flate/inputs.yaml \
+              --skip-kinds Secret >> rendered.yaml 2>> flate.log
+          done
 
       - name: Collect findings
         run: |

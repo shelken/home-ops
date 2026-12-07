@@ -69,10 +69,10 @@ spec:
     triggerLoopOnEvent: true
     policy: sync
     sources: ["crd", "gateway-httproute"]
-    txtOwnerId: default
+    txtOwnerId: ${EXTERNAL_DNS_OWNER_ID}
     txtPrefix: k8s.
     domainFilters: ["${MAIN_DOMAIN}", "${SECOND_DOMAIN}"]
     serviceMonitor:
-      enabled: true
+      enabled: false
     podAnnotations:
       secret.reloader.stakater.com/reload: *secret

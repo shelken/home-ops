@@ -4,5 +4,6 @@ kind: Kustomization
 namespace: external-secrets
 components:
   - ../../../components/common
+  - ../../../components/alerts/alertmanager
 resources:
   - external-secrets/ks.yaml

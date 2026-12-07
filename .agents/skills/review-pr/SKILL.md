@@ -25,7 +25,7 @@ gh pr view <NUMBER> --json title,body,comments,files,statusCheckRollup
 
 ## 2. 仓库检查范围与必检项
 
-对照受影响路径：`k8s/apps/common/`、`k8s/infra/common/`、`k8s/components/`、`k8s/clusters/common/repos/`（共享 `app-template.yaml` 影响面极大）、`k8s/clusters/staging/`、`k8s/infra/staging/`、`k8s/apps/staging/`、`bootstrap/`、`.github/workflows/`、`.renovate/packageRules.json5`；重点资源包括 `OCIRepository`、`HelmRelease`、`Kustomization`、`ExternalSecret`、`HTTPRoute` 与 `SecurityPolicy`。
+对照受影响路径：`k8s/apps/common/`、`k8s/infra/common/`、`k8s/components/`、`k8s/clusters/common/repos/`（共享 `app-template.yaml` 影响面极大）、`k8s/clusters/home/`、`k8s/infra/home/`、`k8s/apps/home/`、`bootstrap/`、`.github/workflows/`、`.renovate/packageRules.json5`；重点资源包括 `OCIRepository`、`HelmRelease`、`Kustomization`、`ExternalSecret`、`HTTPRoute` 与 `SecurityPolicy`。
 
 按维度检查：
 

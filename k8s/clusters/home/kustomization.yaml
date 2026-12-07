@@ -1,6 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-# namespace: staging
 resources:
-  - namespace.yaml
-  - ../common
+# - flux-system
+- repos.yaml
+- infra.yml
+- apps.yml

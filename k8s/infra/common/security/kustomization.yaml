@@ -4,6 +4,7 @@ kind: Kustomization
 namespace: security
 components:
   - ../../../components/common
+  - ../../../components/alerts/alertmanager
 resources:
   - authelia/ks.yaml
   - crowdsec/ks.yaml

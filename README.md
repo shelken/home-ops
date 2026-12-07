@@ -60,7 +60,7 @@ Homelab GitOps 仓库，负责 Kubernetes 集群、基础设施组件、应用�
 
 | 路径 | 用途 |
 |------|------|
-| `k8s/clusters/staging/kustomization.yaml` | Flux 监控的应用与基础设施入口 |
+| `k8s/clusters/home/kustomization.yaml` | Flux 监控的应用与基础设施入口 |
 | `k8s/apps/common/` | 应用部署 |
 | `k8s/infra/common/` | 基础设施部署 |
 | `k8s/components/` | 可复用组件模板 |

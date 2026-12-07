@@ -1,7 +1,6 @@
+# 过渡入口：供线上 flux-system 从 k8s/clusters/staging 平滑切至 k8s/clusters/home；
+# 确认线上 flux-system Kustomization.spec.path 已切为 k8s/clusters/home 后移除本目录。
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-# - flux-system
-- repos.yaml
-- infra.yml
-- apps.yml
+  - ../home

@@ -3,5 +3,6 @@ kind: Kustomization
 namespace: cert-manager
 components:
   - ../../../components/common
+  - ../../../components/alerts/alertmanager
 resources:
   - cert-manager/ks.yaml
