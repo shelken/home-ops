@@ -2,7 +2,7 @@
 endpoints:
   - name: envoy-geoip-allow
     group: external
-    url: https://echo.${MAIN_DOMAIN}/
+    url: https://auth.${MAIN_DOMAIN}/api/health
     interval: 1m
     headers:
       User-Agent: Gatus-GeoIP-Canary/1.0
@@ -17,7 +17,7 @@ endpoints:
 
   - name: envoy-geoip-deny
     group: external
-    url: https://echo.${MAIN_DOMAIN}/
+    url: https://auth.${MAIN_DOMAIN}/api/health
     interval: 1m
     headers:
       User-Agent: Gatus-GeoIP-Canary/1.0
