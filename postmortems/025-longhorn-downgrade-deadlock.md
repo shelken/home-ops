@@ -39,7 +39,7 @@ validator.longhorn.io: Post "https://...:9502/v1/webhook/validation?timeout=10s"
 
 ## 护栏
 
-- 有状态基础设施（Longhorn、CloudNative-PG 等）禁止通过 Git 回滚降级，只能向前修复；当前版本声明在 `k8s/infra/common/longhorn-system/longhorn/app/helmrelease.yaml`
+- 有状态基础设施（Longhorn、CloudNative-PG 等）禁止通过 Git 回滚降级，只能向前修复；当前版本声明在 `k8s/apps/common/longhorn-system/longhorn/app/helmrelease.yaml`
 - 回滚前核对已生效变更清单，含 storageclass、database、crd 类变更时禁止 force-push revert，先查官方降级支持说明
 - webhook 互锁导致 GitOps 下发不了时，优先就地拉起兼容镜像恢复端点破环，不要先改 Git
 - 无法写进代码：某个有状态组件能否降级由上游版本支持决定，仓库只能靠评审和变更清单核对，落不到 CI 检查

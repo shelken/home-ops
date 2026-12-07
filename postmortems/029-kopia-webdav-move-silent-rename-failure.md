@@ -38,10 +38,10 @@ unable to load manifest contents: error getting cached content from blob "<块�
 
 - 所有 Kopia 的 WebDAV 仓库配置必须带 `"atomicWrites": true`，让块直接 `PUT` 到最终名，绕开 `MOVE`。已落地于：
   - nix-config：`modules/features/backup/_kopia-server/entrypoint.sh`、`modules/features/backup/_kopia/secrets.nix`
-  - 本仓库：`k8s/infra/common/kopiur-system/kopia/cloud/externalsecret.yaml`
+  - 本仓库：`k8s/apps/common/kopiur-system/kopia/cloud/externalsecret.yaml`
 - 新增或改动 Kopia WebDAV 仓库配置后，检查是否带该字段
   ```bash
-  grep -rn atomicWrites k8s/infra/common/kopiur-system/
+  grep -rn atomicWrites k8s/apps/common/kopiur-system/
   ```
 - 缺口：kopiur 的 `ClusterRepository/yun139` 同样写 openlist，但 `backend.webDav` 没有该字段，暂时无法对策。每次备份异常先看它的 `IndexBlobHealth` 与 `Ready` 状态，跟踪见 #1763
 - 排查类似症状时，不信 `MOVE` 的状态码，直接在存储里确认该块目录下是正式名还是带随机后缀的临时名
