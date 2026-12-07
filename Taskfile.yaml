@@ -22,9 +22,10 @@ tasks:
 
   init-crd:
     silent: true
-    desc: "初始化集群 CRD（默认 CLUSTER=home，边缘传 CLUSTER=edge）"
+    desc: "初始化集群 CRD（必传 CLUSTER=home|edge）"
+    requires:
+      vars: ["CLUSTER"]
     vars:
-      CLUSTER: '{{.CLUSTER | default "home"}}'
       KUBECONFIG_FILE: '{{if eq .CLUSTER "home"}}{{.HOME}}/.kube/home-ops.yaml{{else}}{{.HOME}}/.kube/home-ops-{{.CLUSTER}}.yaml{{end}}'
       CRDS_FILE: 'bootstrap/crds{{if ne .CLUSTER "home"}}-{{.CLUSTER}}{{end}}.yaml'
     preconditions:
@@ -40,9 +41,10 @@ tasks:
 
   init:
     silent: true
-    desc: "初始化集群密钥与 Flux（默认 CLUSTER=home，边缘传 CLUSTER=edge）"
+    desc: "初始化集群密钥与 Flux（必传 CLUSTER=home|edge）"
+    requires:
+      vars: ["CLUSTER"]
     vars:
-      CLUSTER: '{{.CLUSTER | default "home"}}'
       KUBECONFIG_FILE: '{{if eq .CLUSTER "home"}}{{.HOME}}/.kube/home-ops.yaml{{else}}{{.HOME}}/.kube/home-ops-{{.CLUSTER}}.yaml{{end}}'
       HELMFILE: 'bootstrap/helmfile{{if ne .CLUSTER "home"}}-{{.CLUSTER}}{{end}}.yaml'
     preconditions:

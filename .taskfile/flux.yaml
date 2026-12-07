@@ -7,9 +7,9 @@ shopt: [globstar]
 
 tasks:
   validate-schemas:
-    desc: "渲染 k8s/clusters/<CLUSTER>（默认 home），按 CRD schema 严格校验（与 CI 相同）"
-    vars:
-      CLUSTER: '{{.CLUSTER | default "home"}}'
+    desc: "渲染 k8s/clusters/<CLUSTER>（必传 CLUSTER=home|edge），按 CRD schema 严格校验（与 CI 相同）"
+    requires:
+      vars: ["CLUSTER"]
     cmds:
       - |
         rendered=$(mktemp)
@@ -21,13 +21,15 @@ tasks:
 
   restart-failed-releases:
     silent: true
-    desc: "Suspend and resume all HelmReleases with ready=false"
+    desc: "Suspend and resume all HelmReleases with ready=false（必传 CLUSTER）"
+    requires:
+      vars: ["CLUSTER"]
     cmds:
       - |
         echo "🔍 Finding HelmReleases with ready=false..."
 
         # 获取所有 ready=false 的 HelmReleases
-        FAILED_RELEASES=$(kubectl get helmreleases -A -o json | \
+        FAILED_RELEASES=$(kubectl --context "{{.CLUSTER}}" get helmreleases -A -o json | \
           jq -r '.items[] | select(.status.conditions[]? | select(.type=="Ready" and .status=="False")) | "\(.metadata.namespace)/\(.metadata.name)"')
 
         if [ -z "$FAILED_RELEASES" ]; then
@@ -49,14 +51,14 @@ tasks:
 
             # Suspend
             echo "  ⏸️  Suspending..."
-            flux suspend helmrelease "$NAME" -n "$NAMESPACE"
+            flux --context "{{.CLUSTER}}" suspend helmrelease "$NAME" -n "$NAMESPACE"
 
             # 等待一下
             sleep 2
 
             # Resume
             echo "  ▶️  Resuming..."
-            flux resume helmrelease "$NAME" -n "$NAMESPACE"
+            flux --context "{{.CLUSTER}}" resume helmrelease "$NAME" -n "$NAMESPACE"
 
             echo "  ✅ Done"
             echo ""
@@ -67,43 +69,45 @@ tasks:
 
   list-failed-releases:
     silent: true
-    desc: "List all HelmReleases with ready=false"
+    desc: "List all HelmReleases with ready=false（必传 CLUSTER）"
+    requires:
+      vars: ["CLUSTER"]
     cmds:
       - |
         echo "🔍 HelmReleases with ready=false:"
-        kubectl get helmreleases -A -o json | \
+        kubectl --context "{{.CLUSTER}}" get helmreleases -A -o json | \
           jq -r '.items[] | select(.status.conditions[]? | select(.type=="Ready" and .status=="False")) | "\(.metadata.namespace)/\(.metadata.name): \(.status.conditions[] | select(.type=="Ready") | .message)"' | \
           column -t -s ":"
 
   restart-specific-release:
     silent: true
-    desc: "Suspend and resume a specific HelmRelease"
+    desc: "Suspend and resume a specific HelmRelease（必传 CLUSTER、NAME）"
+    requires:
+      vars: ["CLUSTER", "NAME"]
     vars:
-      NAME: '{{.NAME | default ""}}'
       NAMESPACE: '{{.NAMESPACE | default "flux-system"}}'
-    preconditions:
-      - sh: '[ -n "{{.NAME}}" ]'
-        msg: "Please provide NAME variable: task restart-specific-release NAME=cilium NAMESPACE=kube-system"
     cmds:
       - echo "🔄 Restarting HelmRelease {{.NAME}} in namespace {{.NAMESPACE}}..."
-      - flux suspend helmrelease {{.NAME}} -n {{.NAMESPACE}}
+      - flux --context "{{.CLUSTER}}" suspend helmrelease {{.NAME}} -n {{.NAMESPACE}}
       - sleep 2
-      - flux resume helmrelease {{.NAME}} -n {{.NAMESPACE}}
+      - flux --context "{{.CLUSTER}}" resume helmrelease {{.NAME}} -n {{.NAMESPACE}}
       - echo "✅ Done"
 
   force-reconcile-failed:
     silent: true
-    desc: "Force reconcile all failed HelmReleases"
+    desc: "Force reconcile all failed HelmReleases（必传 CLUSTER）"
+    requires:
+      vars: ["CLUSTER"]
     cmds:
       - |
         echo "🔄 Force reconciling failed HelmReleases..."
 
-        kubectl get helmreleases -A -o json | \
+        kubectl --context "{{.CLUSTER}}" get helmreleases -A -o json | \
           jq -r '.items[] | select(.status.conditions[]? | select(.type=="Ready" and .status=="False")) | "\(.metadata.namespace) \(.metadata.name)"' | \
           while read -r namespace name; do
             if [ -n "$namespace" ] && [ -n "$name" ]; then
               echo "  🔄 Reconciling $name in $namespace..."
-              flux reconcile helmrelease "$name" -n "$namespace"
+              flux --context "{{.CLUSTER}}" reconcile helmrelease "$name" -n "$namespace"
             fi
           done
 
