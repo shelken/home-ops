@@ -18,24 +18,15 @@
         // KUBERNETES_VERSION=v1.31.1
         // # renovate: datasource=github-releases depName=shelken/cpa-plugins extractVersion=^qwenworkcn/v(?<version>.+)$
         // version: 0.1.4
+        // # renovate: datasource=docker depName=ghcr.io/controlplaneio-fluxcd/flux-operator-manifests
+        // value: oci://ghcr.io/controlplaneio-fluxcd/flux-operator-manifests:v0.64.0
         // versioning / extractVersion 与 repository 一样是可选的注解字段, 值可带引号。
-        "datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( versioning=(?<versioning>\\S+))?( extractVersion=(?<extractVersion>\\S+))?( repository=(?<registryUrl>\\S+))?\\n.+(:\\s|=)(&\\S+\\s)?\"?(?<currentValue>[^\"\\s]+)\"?",
+        "datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( versioning=(?<versioning>\\S+))?( extractVersion=(?<extractVersion>\\S+))?( repository=(?<registryUrl>\\S+))?\\n.+(:\\s|=)(&\\S+\\s)?\"?(?:oci://[^:\\s]+:)?(?<currentValue>[^\"\\s]+)\"?",
         // # renovate: datasource=docker depName=ghcr.io/prometheus-operator/prometheus-operator
         // https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.80.0/example/prometheus-operator-crd/monitoring.coreos.com_alertmanagerconfigs.yaml
         "datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n.+/(?<currentValue>(v|\\d)[^/]+)"
       ],
       datasourceTemplate: "{{#if datasource}}{{{datasource}}}{{else}}github-releases{{/if}}",
-    },
-    {
-      description: "Track pinned OCI artifacts in bootstrap helmfiles",
-      customType: "regex",
-      managerFilePatterns: [
-        "/(^|/)bootstrap/helmfile.*\\.ya?ml$/",
-      ],
-      matchStrings: [
-        "oci://(?<depName>[^:\\s]+):(?<currentValue>v?\\d+\\.\\d+\\.\\d+)",
-      ],
-      datasourceTemplate: "docker",
     },
   ],
 }
