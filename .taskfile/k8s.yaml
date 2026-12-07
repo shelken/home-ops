@@ -22,7 +22,7 @@ tasks:
           > "$tmp"
         chmod 600 "$tmp"
         mv "$tmp" "{{.KUBECONFIG_FILE}}"
-        KUBECONFIG="{{.KUBECONFIG_FILE}}" kubectl get nodes -o wide
+        kubectl --kubeconfig "{{.KUBECONFIG_FILE}}" --context "{{.CLUSTER}}" get nodes -o wide
 
   copy-json-to-cli-proxy-api:
     silent: true

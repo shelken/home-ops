@@ -32,13 +32,11 @@ tasks:
         msg: "缺少 {{.KUBECONFIG_FILE}}"
       - sh: test -f "{{.CRDS_FILE}}"
         msg: "缺少 {{.CRDS_FILE}}"
-    env:
-      KUBECONFIG: "{{.KUBECONFIG_FILE}}"
     cmd: |
-      set -o pipefail
+      set -euo pipefail
       helmfile -f "{{.CRDS_FILE}}" template -q \
         | yq ea -r -e 'select(.kind == "CustomResourceDefinition")' \
-        | kubectl apply --server-side --field-manager bootstrap --force-conflicts -f -
+        | kubectl --kubeconfig "{{.KUBECONFIG_FILE}}" --context "{{.CLUSTER}}" apply --server-side --field-manager bootstrap --force-conflicts -f -
 
   init:
     silent: true
@@ -52,13 +50,11 @@ tasks:
         msg: "缺少 {{.KUBECONFIG_FILE}}"
       - sh: test -f "{{.HELMFILE}}"
         msg: "缺少 {{.HELMFILE}}"
-    env:
-      KUBECONFIG: "{{.KUBECONFIG_FILE}}"
     cmds:
       - task: secret:bootstrap
         vars:
           CLUSTER: "{{.CLUSTER}}"
-      - cmd: helmfile --file "{{.HELMFILE}}" sync --hide-notes
+      - cmd: KUBECONFIG="{{.KUBECONFIG_FILE}}" helmfile --kube-context "{{.CLUSTER}}" --file "{{.HELMFILE}}" sync --hide-notes
 
   show-route:
     desc: "显示gateway和对应的服务"
