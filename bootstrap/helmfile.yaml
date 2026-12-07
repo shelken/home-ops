@@ -55,6 +55,7 @@ releases:
     values: ['../k8s/apps/common/flux-system/flux-instance/values.yaml']
     set:
       - name: instance.distribution.artifact
+        # renovate: datasource=docker depName=ghcr.io/controlplaneio-fluxcd/flux-operator-manifests
         value: oci://ghcr.io/controlplaneio-fluxcd/flux-operator-manifests:v0.64.0
       - name: instance.sync.path
         value: k8s/clusters/home
