@@ -62,7 +62,7 @@ tasks:
     vars:
       # 仅此处使用 → 直接读对应 HelmRelease
       VL_ENDPOINT:
-        sh: 'f="{{.ROOT_DIR}}/k8s/infra/common/observability/victoria-logs/app/helmrelease.yaml"; echo "$(yq -r ".spec.values.server.service.annotations[\"lbipam.cilium.io/ips\"]" "$f"):$(yq -r ".spec.values.server.service.servicePort" "$f")"'
+        sh: 'f="{{.ROOT_DIR}}/k8s/apps/common/observability/victoria-logs/app/helmrelease.yaml"; echo "$(yq -r ".spec.values.server.service.annotations[\"lbipam.cilium.io/ips\"]" "$f"):$(yq -r ".spec.values.server.service.servicePort" "$f")"'
     cmds:
       - |
         echo "=== 查询 victoria-logs 中 'no route to host' 错误 ==="

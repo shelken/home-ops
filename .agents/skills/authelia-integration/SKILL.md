@@ -23,16 +23,16 @@ description: 在 home-ops 中为 apps 或 infra 服务接入 Authelia。Use when
 - `docs/ARCHITECTURE.md`（Flux 的 infra → apps 顺序与域名分层）
 - `docs/runbooks/secrets.md`（ESO / Bitwarden Secrets Manager 约束）
 - `.taskfile/secret.yaml`（现有密钥 task）
-- `k8s/infra/common/security/authelia/app/configuration.yaml`（参考同协议 client 与 `claims_policies`）
+- `k8s/apps/common/security/authelia/app/configuration.yaml`（参考同协议 client 与 `claims_policies`）
 - 目标服务的 `ks.yaml`、HTTPRoute、ExternalSecret 与上游认证文档
 
 ## A. 网关 extAuth（无原生 SSO）
 
-1. 在目标 `ks.yaml` 的 `spec` 引入组件（`apps/common/<app>` 为 4 层 `../../../../components/authelia`，`infra/common/<category>/<app>` 为 5 层 `../../../../../components/authelia`）：
+1. 在目标 `ks.yaml` 的 `spec` 引入组件（单层 `k8s/apps/common/<namespace>/<app>/app` 相对路径统一为 5 层 `../../../../../components/authelia`）：
 
    ```yaml
    components:
-     - ../../../../components/authelia
+     - ../../../../../components/authelia
    postBuild:
      substitute:
        APP: <app>
@@ -40,8 +40,8 @@ description: 在 home-ops 中为 apps 或 infra 服务接入 Authelia。Use when
        # AUTHELIA_ROUTE: <route-name>
    ```
 
-2. 检查 `k8s/infra/common/security/authelia/app/referencegrant.yaml`：若目标服务所在命名空间尚未在 `spec.from` 登记，必须同步追加，否则 Envoy Gateway 拒绝跨命名空间 `extAuth`
-3. 单 `ks.yaml` 需保护多条 HTTPRoute 时，在 `spec.patches` 向 `/spec/targetRefs/-` 追加其余 Route。因 Flux `patches` 在 `postBuild.substitute` 之前执行，target 须按 `group: gateway.envoyproxy.io` + `kind: SecurityPolicy` 匹配（参考 `k8s/infra/common/observability/kube-prometheus-stack/ks.yaml`）
+2. 检查 `k8s/apps/common/security/authelia/app/referencegrant.yaml`：若目标服务所在命名空间尚未在 `spec.from` 登记，必须同步追加，否则 Envoy Gateway 拒绝跨命名空间 `extAuth`
+3. 单 `ks.yaml` 需保护多条 HTTPRoute 时，在 `spec.patches` 向 `/spec/targetRefs/-` 追加其余 Route。因 Flux `patches` 在 `postBuild.substitute` 之前执行，target 须按 `group: gateway.envoyproxy.io` + `kind: SecurityPolicy` 匹配（参考 `k8s/apps/common/observability/kube-prometheus-stack/ks.yaml`）
 4. 若外部健康检查经过该 Route：优先复用 `configuration.yaml` 已放行的 `^/healthz.*$` / `^/ping.*$`；确未覆盖时，为准确域名与准确路径补充最小 `access_control` bypass（注意 `*.${INTERNAL_DOMAIN}` 与 `*.${MAIN_DOMAIN}` 需分别匹配）
 
 完成标准：离线 `flux build ks` 渲染结果包含目标 Route 对应的 `SecurityPolicy`，跨命名空间已放行，未认证业务请求被拦截且健康检查通过。
@@ -56,7 +56,7 @@ description: 在 home-ops 中为 apps 或 infra 服务接入 Authelia。Use when
 
 ### 2. 注册 Authelia client
 
-在 `k8s/infra/common/security/authelia/app/configuration.yaml` 的 `identity_providers.oidc.clients` 增加最小 client（按暴露范围选 `${INTERNAL_DOMAIN}` 或 `${MAIN_DOMAIN}`）：
+在 `k8s/apps/common/security/authelia/app/configuration.yaml` 的 `identity_providers.oidc.clients` 增加最小 client（按暴露范围选 `${INTERNAL_DOMAIN}` 或 `${MAIN_DOMAIN}`）：
 
 ```yaml
 - client_id: "<app>"
@@ -81,7 +81,7 @@ BWS 凭据由 `.taskfile/scripts/with-bws.sh` 自动从 1Password 注入（无�
 
 按目标模式二选一（两种模式均保证明文与 Argon2id digest 来自同一次生成）：
 
-- **模式 1（推荐，BWS + ExternalSecret 模板注入）**：在 shell 生成随机明文与 Argon2id digest（有 Docker 用 Authelia 镜像，无 Docker 用 `nix run nixpkgs#libargon2` 按 `configuration.yaml` 注释参数生成），分别用 `task secret:set-key` 写入应用 BWS secret（明文）与 Authelia BWS secret（digest），并在 `k8s/infra/common/security/authelia/app/externalsecret.yaml` 映射该 digest key（参考 `grafana`、`flux-operator`）
+- **模式 1（推荐，BWS + ExternalSecret 模板注入）**：在 shell 生成随机明文与 Argon2id digest（有 Docker 用 Authelia 镜像，无 Docker 用 `nix run nixpkgs#libargon2` 按 `configuration.yaml` 注释参数生成），分别用 `task secret:set-key` 写入应用 BWS secret（明文）与 Authelia BWS secret（digest），并在 `k8s/apps/common/security/authelia/app/externalsecret.yaml` 映射该 digest key（参考 `grafana`、`flux-operator`）
 - **模式 2（digest 直写 `configuration.yaml`）**：保留新 client 的 `client_secret: ""`（遵循文件 6/8 空格缩进），执行一次：
   ```bash
   task secret:init-authelia-oidc-client \
@@ -124,14 +124,14 @@ task flux:validate-schemas
 prek run --files <modified-files>
 ```
 
-推送后严格按 `infra → apps` 顺序验证：
+推送后按依赖顺序验证：
 
-1. 先等待 `flux-system/infra` 与 `security/authelia` Ready，核查新 Pod 日志无 client 配置错误：
+1. 先等待 `flux-system/apps` 与 `security/authelia` Ready，核查新 Pod 日志无 client 配置错误：
    ```bash
    mise exec -- kubectl -n security rollout status deploy/authelia
    mise exec -- kubectl -n security logs deploy/authelia --since=5m
    ```
-2. 再等待目标 Kustomization（`infra` 或 `apps`）、`ExternalSecret`、`HelmRelease` 与 Pod Ready
+2. 再等待目标子级 Kustomization、`ExternalSecret`、`HelmRelease` 与 Pod Ready
 3. 核对 `SecurityPolicy` 状态（A 路径存在且 Accepted，B/C 路径不存在）并验证健康端点
 4. 通过浏览器完成一次真实登录与退出，同步观察应用与 Authelia 日志；回调报 `client authentication failed` 时，对照双方日志核对 `token_endpoint_auth_method` 并以应用实际行为为准修正
 

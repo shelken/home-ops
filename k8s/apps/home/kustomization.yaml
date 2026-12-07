@@ -1,47 +1,19 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: default
 components:
-  - ../../components/common
-  - ../../components/alerts/alertmanager
   - ../../components/cluster-settings/home
 resources:
-  # - ../common/affine
-  - ../common/caches
-  - ../common/cli-proxy-api
-  # - ../common/commandcode
-  # - ../common/dozzle
-  - ../common/echo
-  - ../common/frigate
-  # - ../common/glance
-  - ../common/go2rtc
-  - ../common/home-assistant
-  - ../common/homepage
-  # - ../common/icloudpd # 使用immich管理备份
-  - ../common/immich
-  - ../common/it-tools
-  - ../common/jellyfin
-  # - ../common/kite
-  # - ../common/karakeep
-  - ../common/kromgo
-  # - ../common/librespeed
-  - ../common/magpie
-  - ../common/memos
-  - ../common/metatube
-  - ../common/mosquitto # for frigate
-  - ../common/neko-master
-  # - ../common/n8n
-  # - ../common/new-api
-  # - ../common/ollama
-  - ../common/openlist
-  - ../common/outside
-  - ../common/qbittorrent # 没流量了
-  - ../common/qui
-  - ../common/plex
-  # - ../common/seafile
-  # - ../common/shlink
-  # - ../common/slash
-  # - ../common/simple-service
-  - ../common/smb-volumes
-  # - ../common/vaultwarden
-  - ../common/zte-mifi-exporter
+  - ../common/flux-system
+  - ../common/cert-manager
+  - ../common/kube-system
+  - ../common/external-secrets
+  - ../common/longhorn-system
+  # - ../common/rook-ceph
+  - ../common/openebs-system
+  - ../common/kopiur-system
+  - ../common/database
+  - ../common/network
+  - ../common/observability
+  - ../common/storage
+  - ../common/security
+  - ./default

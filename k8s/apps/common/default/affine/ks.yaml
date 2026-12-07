@@ -1,0 +1,30 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app affine
+  namespace: &namespace default
+spec:
+  targetNamespace: *namespace
+  commonMetadata:
+    labels:
+      app.ooooo.space/need-smb: "true"
+  components:
+    - ../../../../../components/kopiur/backup
+  postBuild:
+    substitute:
+      APP: *app
+  dependsOn:
+    - name: kopiur-repository
+      namespace: kopiur-system
+  interval: 1h
+  path: ./k8s/apps/common/default/affine/app
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 5m
+  wait: false

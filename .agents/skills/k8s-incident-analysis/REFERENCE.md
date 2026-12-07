@@ -5,8 +5,8 @@
 ## 1) 最近升级 / Renovate PR 排查
 
 ```bash
-# GitOps 期望版本与配置（infra 下按分类目录存放，如 observability/gatus）
-rg -n '<APP>|repository:|tag:|image:' k8s/apps/common/<APP> k8s/infra/common/<CATEGORY>/<APP> 2>/dev/null
+# GitOps 期望版本与配置（按 Namespace 目录存放，如 default/<APP>、observability/gatus）
+rg -n '<APP>|repository:|tag:|image:' k8s/apps/common/<NS>/<APP> 2>/dev/null
 
 # 集群当前实际镜像、启动时间、重启次数
 mise exec -- kubectl -n <NS> get deploy,sts -l app.kubernetes.io/name=<APP> -o json \
@@ -15,7 +15,7 @@ mise exec -- kubectl -n <NS> get pod -l app.kubernetes.io/name=<APP> -o json \
   | jq '.items[] | {name:.metadata.name,startTime:.status.startTime,containers:[.status.containerStatuses[] | {name,image,imageID,restartCount,state,lastState}]}'
 
 # 本仓库近期提交与 Renovate PR
-git log --oneline --decorate -- k8s/apps/common/<APP> k8s/infra/common/<CATEGORY>/<APP>
+git log --oneline --decorate -- k8s/apps/common/<NS>/<APP>
 gh pr list --state all --search 'renovate <APP>' --limit 20 --json number,title,state,updatedAt,mergedAt,url
 
 # 上游 release 与同类报错 PR

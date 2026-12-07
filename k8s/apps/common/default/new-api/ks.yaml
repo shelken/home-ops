@@ -1,0 +1,29 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app new-api
+  namespace: &namespace default
+spec:
+  targetNamespace: *namespace
+  components:
+    - ../../../../../components/kopiur/backup
+  dependsOn:
+    - name: kopiur-repository
+      namespace: kopiur-system
+    - name: dragonfly-cluster
+      namespace: database
+  postBuild:
+    substitute:
+      APP: *app
+  interval: 1h
+  path: ./k8s/apps/common/default/new-api/app
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 5m
+  wait: false

@@ -8,9 +8,9 @@ description: 对照 nix-config 声明的集群外服务（VPS / sakamoto）补�
 ## 1. 执行流程
 
 1. 读取现有 Gatus outside 配置与注册清单：
-   - `k8s/infra/common/observability/gatus/app/resources/outside/*.yaml`
-   - `k8s/infra/common/observability/gatus/app/kustomization.yaml`（`configMapGenerator`）
-   - `k8s/infra/common/observability/gatus/app/helmrelease.yaml`（允许展开的 `env` 变量白名单）
+   - `k8s/apps/common/observability/gatus/app/resources/outside/*.yaml`
+   - `k8s/apps/common/observability/gatus/app/kustomization.yaml`（`configMapGenerator`）
+   - `k8s/apps/common/observability/gatus/app/helmrelease.yaml`（允许展开的 `env` 变量白名单）
 2. 读取 nix-config 里的集群外服务声明：
    - **VPS**：`nix-config` 的 `hosts/vps/vps-cc/apps/`（NixOS `virtualisation.oci-containers` + systemd 模块，由 `default.nix` 导入单文件与子目录，非 Compose）
    - **sakamoto**：`nix-config` 的 `hosts/sakamoto/apps/compose.yaml`（Docker Compose）与同目录 `configs/`
@@ -37,7 +37,7 @@ Gatus 只负责探活（指标采集交给 Prometheus，避免抓 `/metrics`）�
 
 ## 3. 集群内连通性实测
 
-- 访问 VPS 服务通过 Tailscale proxy Service `ts-node-vps.network.svc`（声明见 `k8s/infra/common/network/tailscale/proxy/node-vps.yaml`）。注意：Tailscale 官方 Egress 契约要求在 `spec.ports` 显式列出全部端口；当前旧式 ProxyClass 虽仍可直连未登记端口（如 `5054`/`5244`/`51515`/`5444`/`5353`），但升级 operator 时存在行为变更风险，新增依赖端口时应优先登记或在汇报中标明风险
+- 访问 VPS 服务通过 Tailscale proxy Service `ts-node-vps.network.svc`（声明见 `k8s/apps/common/network/tailscale/proxy/node-vps.yaml`）。注意：Tailscale 官方 Egress 契约要求在 `spec.ports` 显式列出全部端口；当前旧式 ProxyClass 虽仍可直连未登记端口（如 `5054`/`5244`/`51515`/`5444`/`5353`），但升级 operator 时存在行为变更风险，新增依赖端口时应优先登记或在汇报中标明风险
 - 务必从集群内已有工具（`wget`/`nc`/`nslookup`）的 Running Pod 实测，以集群实际视角为准：
 
 ```bash
@@ -59,8 +59,8 @@ mise exec -- kubectl -n <ns> exec <pod> -- nslookup -port=<port> <query-name> <d
 ## 5. 验证与汇报
 
 ```bash
-mise exec -- yamllint --config-file .yamllint k8s/infra/common/observability/gatus/app/resources/outside/
-mise exec -- kustomize build k8s/infra/common/observability/gatus/app >/dev/null
+mise exec -- yamllint --config-file .yamllint k8s/apps/common/observability/gatus/app/resources/outside/
+mise exec -- kustomize build k8s/apps/common/observability/gatus/app >/dev/null
 prek run --files <modified-files>
 # 改动 registry-mirror.yaml 时追加镜像端点一致性校验
 python3 scripts/check-registry-mirror-probes.py

@@ -4,58 +4,17 @@ metadata:
   name: infra
   namespace: flux-system
 spec:
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
-  # postBuild:
-  #   substituteFrom:
-  #     - kind: Secret
-  #       name: cluster-secrets
-  #     - kind: ConfigMap
-  #       name: cluster-settings
+  # 单层化迁移安全退场占位：apps 已接管全部 namespace。
+  # 保留 prune: false + deletionPolicy: Orphan + suspend: true 防止线上竞态误删资源；
+  # 待线上确认 apps Ready 且 infra 处于 Suspended 后在清理 PR 中删除本文件。
   interval: 1h
   retryInterval: 1m
   timeout: 5m
   sourceRef:
     kind: GitRepository
     name: flux-system
-  path: ./k8s/infra/home
-  prune: true
-  # Ready 只代表清单 apply 完成；不递归等待全部孙级健康。
-  # 2025-10-25 加 wait:true 是为集群重建期的顺序需求，稳态下它把任意孙级失败放大成
-  # app 层全局冻结（2026-09-28 certificates 竞态冻结 apps 14 分钟；HelmRelease 单次超时后
-  # 进入 Stalled 终态且不再自动重试，wait 把该终态沿 healthCheck 逐级短路成数周冻结）。
-  # apps 与 infra 的真实依赖（CRD/控制器存在）由子级自身 dependsOn + retryInterval 表达。
+  path: ./k8s/apps/home
+  prune: false
+  deletionPolicy: Orphan
+  suspend: true
   wait: false
-  patches:
-    - # Add Sops decryption to child Kustomizations
-      patch: |-
-        apiVersion: kustomize.toolkit.fluxcd.io/v1
-        kind: Kustomization
-        metadata:
-          name: dummy
-        spec:
-          decryption:
-            provider: sops
-            secretRef:
-              name: sops-age
-      target:
-        group: kustomize.toolkit.fluxcd.io
-        kind: Kustomization
-    - patch: |-
-        apiVersion: kustomize.toolkit.fluxcd.io/v1
-        kind: Kustomization
-        metadata:
-          name: not-important
-        spec:
-          postBuild:
-            substituteFrom:
-              - kind: Secret
-                name: cluster-secrets
-              - kind: ConfigMap
-                name: cluster-settings
-      target:
-        group: kustomize.toolkit.fluxcd.io
-        kind: Kustomization
-        labelSelector: substitution.flux/disabled notin (true)

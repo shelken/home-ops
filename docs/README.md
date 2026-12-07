@@ -33,11 +33,11 @@
 
 | 文档 | 用途 |
 | --- | --- |
-| [Cilium 网络与 BGP](../k8s/infra/common/kube-system/cilium/README.md) | Cilium 关键参数取舍与 eBGP 对等入口 |
-| [Multus 附加网络](../k8s/infra/common/network/multus/networks/README.md) | IPv6 直连、IoT / HomeKit 附加网络与 EUI-64 后缀掩码规则 |
-| [Tailscale Operator](../k8s/infra/common/network/tailscale/README.md) | `ts-router` / `ts-node-vps` 代理与跨组件联动 |
-| [CloudNativePG](../k8s/infra/common/database/cloudnative-pg/README.md) | CNPG 目录分工、一次性手动备份与 `barman-cloud` 恢复流程 |
-| [kube-prometheus-stack](../k8s/infra/common/observability/kube-prometheus-stack/README.md) | 外部节点与 k3s 内嵌 etcd 抓取目标说明 |
+| [Cilium 网络与 BGP](../k8s/apps/common/kube-system/cilium/README.md) | Cilium 关键参数取舍与 eBGP 对等入口 |
+| [Multus 附加网络](../k8s/apps/common/network/multus/networks/README.md) | IPv6 直连、IoT / HomeKit 附加网络与 EUI-64 后缀掩码规则 |
+| [Tailscale Operator](../k8s/apps/common/network/tailscale/README.md) | `ts-router` / `ts-node-vps` 代理与跨组件联动 |
+| [CloudNativePG](../k8s/apps/common/database/cloudnative-pg/README.md) | CNPG 目录分工、一次性手动备份与 `barman-cloud` 恢复流程 |
+| [kube-prometheus-stack](../k8s/apps/common/observability/kube-prometheus-stack/README.md) | 外部节点与 k3s 内嵌 etcd 抓取目标说明 |
 | [Anubis Component](../k8s/components/anubis/README.md) | Anubis PoW 组件接入契约与策略取舍 |
 | [local-prod 本地离线运行](../local-prod/README.md) | 断网期间把有状态服务（如 `cpa`）切到 Mac 本地运行的流程 |
 

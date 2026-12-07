@@ -1,0 +1,46 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app shlink
+  namespace: &namespace default
+spec:
+  targetNamespace: *namespace
+  commonMetadata:
+    labels:
+      app.ooooo.space/need-main-pg: "true"
+  dependsOn:
+    - name: cloudnative-pg-cluster
+      namespace: database
+    - name: bitwarden-store
+      namespace: external-secrets
+  path: ./k8s/apps/common/default/shlink/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app shlink-web
+  namespace: &namespace default
+spec:
+  targetNamespace: *namespace
+  dependsOn:
+    - name: shlink
+  path: ./k8s/apps/common/default/shlink/web
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m

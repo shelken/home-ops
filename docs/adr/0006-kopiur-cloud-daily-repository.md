@@ -5,7 +5,7 @@ status: superseded
 
 # Kopiur 云端副本每天直写独立仓库，宿主机 Kopia 不再封装 kopiur 桶
 
-> 已被取代：写入方式已由 [ADR-0008](0008-kopiur-cloud-snapshotreplication.md) 改为单个 `SnapshotReplication`；云端后端已由 OpenList S3 切换为 139 网盘 WebDAV（`yun139`，rclone 后端，见 [`k8s/infra/common/kopiur-system/kopiur/repository-cloud/clusterrepository.yaml`](../../k8s/infra/common/kopiur-system/kopiur/repository-cloud/clusterrepository.yaml)）
+> 已被取代：写入方式已由 [ADR-0008](0008-kopiur-cloud-snapshotreplication.md) 改为单个 `SnapshotReplication`；云端后端已由 OpenList S3 切换为 139 网盘 WebDAV（`yun139`，rclone 后端，见 [`k8s/apps/common/kopiur-system/kopiur/repository-cloud/clusterrepository.yaml`](../../k8s/apps/common/kopiur-system/kopiur/repository-cloud/clusterrepository.yaml)）
 
 集群 PVC 的异地副本由 Kopiur 每天一次直接写入集群内 OpenList S3 的 `kopia` 桶 `kopiur/` 前缀，成为独立于宿主机 Kopia 仓库（同桶 `main/` 前缀）的云端仓库；本地仓库（RustFS `kopiur` 桶）保持每小时一次。此前宿主机 Kopia 对数据目录做外层快照，本地仓库维护合并小 pack 时重写出的新 pack（实测一次约 646 MB）对外层是全新的密文文件，导致周期性 600~700 MB 的重复上传（#1622）
 

@@ -20,8 +20,8 @@ VPS agent / 集群 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL / profile / noti
 
 ## 代码位置
 
-- 集群 LAPI 与 v6 AppSec：[k8s/infra/common/security/crowdsec/app/helmrelease.yaml](../../k8s/infra/common/security/crowdsec/app/helmrelease.yaml)
-- 集群 v6 入口 Caddy：[k8s/infra/common/network/external/caddy-external/app/helmrelease.yaml](../../k8s/infra/common/network/external/caddy-external/app/helmrelease.yaml)
+- 集群 LAPI 与 v6 AppSec：[k8s/apps/common/security/crowdsec/app/helmrelease.yaml](../../k8s/apps/common/security/crowdsec/app/helmrelease.yaml)
+- 集群 v6 入口 Caddy：[k8s/apps/common/network/external/caddy-external/app/helmrelease.yaml](../../k8s/apps/common/network/external/caddy-external/app/helmrelease.yaml)
 - VPS agent、firewall bouncer 与 Caddy：`nix-config` 仓库 `hosts/vps/<VPS_HOST>/apps/` 下的 `crowdsec-agent/`、`crowdsec-firewall-bouncer/` 与 `caddy/`
 
 ## 运行时约束
