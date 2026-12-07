@@ -8,6 +8,7 @@ metadata:
   name: immich-db
   annotations:
     cnpg.io/skipEmptyWalArchiveCheck: "enabled"
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   instances: 1
   imageName: ghcr.io/tensorchord/cloudnative-vectorchord:${POSTGRESQL_VERSION}
@@ -34,9 +35,9 @@ spec:
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
-      parameters: &backupParameters
+      parameters:
         barmanObjectName: immich
-        serverName: immich-v3
+        serverName: immich-v4
   bootstrap:
     # initdb:
     #   postInitApplicationSQL:
@@ -44,9 +45,13 @@ spec:
     #   - CREATE EXTENSION IF NOT EXISTS earthdistance CASCADE;
     recovery:
       source: source
+      recoveryTarget:
+        targetTLI: "2"
   externalClusters:
     - name: source
       plugin:
         enabled: true
         name: barman-cloud.cloudnative-pg.io
-        parameters: *backupParameters
+        parameters:
+          barmanObjectName: immich
+          serverName: immich-v3
