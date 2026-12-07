@@ -13,7 +13,7 @@ spec:
       name: *app
       namespace: flux-system
   interval: 1h
-  path: ./k8s/apps/edge/flux-system/flux-operator/app
+  path: ./k8s/apps/common/flux-system/flux-operator
   prune: true
   retryInterval: 2m
   sourceRef:

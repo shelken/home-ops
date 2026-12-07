@@ -12,3 +12,4 @@ resources:
   - multus/ks.yaml
   - certificates/ks.yaml
   - tailscale/ks.yaml
+  - envoy-gateway/ks.yaml
