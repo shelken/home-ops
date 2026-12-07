@@ -3,9 +3,9 @@ kind: Kustomization
 components:
   - ../../components/cluster-settings/home
 resources:
-  - ../common/cert-manager
-  - ../common/kube-system
-  - ../common/external-secrets
+  - ./cert-manager
+  - ./kube-system
+  - ./external-secrets
   - ../common/longhorn-system
   # - ../common/rook-ceph
   - ../common/openebs-system
