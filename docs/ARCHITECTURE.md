@@ -305,7 +305,7 @@ dig @<ROUTER_IP> <BOOTSTRAP_NAME> A
 决策见 [ADR-0002](adr/0002-internal-domain-layering.md)。
 
 - **域名分层**：内部入口用 `${INTERNAL_DOMAIN}`（`int.<MAIN_DOMAIN>`），公网入口用 `${MAIN_DOMAIN}`
-- **证书**：主域 Certificate 含 `*.${INTERNAL_DOMAIN}`，与主域共用同一 Secret，见 `k8s/apps/common/network/certificates/export/certificate.yaml`
+- **证书**：主域 Certificate 含 `*.${INTERNAL_DOMAIN}`，与主域共用同一 Secret，见 `k8s/apps/home/network/certificates/export/certificate.yaml`
 - **不发布到公网**：Cloudflare 的 ExternalDNS 只观测 `envoy-external`，公网没有内部域记录。在家用网络内直接 `dig` 会被本机网络拦截而返回内网地址，复核用 DoH：
 
   ```bash

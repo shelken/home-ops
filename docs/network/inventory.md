@@ -36,7 +36,7 @@ LB IP 池：`192.168.69.0/24`（由 Cilium eBGP 通告，见 [BGP 配置](./rout
 ## 选用原则
 
 - 常规需要独立 IP 的服务优先走 LoadBalancer（Cilium eBGP 宣告）并限定暴露端口
-- 仅在需要公网 IPv6 直连或二层 VLAN / mDNS 时才使用 Multus，各网络详情与约束见 [`k8s/apps/common/network/multus/networks/README.md`](../../k8s/apps/common/network/multus/networks/README.md)
+- 仅在需要公网 IPv6 直连或二层 VLAN / mDNS 时才使用 Multus，各网络详情与约束见 [`k8s/apps/home/network/multus/networks/README.md`](../../k8s/apps/home/network/multus/networks/README.md)
 - Multus 声明中的 IP 掩码（`/32` 与 `/24`）会直接影响容器是否自动生成对应网段直连路由
 
 ## 相关文档

@@ -6,14 +6,14 @@ resources:
   - ./cert-manager
   - ./kube-system
   - ./external-secrets
-  - ../common/longhorn-system
-  # - ../common/rook-ceph
-  - ../common/openebs-system
-  - ../common/kopiur-system
-  - ../common/database
-  - ../common/observability
-  - ../common/storage
-  - ../common/security
+  - ./longhorn-system
+  # - ./rook-ceph
+  - ./openebs-system
+  - ./kopiur-system
+  - ./database
+  - ./observability
+  - ./storage
+  - ./security
   - ./flux-system
   - ./network
   - ./default
