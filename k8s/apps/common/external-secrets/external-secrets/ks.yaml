@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: &app external-secrets
   namespace: &namespace external-secrets
+  labels:
+    cluster-secrets.flux/disabled: "true"
 spec:
   interval: 1h
   path: ./k8s/apps/common/external-secrets/external-secrets/app
@@ -23,6 +25,8 @@ kind: Kustomization
 metadata:
   name: &app bitwarden-sdk-server
   namespace: &namespace external-secrets
+  labels:
+    cluster-secrets.flux/disabled: "true"
 spec:
   interval: 30m
   path: ./k8s/apps/common/external-secrets/external-secrets/bitwarden/sdk-server
@@ -46,6 +50,8 @@ kind: Kustomization
 metadata:
   name: &app bitwarden-store
   namespace: &namespace external-secrets
+  labels:
+    cluster-secrets.flux/disabled: "true"
 spec:
   interval: 30m
   path: ./k8s/apps/common/external-secrets/external-secrets/bitwarden/store

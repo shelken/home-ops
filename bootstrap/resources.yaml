@@ -28,12 +28,3 @@ metadata:
 stringData:
   username: bws://flux-instance/username
   password: bws://flux-instance/password
-
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: sops-age
-  namespace: flux-system
-stringData:
-  age.agekey: bws://sops/SOPS_PRIVATE_KEY
