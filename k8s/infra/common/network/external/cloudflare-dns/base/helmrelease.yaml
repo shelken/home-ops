@@ -69,7 +69,7 @@ spec:
     triggerLoopOnEvent: true
     policy: sync
     sources: ["crd", "gateway-httproute"]
-    txtOwnerId: ${EXTERNAL_DNS_OWNER_ID}
+    txtOwnerId: default
     txtPrefix: k8s.
     domainFilters: ["${MAIN_DOMAIN}", "${SECOND_DOMAIN}"]
     serviceMonitor:

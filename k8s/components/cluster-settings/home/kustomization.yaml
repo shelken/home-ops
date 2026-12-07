@@ -15,6 +15,5 @@ patches:
         CLUSTER_NAME: home
         EXTERNAL_DNS_OWNER_ID: default
         GATEWAY_EXTERNAL_SUBDOMAIN: homelab-external
-        STORAGE_CLASS: longhorn
         ROUTER_IP: 192.168.6.1
         MIO_IP: 192.168.6.248
