@@ -7,7 +7,7 @@ metadata:
   namespace: &namespace kube-system
 spec:
   interval: 1h
-  path: ./k8s/apps/common/kube-system/reloader/app
+  path: ./k8s/apps/home/kube-system/reloader/app
   prune: true
   retryInterval: 2m
   sourceRef:

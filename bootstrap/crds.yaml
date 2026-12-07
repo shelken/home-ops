@@ -8,6 +8,7 @@ helmDefaults:
   args:
     - --include-crds
     - --no-hooks
+    - --skip-schema-validation
   # postRenderer: bash
   # postRendererArgs:
   #   - -c

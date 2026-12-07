@@ -48,5 +48,4 @@ spec:
       readOnlyRootFileSystem: true
       reloadOnCreate: true
       podMonitor:
-        enabled: true
-        namespace: "{{ .Release.Namespace }}"
+        enabled: false

@@ -8,12 +8,16 @@ helmDefaults:
   args:
     - --include-crds
     - --no-hooks
+    - --skip-schema-validation
 
 releases:
   - name: cert-manager
     namespace: cert-manager
     chart: oci://quay.io/jetstack/charts/cert-manager
     version: v1.21.3
+    set:
+      - name: crds.enabled
+        value: true
 
   - name: external-dns-cloudflare
     namespace: network

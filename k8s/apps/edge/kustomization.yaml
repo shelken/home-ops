@@ -7,5 +7,6 @@ components:
 resources:
   - ./flux-system
   - ./cert-manager
+  - ./kube-system
   - ./external-secrets
   - ./network

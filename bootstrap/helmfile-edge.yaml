@@ -33,6 +33,8 @@ releases:
     version: 0.64.0
     values: ['../k8s/apps/common/flux-system/flux-instance/values.yaml']
     set:
+      - name: instance.distribution.artifact
+        value: oci://ghcr.io/controlplaneio-fluxcd/flux-operator-manifests:v0.64.0
       - name: instance.sync.path
         value: k8s/clusters/edge
       - name: instance.sync.interval

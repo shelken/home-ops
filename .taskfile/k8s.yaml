@@ -8,14 +8,19 @@ tasks:
     requires:
       vars: ["CLUSTER", "HOST"]
     vars:
+      SSH_USER: '{{.SSH_USER | default "root"}}'
       KUBECONFIG_FILE: '{{if eq .CLUSTER "home"}}{{.HOME}}/.kube/home-ops.yaml{{else}}{{.HOME}}/.kube/home-ops-{{.CLUSTER}}.yaml{{end}}'
     cmds:
       - |
+        set -euo pipefail
         mkdir -p "{{.HOME}}/.kube"
-        ssh "root@{{.HOST}}" cat /etc/rancher/k3s/k3s.yaml \
+        tmp=$(mktemp "{{.KUBECONFIG_FILE}}.XXXXXX")
+        trap 'rm -f "$tmp"' EXIT
+        ssh -l "{{.SSH_USER}}" "{{.HOST}}" cat /etc/rancher/k3s/k3s.yaml \
           | sed "s#https://127.0.0.1:6443#https://{{.HOST}}:6443#" \
-          > "{{.KUBECONFIG_FILE}}"
-        chmod 600 "{{.KUBECONFIG_FILE}}"
+          > "$tmp"
+        chmod 600 "$tmp"
+        mv "$tmp" "{{.KUBECONFIG_FILE}}"
         KUBECONFIG="{{.KUBECONFIG_FILE}}" kubectl get nodes -o wide
 
   copy-json-to-cli-proxy-api:
