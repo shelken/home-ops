@@ -2,12 +2,14 @@
 
 ## 工具与鉴权
 
-- `mise.toml` 提供 `task`、`bws`（Bitwarden Secrets Manager CLI）并注入 `BWS_PROJECT_ID`；`sops` 与 `age` 由宿主机系统环境提供
+- `mise.toml` 提供 `task`、`bws`（Bitwarden Secrets Manager CLI）并注入 `BWS_PROJECT_ID`
 - `task secret:*` 通过 `.taskfile/scripts/with-bws.sh` 自动注入 `BWS_ACCESS_TOKEN`：若当前 shell 未设置该变量，会自动调用 `op read` 从 1Password 读取
 
 ## 集群引导 Secret
 
-`task secret:bootstrap` 依据 [`bootstrap/resources.yaml`](../../bootstrap/resources.yaml) 创建自举所需的 namespace 与 K8s Secret（`external-secrets/bitwarden-access-token`、`flux-system/git-token-auth`、`flux-system/sops-age`），占位符 `bws://<name>[/<json_key>]` 由 [`scripts/secret-inject.py`](../../scripts/secret-inject.py) 解析注入
+`task secret:bootstrap` 依据 [`bootstrap/resources.yaml`](../../bootstrap/resources.yaml) 创建自举所需的 namespace 与 K8s Secret（`external-secrets/bitwarden-access-token`、`flux-system/git-token-auth`），占位符 `bws://<name>[/<json_key>]` 由 [`scripts/secret-inject.py`](../../scripts/secret-inject.py) 解析注入
+
+全集群 `postBuild` 全局变量 Secret `cluster-secrets` 由各命名空间的 [`ExternalSecret`](../../k8s/components/common/cluster-secrets.yaml) 从 BWS `cluster-secrets` 拉取，自举基座（`cert-manager`、`external-secrets`、`bitwarden-sdk-server`、`bitwarden-store`）通过标签 `cluster-secrets.flux/disabled: "true"` 跳过该变量注入以避免冷启动死锁
 
 通配 TLS 证书（主域与第二域两张证书，见 `k8s/apps/common/network/certificates/export/certificate.yaml`）不经 `bootstrap/resources.yaml` 创建，由 `certificates/export` 与 `certificates/import` 链路通过 PushSecret / ExternalSecret 同步
 
@@ -24,16 +26,11 @@ BWS provider 硬约束：
 
 ## 常用任务
 
-完整任务定义与参数见 [`.taskfile/sops.yaml`](../../.taskfile/sops.yaml) 与 [`.taskfile/secret.yaml`](../../.taskfile/secret.yaml)：
+完整任务定义与参数见 [`.taskfile/secret.yaml`](../../.taskfile/secret.yaml)：
 
 ```bash
-# SOPS 加解密与密钥更新
-task sops:encrypt-all
-task sops:updatekey-all
-
-# 自举与校验
+# 自举下发
 task secret:bootstrap
-task secret:verify
 
 # BWS secret 读写（JSON 对象按键管理，除查看外不回显值）
 task secret:azsecret [key=<name>]
@@ -44,7 +41,6 @@ task secret:delete-key secret=<name> key=<k>
 task secret:delete [key=<name>]
 
 # 轮换与 OIDC 初始化
-task secret:sops-rotate
 task secret:rotate-flux-token
 task secret:init-authelia-oidc-client
 ```

@@ -9,7 +9,6 @@ vars:
   TEST: "test"
 
 includes:
-  sops: .taskfile/sops.yaml
   secret: .taskfile/secret.yaml
   flux: .taskfile/flux.yaml
   edge: .taskfile/edge.yaml

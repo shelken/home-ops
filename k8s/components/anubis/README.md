@@ -22,7 +22,7 @@
 - 额外导入 `(data)/common/allow-api-like.yaml`：放行非 `GET`/`HEAD` 的 `/api/` 请求，避免移动端、CLI 或前端写请求被 PoW 挑战阻断
 - 未导入 Gitea、Git、Docker Registry 等应用专用白名单，当前保护对象不需要这类规则
 - 开启 `OG_PASSTHROUGH: "true"` 与 `OG_EXPIRY_TIME: 24h` 以支持链接预览，注意这会略微扩大绕过挑战的入口
-- 不单独建 OCIRepository 与每应用 ExternalSecret：统一复用 `flux-system/app-template` 与 SOPS/Flux 全局替换
+- 不单独建 OCIRepository 与每应用 ExternalSecret：统一复用 `flux-system/app-template` 与 BWS `cluster-secrets` 全局替换
 - 指标端口为 `:8924`（已开启 `serviceMonitor`），配置与密钥变更通过 `reloader.stakater.com/auto: "true"` 自动滚动
 
 ## 参考

@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: &app cert-manager
   namespace: &namespace cert-manager
+  labels:
+    cluster-secrets.flux/disabled: "true"
 spec:
   targetNamespace: *namespace
   # healthChecks:
