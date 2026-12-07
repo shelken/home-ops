@@ -5,7 +5,7 @@ components:
 resources:
   - ./flux-system
   - ./cert-manager
-  - ./kube-system
+  - ../common/kube-system
   - ./external-secrets
   - ../common/longhorn-system
   # - ../common/rook-ceph

@@ -13,3 +13,4 @@ resources:
   - intel-device-plugin-operator/ks.yaml
   - nvidia-device-plugin/ks.yaml
   - generic-device-plugin/ks.yaml
+  - reloader/ks.yaml
