@@ -6,7 +6,6 @@ components:
   - ../../../components/alerts/alertmanager
 resources:
   - cilium/ks.yaml
-  - reloader/ks.yaml
   - snapshot-controller/ks.yaml
   - coredns/ks.yaml
   - metrics-server/ks.yaml

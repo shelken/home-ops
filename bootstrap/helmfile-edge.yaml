@@ -1,0 +1,42 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/helmfile
+
+helmDefaults:
+  cleanupOnFail: true
+  wait: true
+  waitForJobs: true
+
+releases:
+  - name: cert-manager
+    namespace: cert-manager
+    chart: oci://quay.io/jetstack/charts/cert-manager
+    version: v1.21.3
+    values: ['../k8s/apps/common/cert-manager/cert-manager/values.yaml']
+
+  - name: external-secrets
+    namespace: external-secrets
+    chart: oci://ghcr.io/external-secrets/charts/external-secrets
+    version: 2.15.0
+    values: ['../k8s/apps/common/external-secrets/external-secrets/values.yaml']
+    needs: ['cert-manager/cert-manager']
+
+  - name: flux-operator
+    namespace: flux-system
+    chart: oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator
+    version: 0.64.0
+    values: ['../k8s/apps/common/flux-system/flux-operator/values.yaml']
+    needs: ['external-secrets/external-secrets']
+
+  - name: flux-instance
+    namespace: flux-system
+    chart: oci://ghcr.io/controlplaneio-fluxcd/charts/flux-instance
+    version: 0.64.0
+    values: ['../k8s/apps/common/flux-system/flux-instance/values.yaml']
+    set:
+      - name: instance.distribution.artifact
+        value: oci://ghcr.io/controlplaneio-fluxcd/flux-operator-manifests:v0.64.0
+      - name: instance.sync.path
+        value: k8s/clusters/edge
+      - name: instance.sync.interval
+        value: 5m
+    needs: ['flux-system/flux-operator']

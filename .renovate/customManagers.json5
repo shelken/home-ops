@@ -26,5 +26,16 @@
       ],
       datasourceTemplate: "{{#if datasource}}{{{datasource}}}{{else}}github-releases{{/if}}",
     },
+    {
+      description: "Track pinned OCI artifacts in bootstrap helmfiles",
+      customType: "regex",
+      managerFilePatterns: [
+        "/(^|/)bootstrap/helmfile.*\\.ya?ml$/",
+      ],
+      matchStrings: [
+        "oci://(?<depName>[^:\\s]+):(?<currentValue>v?\\d+\\.\\d+\\.\\d+)",
+      ],
+      datasourceTemplate: "docker",
+    },
   ],
 }

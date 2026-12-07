@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cert-manager.io/certificate_v1.json
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ooooo-space-tls
+spec:
+  secretName: ooooo-space-tls
+  issuerRef:
+    name: letsencrypt-production
+    kind: ClusterIssuer
+  commonName: ${MAIN_DOMAIN}
+  # edge 仅承载公网主域，不包含内网通配域
+  dnsNames: ["${MAIN_DOMAIN}", "*.${MAIN_DOMAIN}"]
