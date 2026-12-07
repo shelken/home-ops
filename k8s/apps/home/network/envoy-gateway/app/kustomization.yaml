@@ -50,11 +50,6 @@ patches:
       - op: add
         path: /spec/infrastructure/annotations/lbipam.cilium.io~1ips
         value: "192.168.69.45"
-      - op: add
-        path: /spec/listeners/1/tls/certificateRefs/-
-        value:
-          kind: Secret
-          name: second-domain-tls
   - target:
       kind: ClientTrafficPolicy
       name: envoy

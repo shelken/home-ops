@@ -71,7 +71,7 @@ spec:
     sources: ["crd", "gateway-httproute"]
     txtOwnerId: ${EXTERNAL_DNS_OWNER_ID}
     txtPrefix: k8s.
-    domainFilters: ["${MAIN_DOMAIN}", "${SECOND_DOMAIN}"]
+    domainFilters: ["${MAIN_DOMAIN}"]
     serviceMonitor:
       enabled: true
     podAnnotations:

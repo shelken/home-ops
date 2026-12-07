@@ -95,5 +95,3 @@ spec:
         certificateRefs:
           - kind: Secret
             name: ooooo-space-tls
-          - kind: Secret
-            name: second-domain-tls
