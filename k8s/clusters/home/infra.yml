@@ -20,7 +20,7 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  path: ./k8s/infra/staging
+  path: ./k8s/infra/home
   prune: true
   # Ready 只代表清单 apply 完成；不递归等待全部孙级健康。
   # 2025-10-25 加 wait:true 是为集群重建期的顺序需求，稳态下它把任意孙级失败放大成

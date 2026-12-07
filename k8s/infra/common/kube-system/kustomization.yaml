@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: kube-system
 components:
   - ../../../components/common
+  - ../../../components/alerts/alertmanager
 resources:
   - cilium/ks.yaml
   - reloader/ks.yaml

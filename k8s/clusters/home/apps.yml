@@ -21,11 +21,11 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  path: ./k8s/apps/staging
+  path: ./k8s/apps/home
   prune: true
   wait: false
   timeout: 5m0s
-  # 该patch为apps/staging目录下的所有kustomize.toolkit.fluxcd.io/Kustomization打上加上sops解密patch
+  # 该patch为apps/home目录下的所有kustomize.toolkit.fluxcd.io/Kustomization打上加上sops解密patch
   patches:
     - # Add Sops decryption to child Kustomizations
       patch: |-

@@ -15,7 +15,7 @@ instance:
     kind: GitRepository
     url: https://github.com/shelken/home-ops
     ref: refs/heads/main
-    path: k8s/clusters/staging
+    path: k8s/clusters/home
     interval: 1h
     pullSecret: "git-token-auth"
   commonMetadata:

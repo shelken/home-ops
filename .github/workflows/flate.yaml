@@ -36,8 +36,12 @@ permissions:
 
 jobs:
   validate:
-    name: Flate - Validate
+    name: Flate - Validate (${{ matrix.cluster }})
     runs-on: ubuntu-26.04
+    strategy:
+      matrix:
+        cluster: ["home"]
+      fail-fast: false
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,7 +62,7 @@ jobs:
         run: |
           rc=0
           flate build --no-progress \
-            --path k8s/clusters/staging \
+            --path "k8s/clusters/${{ matrix.cluster }}" \
             --supply .github/flate/inputs.yaml \
             --skip-kinds Secret > rendered.yaml 2> flate.log || rc=$?
           cat flate.log
@@ -89,13 +93,14 @@ jobs:
 
   diff:
     if: ${{ github.event_name == 'pull_request' }}
-    name: Flate - Diff
+    name: Flate - Diff (${{ matrix.cluster }} / ${{ matrix.resource }})
     runs-on: ubuntu-26.04
     permissions:
       contents: read
       pull-requests: write
     strategy:
       matrix:
+        cluster: ["home"]
         resource: ["helmrelease", "kustomization"]
       fail-fast: false
     steps:
@@ -121,12 +126,18 @@ jobs:
 
       - name: Render changed resources and diff
         env:
+          CLUSTER: ${{ matrix.cluster }}
           RESOURCE: ${{ matrix.resource }}
-        run: >-
-          flate diff "$RESOURCE"
-          --path pull/k8s/clusters/staging
-          --path-orig default/k8s/clusters/staging
-          --output diff > diff.patch
+        run: |
+          if [[ ! -d "default/k8s/clusters/${CLUSTER}" ]]; then
+            echo "基线分支不存在 k8s/clusters/${CLUSTER}，跳过 diff"
+            : > diff.patch
+            exit 0
+          fi
+          flate diff "$RESOURCE" \
+            --path "pull/k8s/clusters/${CLUSTER}" \
+            --path-orig "default/k8s/clusters/${CLUSTER}" \
+            --output diff > diff.patch
 
       - name: Generate Diff
         id: diff
@@ -152,7 +163,7 @@ jobs:
         uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-          header: ${{ github.event.pull_request.number }}/kubernetes/${{ matrix.resource }}
+          header: ${{ github.event.pull_request.number }}/kubernetes/${{ matrix.cluster }}/${{ matrix.resource }}
           message: |
             ```diff
             ${{ steps.diff.outputs.diff }}
