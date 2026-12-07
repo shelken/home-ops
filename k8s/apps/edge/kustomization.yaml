@@ -2,12 +2,9 @@
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+components:
+  - ../../components/cluster-settings/edge
 resources:
-  - ./namespaces.yaml
   - ./flux-system
-  - ./external-secrets/external-secrets/ks.yaml
-  - ./external-secrets/bitwarden-sdk-server/ks.yaml
-  - ./external-secrets/bitwarden-store/ks.yaml
-  - ./network/certificates/ks.yaml
-  - ./network/cloudflare-dns/ks.yaml
-  - ./network/envoy-gateway/ks.yaml
+  - ./external-secrets
+  - ./network

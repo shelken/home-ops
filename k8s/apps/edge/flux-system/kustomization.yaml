@@ -5,7 +5,6 @@ kind: Kustomization
 namespace: flux-system
 components:
   - ../../../components/common
-  - ../../../components/cluster-settings/edge
 resources:
   - ./flux-operator/ks.yaml
   - ./flux-instance/ks.yaml
