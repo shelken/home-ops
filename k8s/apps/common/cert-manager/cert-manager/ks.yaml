@@ -8,7 +8,7 @@ metadata:
     cluster-secrets.flux/disabled: "true"
 spec:
   interval: 30m
-  path: ./k8s/apps/common/cert-manager/cert-manager
+  path: ./k8s/apps/common/cert-manager/cert-manager/app
   prune: true
   retryInterval: 2m
   sourceRef:

@@ -22,3 +22,25 @@ spec:
   targetNamespace: external-secrets
   timeout: 5m
   wait: true
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: bitwarden-store
+  labels:
+    cluster-secrets.flux/disabled: "true"
+spec:
+  dependsOn:
+    - name: bitwarden-sdk-server
+  interval: 30m
+  path: ./k8s/apps/common/external-secrets/bitwarden/store
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: external-secrets
+  timeout: 5m
+  wait: true

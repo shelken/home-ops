@@ -4,5 +4,6 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - caddy-external/ks.yaml
+  - cloudflare-dns/ks.yaml
   - ss-rust/ks.yaml
   # - cloudflare-tunnel/ks.yaml

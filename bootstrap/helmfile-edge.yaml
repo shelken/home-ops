@@ -11,13 +11,13 @@ releases:
     namespace: cert-manager
     chart: oci://quay.io/jetstack/charts/cert-manager
     version: v1.21.3
-    values: ['../k8s/apps/common/cert-manager/cert-manager/values.yaml']
+    values: ['../k8s/apps/common/cert-manager/cert-manager/app/values.yaml']
 
   - name: external-secrets
     namespace: external-secrets
     chart: oci://ghcr.io/external-secrets/charts/external-secrets
     version: 2.15.0
-    values: ['../k8s/apps/common/external-secrets/external-secrets/values.yaml']
+    values: ['../k8s/apps/common/external-secrets/external-secrets/app/values.yaml']
     needs: ['cert-manager/cert-manager']
 
   - name: flux-operator
