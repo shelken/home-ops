@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-26.04
     strategy:
       matrix:
-        cluster: ["home"]
+        cluster: ["home", "edge"]
       fail-fast: false
     steps:
       - name: Checkout
@@ -100,7 +100,7 @@ jobs:
       pull-requests: write
     strategy:
       matrix:
-        cluster: ["home"]
+        cluster: ["home", "edge"]
         resource: ["helmrelease", "kustomization"]
       fail-fast: false
     steps:

@@ -38,7 +38,7 @@ jobs:
         run: |
           : > rendered.yaml
           : > flate.log
-          for cluster in home; do
+          for cluster in home edge; do
             flate build --no-progress \
               --path "k8s/clusters/${cluster}" \
               --supply .github/flate/inputs.yaml \

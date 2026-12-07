@@ -1,0 +1,7 @@
+---
+# ref: https://github.com/controlplaneio-fluxcd/charts/blob/main/charts/flux-operator/values.yaml
+serviceMonitor:
+  create: false
+web:
+  networkPolicy:
+    create: false

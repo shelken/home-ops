@@ -12,6 +12,7 @@ includes:
   sops: .taskfile/sops.yaml
   secret: .taskfile/secret.yaml
   flux: .taskfile/flux.yaml
+  edge: .taskfile/edge.yaml
   kopia: .taskfile/kopia.yaml
   kopiur: .taskfile/kopiur.yaml
   lms: .taskfile/lms.yaml

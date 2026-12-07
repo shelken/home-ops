@@ -1,0 +1,17 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target:
+      kind: ConfigMap
+      name: cluster-settings
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: cluster-settings
+      data:
+        CLUSTER_NAME: edge
+        EXTERNAL_DNS_OWNER_ID: edge
+        GATEWAY_EXTERNAL_SUBDOMAIN: edge-external
