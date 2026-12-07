@@ -567,16 +567,19 @@ graph TB
 
 ### 部署顺序
 
+本仓库采用同仓平等的多集群 GitOps 结构（当前为 `home` 主集群与运行在 `vps-oc-arm` 上的独立边缘单节点集群 `edge`，完整目录与命名空间约定见 [ADR-0013](adr/0013-multicluster-gitops-layout.md)）：
+
 | 层 | Kustomization | 入口 | 等待上游 | 说明 |
 |---|-------------|------|---------|------|
 | 0 | `flux-system` GitRepository | 由 bootstrap 创建 | 无 | 监听代码仓库，触发所有同步 |
-| 1 | `flux-repositories` | `repos.yaml` → `k8s/clusters/common/repos/` | 无 | 预注册 Helm chart 源（app-template 等） |
-| 2 | `apps` | `apps.yml` → `k8s/apps/home/` | 无 | 单层平铺纳管全部命名空间，`wait: false` |
-| 3 | 各子 Kustomization | `k8s/apps/common/<namespace>/<app>/ks.yaml` | `apps` 与自身 `dependsOn` | 网络、存储、数据库、监控与业务应用 |
+| 1 | `flux-repositories` | `repos.yaml` → `k8s/clusters/common/repos/` | 无 | 预注册 Helm chart 源（app-template 等），多集群共享 |
+| 2 | `apps` | `k8s/clusters/<cluster>/apps.yml` → `k8s/apps/<cluster>/` | 无 | 单层平铺纳管各集群启用的命名空间，`wait: false` |
+| 3 | 各子 Kustomization | `k8s/apps/<cluster>/<namespace>/<app>/ks.yaml` | `apps` 与自身 `dependsOn` | 无差异模块直指 `k8s/apps/common/`，有差异模块走同目录 overlay |
 
 ### 关键机制
 
-- **变量注入**：所有子 Kustomization 自动获得 `cluster-secrets`（Secret）和 `cluster-settings`（ConfigMap）中的 postBuild 变量。可通过标签 `substitution.flux/disabled: "true"` 跳过
+- **多集群隔离**：`home`（Cilium native routing + eBGP + DSR）与 `edge`（`vps-oc-arm` 独立单节点 k3s，保留 Flannel + ServiceLB + 单副本 `envoy-external` + 独立 `external-dns` `txtOwnerId: edge`）故障域与网络彻底解耦；两集群通过独立 BWS Machine Account 凭据实现密钥最小权限隔离，且本地 kubeconfig 不设默认 `current-context`
+- **变量注入**：各集群顶层 `k8s/apps/<cluster>/kustomization.yaml` 引入 `components/cluster-settings/<cluster>` 注入标量差异（`CLUSTER_NAME`、`EXTERNAL_DNS_OWNER_ID`、`GATEWAY_EXTERNAL_SUBDOMAIN`）；子 Kustomization 自动获得 `cluster-secrets`（Secret）和 `cluster-settings`（ConfigMap）中的 postBuild 变量，可通过 `substitution.flux/disabled: "true"` 或 `cluster-secrets.flux/disabled: "true"`（自举基座防循环依赖）跳过
 - **SOPS 解密**：所有子 Kustomization 自动获得 SOPS age 解密能力
 - **等待策略**：`apps` 顶层采用 `wait: false`，跨模块顺序由各子 Kustomization 的 `dependsOn` 保证。父级 `wait: true` 会把全部孙级健康递归纳入父级 Ready，单个子级局部失败即被放大为整层冻结，需要顺序时用子级 `dependsOn`
 - **失败重试**：子级须声明 `retryInterval`，巡检 `scripts/verify-ks-retry-interval.sh`

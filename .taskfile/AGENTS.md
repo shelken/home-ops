@@ -16,6 +16,9 @@
 - **共享抽取门槛**：同一取值在 **两处及以上** 被引用，才进入 `.taskfile/scripts/` 共享（如 `with-bws.sh`）；**只出现一次** 的留在当前 taskfile / 脚本本地，不预埋“以后可能用”的通用接口
 - **最少代码**：先证明用更少代码能达到目的；能一行 kubectl/yq 解决的，不写多层封装；共享脚本保持小 CLI，避免 source 样板与未使用的子命令
 - **幂等与安全**：启停类任务对已达目标状态应跳过（如服务已在运行）；破坏性步骤（强制 stop 之类）允许失败继续或有明确回退
+- **fail-fast 与原子写入**：shell 脚本与多行命令显式启用 `set -euo pipefail`，关键步骤不得忽略错误继续执行；写文件先落临时文件再原子 `mv` 替换
+- **禁止关键变量默认滑落**：集群、环境等目标参数（如 `CLUSTER`）必须用 `requires.vars` 强制传入，禁止 `default "home"` 类兜底；`go-task` 的 task 级 `env:` 不会覆盖外层 shell 已导出的同名变量，覆盖环境变量须在命令行内显式传参或行内赋值（如 `KUBECONFIG=... cmd`）
+- **显式指定集群 context**：所有 `kubectl`、`flux`、`helm`、`helmfile` 调用必须显式传 `--context`（或 `--kube-context`），不得依赖 kubeconfig 的默认 `current-context`（规范详见根 `CODING_STANDARDS.md`）
 - **互逆操作**：成对的 stop/start 必须按逆序成对实现；stop 多做的每一步，start 都要有对应恢复（如等服务 Ready）
 - **对外暴露最小化**：`task --list` 只展示会直接执行的入口；仅被其他 task 组合调用的子步骤、纯调试/极少手跑的工具一律 `internal: true`（仍可被依赖调用，也可显式 `task ns:name` 跑）
 - **集群外配置归 nix-config**：k8s 节点系统、路由器、旁路由、VPS 与 sakamoto 容器的声明和下发都在 nix-config，本目录不新增对应的下发 task
@@ -33,3 +36,6 @@
 - [ ] stop/start 是否互逆、是否对已是目标状态幂等？
 - [ ] 是否用了最小实现，而不是提前抽象？
 - [ ] 子步骤 / 调试 task 是否已 `internal: true`，`--list` 是否只剩入口？
+- [ ] shell 命令是否 fail-fast（`set -euo pipefail`），写文件是否临时文件原子替换？
+- [ ] 涉及集群/环境的变量是否全部 `requires.vars` 强制传入，无 `default "home"` 且无 task 级 `env:` 覆写外层变量？
+- [ ] 所有 `kubectl` / `flux` / `helm` / `helmfile` 是否均显式传入 `--context` 或 `--kube-context`？
