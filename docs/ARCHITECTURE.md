@@ -582,6 +582,6 @@ graph TB
 - **变量注入**：各集群顶层 `k8s/apps/<cluster>/kustomization.yaml` 引入 `components/cluster-settings/<cluster>` 注入标量差异（`CLUSTER_NAME`、`EXTERNAL_DNS_OWNER_ID`、`GATEWAY_EXTERNAL_SUBDOMAIN`）；子 Kustomization 自动获得 `cluster-secrets`（Secret）和 `cluster-settings`（ConfigMap）中的 postBuild 变量，可通过 `substitution.flux/disabled: "true"` 或 `cluster-secrets.flux/disabled: "true"`（自举基座防循环依赖）跳过
 - **SOPS 解密**：所有子 Kustomization 自动获得 SOPS age 解密能力
 - **等待策略**：`apps` 顶层采用 `wait: false`，跨模块顺序由各子 Kustomization 的 `dependsOn` 保证。父级 `wait: true` 会把全部孙级健康递归纳入父级 Ready，单个子级局部失败即被放大为整层冻结，需要顺序时用子级 `dependsOn`
-- **失败重试**：子级须声明 `retryInterval`，巡检 `scripts/verify-ks-retry-interval.sh`
+- **失败重试**：子级须声明 `retryInterval`，由 `.ast-grep/rules/k8s-lint.yml` 中的 `ks-require-retry-interval` 规则巡检
 - **HelmRelease 重试**：每个 HelmRelease 显式声明 `install.remediation.retries: -1`（upgrade 另配 `cleanupOnFail`）；默认值 `0` 会让一次 install/upgrade 失败永久停在 `Stalled: True` 终态，并被上层 healthCheck 短路成整链阻塞
 - **HelmRelease**：最终通过 `app-template` chart（OCIRepository）或直接 Helm chart 部署 Pod

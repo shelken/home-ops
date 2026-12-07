@@ -1,82 +1,22 @@
 ---
-id: no-home-ks-cross-path
-valid:
-  - |
-    apiVersion: kustomize.toolkit.fluxcd.io/v1
-    kind: Kustomization
-    metadata:
-      name: envoy-gateway
-    spec:
-      path: ./k8s/apps/home/network/envoy-gateway/app
-      retryInterval: 2m
-invalid:
-  - |
-    apiVersion: kustomize.toolkit.fluxcd.io/v1
-    kind: Kustomization
-    metadata:
-      name: gateway-filter
-    spec:
-      path: ./k8s/apps/common/network/envoy-gateway/filter
-      retryInterval: 1m
----
-id: no-edge-ks-cross-path
-valid:
-  - |
-    apiVersion: kustomize.toolkit.fluxcd.io/v1
-    kind: Kustomization
-    metadata:
-      name: flux-operator
-    spec:
-      path: ./k8s/apps/edge/flux-system/flux-operator/app
-      retryInterval: 2m
-invalid:
-  - |
-    apiVersion: kustomize.toolkit.fluxcd.io/v1
-    kind: Kustomization
-    metadata:
-      name: cert-manager
-    spec:
-      path: ./k8s/apps/common/cert-manager/cert-manager
-      retryInterval: 2m
----
-id: no-common-ks-cross-path
-valid:
-  - |
-    apiVersion: kustomize.toolkit.fluxcd.io/v1
-    kind: Kustomization
-    metadata:
-      name: echo
-    spec:
-      path: ./k8s/apps/common/default/echo/app
-      retryInterval: 2m
-invalid:
-  - |
-    apiVersion: kustomize.toolkit.fluxcd.io/v1
-    kind: Kustomization
-    metadata:
-      name: echo
-    spec:
-      path: ./k8s/apps/home/default/echo/app
-      retryInterval: 2m
----
 id: kustomization-common-before-local
 valid:
   - |
     apiVersion: kustomize.config.k8s.io/v1beta1
     kind: Kustomization
     resources:
-      - ../common/cert-manager
-      - ../common/external-secrets
-      - ./flux-system
-      - ./network
+      - ../../common/network/cloudflare-dns
+      - ../../common/network/envoy-gateway
+      - ./certificates/ks.yaml
+      - ./envoy-gateway/ks.yaml
 invalid:
   - |
     apiVersion: kustomize.config.k8s.io/v1beta1
     kind: Kustomization
     resources:
-      - ./flux-system
-      - ../common/cert-manager
-      - ./network
+      - ./certificates/ks.yaml
+      - ../../common/network/cloudflare-dns
+      - ./envoy-gateway/ks.yaml
 ---
 id: no-cluster-kustomization-ks-shell
 valid:
@@ -106,75 +46,6 @@ invalid:
     resources:
       - ./ks.yaml
       - ./extra.yaml
----
-id: no-redundant-namespace-ks-shell
-valid:
-  - |
-    apiVersion: kustomize.config.k8s.io/v1beta1
-    kind: Kustomization
-    resources:
-      - ./helmrelease.yaml
-invalid:
-  - |
-    apiVersion: kustomize.config.k8s.io/v1beta1
-    kind: Kustomization
-    resources:
-      - ./ks.yaml
----
-id: ks-require-retry-interval
-valid:
-  - |
-    apiVersion: kustomize.toolkit.fluxcd.io/v1
-    kind: Kustomization
-    metadata:
-      name: echo
-    spec:
-      path: ./k8s/apps/common/default/echo/app
-      retryInterval: 2m
-invalid:
-  - |
-    apiVersion: kustomize.toolkit.fluxcd.io/v1
-    kind: Kustomization
-    metadata:
-      name: echo
-    spec:
-      path: ./k8s/apps/common/default/echo/app
----
-id: no-duplicate-common-parent-child
-valid:
-  - |
-    apiVersion: kustomize.config.k8s.io/v1beta1
-    kind: Kustomization
-    resources:
-      - ../common/cert-manager
-      - ../common/external-secrets
-      - ./flux-system
-  - |
-    apiVersion: kustomize.config.k8s.io/v1beta1
-    kind: Kustomization
-    resources:
-      - ../../common/network
-      - ./envoy-gateway/ks.yaml
-  - |
-    apiVersion: kustomize.config.k8s.io/v1beta1
-    kind: Kustomization
-    resources:
-      - ../../common/default/homepage
-      - ../../common/default/openlist
-invalid:
-  - |
-    apiVersion: kustomize.config.k8s.io/v1beta1
-    kind: Kustomization
-    resources:
-      - ../../common/network
-      - ../../common/network/external/cloudflare-dns
-      - ./envoy-gateway/ks.yaml
-  - |
-    apiVersion: kustomize.config.k8s.io/v1beta1
-    kind: Kustomization
-    resources:
-      - ../../common/kube-system/reloader
-      - ../../common/kube-system
 ---
 id: no-cluster-settings-delete-patch
 valid:
@@ -212,3 +83,57 @@ invalid:
     metadata:
       name: alertmanager
     $patch: delete
+---
+id: no-common-cluster-components
+valid:
+  - |
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    resources:
+      - ./cert-manager/ks.yaml
+  - |
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    components:
+      - ../../../components/volsync
+    resources:
+      - ./helmrelease.yaml
+invalid:
+  - |
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    namespace: cert-manager
+    resources:
+      - ./cert-manager/ks.yaml
+  - |
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    components:
+      - ../../../components/common
+    resources:
+      - ./cert-manager/ks.yaml
+  - |
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    components:
+      - ../../../components/alerts/alertmanager
+    resources:
+      - ./cert-manager/ks.yaml
+---
+id: no-cluster-top-level-common-ns
+valid:
+  - |
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    resources:
+      - ./cert-manager
+      - ./external-secrets
+      - ./flux-system
+      - ./network
+invalid:
+  - |
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    resources:
+      - ../common/cert-manager
+      - ./flux-system

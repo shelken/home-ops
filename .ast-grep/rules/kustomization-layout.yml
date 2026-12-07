@@ -67,54 +67,6 @@ rule:
         regex: ^-\s*['"]?(\./)?ks\.yaml['"]?$
         stopBy: end
 ---
-id: no-redundant-namespace-ks-shell
-language: yaml
-severity: error
-message: "common/ 非单选模块目录下禁止新增包裹 ./ks.yaml 的散装壳 kustomization.yaml"
-files:
-  - k8s/apps/common/**/kustomization.yaml
-ignores:
-  - k8s/apps/common/default/*/kustomization.yaml
-  - k8s/apps/common/kube-system/reloader/kustomization.yaml
-  - k8s/apps/common/network/external/cloudflare-dns/kustomization.yaml
-rule:
-  kind: block_sequence_item
-  regex: ^-\s*['"]?(\./)?ks\.yaml['"]?$
-  inside:
-    kind: block_mapping_pair
-    has:
-      field: key
-      regex: ^resources$
-    stopBy:
-      kind: block_mapping_pair
----
-id: no-duplicate-common-parent-child
-language: yaml
-severity: error
-message: "集群 kustomization.yaml 的 resources 禁止同时混用 common/<ns> 父目录与 common/<ns>/... 子目录"
-files:
-  - k8s/apps/home/**/kustomization.yaml
-  - k8s/apps/edge/**/kustomization.yaml
-rule:
-  kind: block_sequence_item
-  regex: ^-\s*['"]?(\.\./)+common/[^/\s'"]+/[^/\s'"]+
-  inside:
-    kind: block_mapping_pair
-    has:
-      field: key
-      regex: ^resources$
-    stopBy:
-      kind: block_mapping_pair
-  any:
-    - follows:
-        kind: block_sequence_item
-        regex: ^-\s*['"]?(\.\./)+common/[^/\s'"]+/?['"]?(\s+#.*)?$
-        stopBy: end
-    - precedes:
-        kind: block_sequence_item
-        regex: ^-\s*['"]?(\.\./)+common/[^/\s'"]+/?['"]?(\s+#.*)?$
-        stopBy: end
----
 id: no-cluster-settings-delete-patch
 language: yaml
 severity: error
@@ -131,3 +83,49 @@ rule:
       regex: \$patch:\s*delete
     - kind: single_quote_scalar
       regex: \$patch:\s*delete
+---
+id: no-common-cluster-components
+language: yaml
+severity: error
+message: "k8s/apps/common/ 仅放跨集群共享模块与通用业务应用，禁止声明顶层 namespace 或引用 components/common、components/alerts/"
+files:
+  - k8s/apps/common/**/kustomization.yaml
+rule:
+  any:
+    - kind: block_mapping_pair
+      has:
+        field: key
+        regex: ^namespace$
+      inside:
+        kind: block_mapping
+        inside:
+          kind: block_node
+          inside:
+            kind: document
+    - kind: block_sequence_item
+      regex: components/(common|alerts/)
+      inside:
+        kind: block_mapping_pair
+        has:
+          field: key
+          regex: ^components$
+        stopBy:
+          kind: block_mapping_pair
+---
+id: no-cluster-top-level-common-ns
+language: yaml
+severity: error
+message: "集群顶层 kustomization.yaml 的 resources 仅列本地 ./<ns>，禁止引用 ../common/"
+files:
+  - k8s/apps/home/kustomization.yaml
+  - k8s/apps/edge/kustomization.yaml
+rule:
+  kind: block_sequence_item
+  regex: \.\./common/
+  inside:
+    kind: block_mapping_pair
+    has:
+      field: key
+      regex: ^resources$
+    stopBy:
+      kind: block_mapping_pair
