@@ -7,6 +7,9 @@ spec:
   allowedNamespaces:
     all: true
   mode: ReadWrite
+  # 已有外部云端仓库，禁止 connect 瞬时失败时回退 repository create 覆写 .shards（#1946）
+  create:
+    enabled: false
   bootstrap:
     failurePolicy:
       activeDeadlineSeconds: 660
