@@ -7,7 +7,7 @@ metadata:
   namespace: &namespace external-secrets
 spec:
   interval: 1h
-  path: ./k8s/apps/common/external-secrets/external-secrets/base
+  path: ./k8s/apps/edge/external-secrets/external-secrets
   prune: true
   retryInterval: 2m
   sourceRef:
@@ -30,7 +30,7 @@ spec:
     - name: external-secrets
       namespace: *namespace
   interval: 30m
-  path: ./k8s/apps/common/external-secrets/external-secrets/bitwarden/sdk-server-base
+  path: ./k8s/apps/edge/external-secrets/bitwarden-sdk-server
   prune: true
   retryInterval: 2m
   sourceRef:
@@ -53,7 +53,7 @@ spec:
     - name: bitwarden-sdk-server
       namespace: *namespace
   interval: 30m
-  path: ./k8s/apps/common/external-secrets/external-secrets/bitwarden/store-base
+  path: ./k8s/apps/edge/external-secrets/bitwarden-store
   prune: true
   retryInterval: 2m
   sourceRef:
