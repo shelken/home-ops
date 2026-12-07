@@ -305,7 +305,7 @@ dig @<ROUTER_IP> <BOOTSTRAP_NAME> A
 决策见 [ADR-0002](adr/0002-internal-domain-layering.md)。
 
 - **域名分层**：内部入口用 `${INTERNAL_DOMAIN}`（`int.<MAIN_DOMAIN>`），公网入口用 `${MAIN_DOMAIN}`
-- **证书**：主域 Certificate 含 `*.${INTERNAL_DOMAIN}`，与主域共用同一 Secret，见 `k8s/infra/common/network/certificates/export/certificate.yaml`
+- **证书**：主域 Certificate 含 `*.${INTERNAL_DOMAIN}`，与主域共用同一 Secret，见 `k8s/apps/common/network/certificates/export/certificate.yaml`
 - **不发布到公网**：Cloudflare 的 ExternalDNS 只观测 `envoy-external`，公网没有内部域记录。在家用网络内直接 `dig` 会被本机网络拦截而返回内网地址，复核用 DoH：
 
   ```bash
@@ -515,7 +515,7 @@ graph TB
     GIT["GitHub: shelken/home-ops (main)"]
 
     subgraph BOOT["flux bootstrap"]
-        STAGING["k8s/clusters/staging/kustomization.yaml"]
+        CLUSTER_ENTRY["k8s/clusters/home/kustomization.yaml"]
         REPOS["repos.yaml<br/>flux-repositories"]
     end
 
@@ -523,26 +523,15 @@ graph TB
         SRC_MONITOR["监听 main 分支变更, interval: 1h"]
     end
 
-    subgraph INFRA_LAYER["infra.yml (Flux Kustomization)"]
-        INFRA_CFG["path: ./k8s/infra/staging<br/>wait: false<br/>patches: sops + subst"]
-    end
-
     subgraph APPS_LAYER["apps.yml (Flux Kustomization)"]
-        APPS_CFG["path: ./k8s/apps/staging<br/>dependsOn: infra<br/>wait: false<br/>patches: sops + subst"]
-    end
-
-    subgraph KUSTOMIZE_INFRA["kustomize build -> 生成子级 Flux CRD"]
-        IN_CAT["k8s/infra/staging/kustomization.yaml<br/>resources: ../common/ 下 12 个 category<br/>(network · database · observability · storage · security · …)"]
-        IN_CATEGORY["k8s/infra/common/{category}/kustomization.yaml"]
-        IN_CHILD["k8s/infra/common/{category}/{app}/ks.yaml<br/>(network/external/caddy-external, ss-rust)"]
-        IN_CAT --> IN_CATEGORY --> IN_CHILD
+        APPS_CFG["path: ./k8s/apps/home<br/>wait: false<br/>patches: sops + subst"]
     end
 
     subgraph KUSTOMIZE_APPS["kustomize build -> 生成子级 Flux CRD"]
-        AP_CAT["k8s/apps/staging/kustomization.yaml<br/>resources: namespace.yaml + ../common"]
-        AP_LAYER["k8s/apps/common/kustomization.yaml"]
-        AP_CHILD["app/ks.yaml<br/>(echo, homepage)"]
-        AP_CAT --> AP_LAYER --> AP_CHILD
+        AP_ENTRY["k8s/apps/home/kustomization.yaml<br/>12 个基础设施命名空间 + ./default"]
+        AP_NS["k8s/apps/common/{namespace}/kustomization.yaml<br/>(components/common + cluster-settings/home)"]
+        AP_CHILD["k8s/apps/common/{namespace}/{app}/ks.yaml<br/>(跨模块顺序由子级 dependsOn 声明)"]
+        AP_ENTRY --> AP_NS --> AP_CHILD
     end
 
     subgraph APP_DIR["app/ 目录 (kustomize)"]
@@ -558,18 +547,14 @@ graph TB
         POD["Pod"]
     end
 
-    GIT -.->|创建| STAGING
-    STAGING --> SOURCE
+    GIT -.->|创建| CLUSTER_ENTRY
+    CLUSTER_ENTRY --> SOURCE
     OCI["OCIRepository<br/>app-template"]
     REPOS -.-> OCI
 
-    SOURCE --> INFRA_LAYER
     SOURCE --> APPS_LAYER
+    APPS_LAYER --> AP_ENTRY
 
-    INFRA_LAYER --> IN_CAT
-    APPS_LAYER --> AP_CAT
-
-    IN_CHILD -.->|path: ./#123;app#125;/| APP_DIR
     AP_CHILD -.->|path: ./#123;app#125;/| APP_DIR
 
     DIR_HR --> HELM
@@ -586,16 +571,14 @@ graph TB
 |---|-------------|------|---------|------|
 | 0 | `flux-system` GitRepository | 由 bootstrap 创建 | 无 | 监听代码仓库，触发所有同步 |
 | 1 | `flux-repositories` | `repos.yaml` → `k8s/clusters/common/repos/` | 无 | 预注册 Helm chart 源（app-template 等） |
-| 2 | `infra` | `infra.yml` → `k8s/infra/staging/` | 无 | 基础设施先部署，`wait: false` |
-| 3 | 各 infra 子 Kustomization | `k8s/infra/common/{category}/<app>/ks.yaml` | infra 层父级 | 网络、存储、数据库、监控等 |
-| 4 | `apps` | `apps.yml` → `k8s/apps/staging/` | infra 完成 | 应用层后部署，`wait: false` |
-| 5 | 各 apps 子 Kustomization | `k8s/apps/common/<app>/ks.yaml` | apps 层父级 | 普通业务应用 |
+| 2 | `apps` | `apps.yml` → `k8s/apps/home/` | 无 | 单层平铺纳管全部命名空间，`wait: false` |
+| 3 | 各子 Kustomization | `k8s/apps/common/<namespace>/<app>/ks.yaml` | `apps` 与自身 `dependsOn` | 网络、存储、数据库、监控与业务应用 |
 
 ### 关键机制
 
-- **变量注入**：所有子 Kustomization 自动获得 `cluster-secrets`（Secret）和 `cluster-settings`（ConfigMap）中的 postBuild 变量。可通过标签 `substitution.flux/disabled: "true"` 跳过。
-- **SOPS 解密**：所有子 Kustomization 自动获得 SOPS age 解密能力。
-- **等待策略**：两层均 `wait: false`，顺序由 `apps.dependsOn: infra` 保证。父级 `wait: true` 会把全部孙级健康递归纳入父级 Ready，单个子级局部失败即被放大为整层冻结，需要顺序时用子级 `dependsOn`
+- **变量注入**：所有子 Kustomization 自动获得 `cluster-secrets`（Secret）和 `cluster-settings`（ConfigMap）中的 postBuild 变量。可通过标签 `substitution.flux/disabled: "true"` 跳过
+- **SOPS 解密**：所有子 Kustomization 自动获得 SOPS age 解密能力
+- **等待策略**：`apps` 顶层采用 `wait: false`，跨模块顺序由各子 Kustomization 的 `dependsOn` 保证。父级 `wait: true` 会把全部孙级健康递归纳入父级 Ready，单个子级局部失败即被放大为整层冻结，需要顺序时用子级 `dependsOn`
 - **失败重试**：子级须声明 `retryInterval`，巡检 `scripts/verify-ks-retry-interval.sh`
 - **HelmRelease 重试**：每个 HelmRelease 显式声明 `install.remediation.retries: -1`（upgrade 另配 `cleanupOnFail`）；默认值 `0` 会让一次 install/upgrade 失败永久停在 `Stalled: True` 终态，并被上层 healthCheck 短路成整链阻塞
-- **HelmRelease**：最终通过 `app-template` chart（OCIRepository）或直接 Helm chart 部署 Pod。
+- **HelmRelease**：最终通过 `app-template` chart（OCIRepository）或直接 Helm chart 部署 Pod

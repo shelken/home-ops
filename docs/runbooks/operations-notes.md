@@ -24,7 +24,7 @@ dry-run failed: no matches for kind "OCIRepository" in version "source.toolkit.f
 flux get hr -A
 ```
 
-`Stalled` 是终态（`Reason: RetriesExceeded`，默认 `install.remediation.retries: 0`），控制器不再自动重试，`kustomize-controller` 的 healthCheck 会因 `stalled resources` 直接短路，把 `infra` → `apps` 整链拖死；此时底层 Pod 往往本身健康。按规范处理方式是删除该 HelmRelease 后执行 `flux reconcile ks` 触发重建（属于删除操作，执行前确认目标）
+`Stalled` 是终态（`Reason: RetriesExceeded`，默认 `install.remediation.retries: 0`），控制器不再自动重试，`kustomize-controller` 的 healthCheck 会因 `stalled resources` 直接短路，把依赖链上的下游 Kustomization 拖死；此时底层 Pod 往往本身健康。按规范处理方式是删除该 HelmRelease 后执行 `flux reconcile ks` 触发重建（属于删除操作，执行前确认目标）
 
 ```bash
 mise exec -- kubectl delete hr <NAME> -n <NS>

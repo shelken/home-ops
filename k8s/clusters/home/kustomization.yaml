@@ -3,5 +3,4 @@ kind: Kustomization
 resources:
 # - flux-system
 - repos.yaml
-- infra.yml
 - apps.yml

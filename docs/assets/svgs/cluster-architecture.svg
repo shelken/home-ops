@@ -253,7 +253,7 @@
       <g transform="translate(480, -2)">
         <rect width="180" height="26" rx="4" fill="#1e2030" stroke="#8aadf4" stroke-width="0.8" />
         <circle cx="10" cy="13" r="2.5" fill="#8aadf4" />
-        <text x="18" y="16.5" class="font-mono" font-size="9" fill="#cad3f5">Flux: infra ➔ apps</text>
+        <text x="18" y="16.5" class="font-mono" font-size="9" fill="#cad3f5">Flux: clusters/home ➔ apps</text>
       </g>
     </g>
 

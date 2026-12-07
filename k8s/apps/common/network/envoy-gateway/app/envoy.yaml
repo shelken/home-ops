@@ -138,7 +138,7 @@ metadata:
   labels:
     app.ooooo.space/gateway-type: external
   annotations:
-    external-dns.kubernetes.io/target: &hostname homelab-external.${MAIN_DOMAIN}
+    external-dns.kubernetes.io/target: &hostname ${GATEWAY_EXTERNAL_SUBDOMAIN}.${MAIN_DOMAIN}
     gatus.home-operations.com/endpoint: |-
       group: external
       interval: 3m
