@@ -3,6 +3,21 @@
 version: "3"
 
 tasks:
+  kubeconfig:
+    desc: "从 k3s 节点拉取 kubeconfig（如 task k8s:kubeconfig CLUSTER=edge HOST=<ssh-alias>）"
+    requires:
+      vars: ["CLUSTER", "HOST"]
+    vars:
+      KUBECONFIG_FILE: '{{if eq .CLUSTER "home"}}{{.HOME}}/.kube/home-ops.yaml{{else}}{{.HOME}}/.kube/home-ops-{{.CLUSTER}}.yaml{{end}}'
+    cmds:
+      - |
+        mkdir -p "{{.HOME}}/.kube"
+        ssh "root@{{.HOST}}" cat /etc/rancher/k3s/k3s.yaml \
+          | sed "s#https://127.0.0.1:6443#https://{{.HOST}}:6443#" \
+          > "{{.KUBECONFIG_FILE}}"
+        chmod 600 "{{.KUBECONFIG_FILE}}"
+        KUBECONFIG="{{.KUBECONFIG_FILE}}" kubectl get nodes -o wide
+
   copy-json-to-cli-proxy-api:
     silent: true
     desc: "将目录下一级 JSON 文件或单个 JSON 文件复制到 cli-proxy-api 的 /.cli-proxy-api/"

@@ -29,7 +29,7 @@ metadata:
     cluster-secrets.flux/disabled: "true"
 spec:
   interval: 30m
-  path: ./k8s/apps/home/external-secrets/bitwarden/sdk-server
+  path: ./k8s/apps/common/external-secrets/bitwarden/sdk-server
   prune: true
   retryInterval: 2m
   sourceRef:

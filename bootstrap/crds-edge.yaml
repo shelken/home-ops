@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/helmfile
 
-# task edge:init-crd extracts CRDs required by the edge cluster from pinned charts.
+# task init-crd CLUSTER=edge extracts CRDs required by the edge cluster from pinned charts.
 # It is not intended to be used with helmfile apply or helmfile sync.
 
 helmDefaults:
@@ -10,6 +10,11 @@ helmDefaults:
     - --no-hooks
 
 releases:
+  - name: cert-manager
+    namespace: cert-manager
+    chart: oci://quay.io/jetstack/charts/cert-manager
+    version: v1.21.3
+
   - name: external-dns-cloudflare
     namespace: network
     chart: oci://ghcr.io/home-operations/charts-mirror/external-dns

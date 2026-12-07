@@ -17,7 +17,7 @@ metadata:
   name: bitwarden-access-token
   namespace: external-secrets
 stringData:
-  token: bws://bitwarden-access-token
+  token: bws://bitwarden-access-token/${CLUSTER}
 
 ---
 apiVersion: v1

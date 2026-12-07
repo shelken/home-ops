@@ -4,7 +4,7 @@ components:
   - ../../components/cluster-settings/home
 resources:
   - ./flux-system
-  - ../common/cert-manager
+  - ./cert-manager
   - ../common/kube-system
   - ./external-secrets
   - ../common/longhorn-system

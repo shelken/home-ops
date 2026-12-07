@@ -11,7 +11,6 @@ vars:
 includes:
   secret: .taskfile/secret.yaml
   flux: .taskfile/flux.yaml
-  edge: .taskfile/edge.yaml
   kopia: .taskfile/kopia.yaml
   kopiur: .taskfile/kopiur.yaml
   lms: .taskfile/lms.yaml
@@ -23,19 +22,43 @@ tasks:
 
   init-crd:
     silent: true
-    desc: "初始化crd"
+    desc: "初始化集群 CRD（默认 CLUSTER=home，边缘传 CLUSTER=edge）"
+    vars:
+      CLUSTER: '{{.CLUSTER | default "home"}}'
+      KUBECONFIG_FILE: '{{if eq .CLUSTER "home"}}{{.HOME}}/.kube/home-ops.yaml{{else}}{{.HOME}}/.kube/home-ops-{{.CLUSTER}}.yaml{{end}}'
+      CRDS_FILE: 'bootstrap/crds{{if ne .CLUSTER "home"}}-{{.CLUSTER}}{{end}}.yaml'
+    preconditions:
+      - sh: test -f "{{.KUBECONFIG_FILE}}"
+        msg: "缺少 {{.KUBECONFIG_FILE}}"
+      - sh: test -f "{{.CRDS_FILE}}"
+        msg: "缺少 {{.CRDS_FILE}}"
+    env:
+      KUBECONFIG: "{{.KUBECONFIG_FILE}}"
     cmd: |
       set -o pipefail
-      # CRDs from helm charts
-      helmfile -f bootstrap/crds.yaml template -q | yq ea -r -e 'select(.kind == "CustomResourceDefinition")' | kubectl apply --server-side --field-manager bootstrap --force-conflicts -f -
+      helmfile -f "{{.CRDS_FILE}}" template -q \
+        | yq ea -r -e 'select(.kind == "CustomResourceDefinition")' \
+        | kubectl apply --server-side --field-manager bootstrap --force-conflicts -f -
 
   init:
     silent: true
-    desc: "集群中初始化内容（部署密钥/flux）"
+    desc: "初始化集群密钥与 Flux（默认 CLUSTER=home，边缘传 CLUSTER=edge）"
+    vars:
+      CLUSTER: '{{.CLUSTER | default "home"}}'
+      KUBECONFIG_FILE: '{{if eq .CLUSTER "home"}}{{.HOME}}/.kube/home-ops.yaml{{else}}{{.HOME}}/.kube/home-ops-{{.CLUSTER}}.yaml{{end}}'
+      HELMFILE: 'bootstrap/helmfile{{if ne .CLUSTER "home"}}-{{.CLUSTER}}{{end}}.yaml'
+    preconditions:
+      - sh: test -f "{{.KUBECONFIG_FILE}}"
+        msg: "缺少 {{.KUBECONFIG_FILE}}"
+      - sh: test -f "{{.HELMFILE}}"
+        msg: "缺少 {{.HELMFILE}}"
+    env:
+      KUBECONFIG: "{{.KUBECONFIG_FILE}}"
     cmds:
       - task: secret:bootstrap
-      - cmd: |
-          helmfile --file bootstrap/helmfile.yaml sync --hide-notes
+        vars:
+          CLUSTER: "{{.CLUSTER}}"
+      - cmd: helmfile --file "{{.HELMFILE}}" sync --hide-notes
 
   show-route:
     desc: "显示gateway和对应的服务"

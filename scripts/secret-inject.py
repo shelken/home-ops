@@ -70,10 +70,22 @@ def fetch_bws(name: str) -> str:
     return matches[0]
 
 
-# 优先匹配包裹形式，避免裸匹配提前截断。
+# 优先匹配包裹形式，避免裸匹配提前截断；路径中允许 ${ENV_VAR} 占位符。
 PLACEHOLDER = re.compile(
-    r"\{\{(bws://[^{}]+)\}\}|(bws://[A-Za-z0-9._/-]+)"
+    r"\{\{(bws://[^{}]+)\}\}|(bws://(?:[A-Za-z0-9._/-]|\$\{[A-Za-z0-9_]+\})+)"
 )
+ENV_VAR = re.compile(r"\$\{([A-Za-z0-9_]+)\}")
+
+
+def expand_env(ref: str) -> str:
+    def _replace(match: re.Match[str]) -> str:
+        name = match.group(1)
+        val = os.environ.get(name)
+        if not val:
+            die(f"引用 {ref} 缺少环境变量 {name}")
+        return val
+
+    return ENV_VAR.sub(_replace, ref)
 
 
 def extract_json_key(label: str, value: str, json_key: str) -> str:
@@ -94,6 +106,7 @@ def extract_json_key(label: str, value: str, json_key: str) -> str:
 
 
 def resolve(ref: str) -> str:
+    ref = expand_env(ref)
     name, separator, json_key = ref.removeprefix("bws://").partition("/")
     value = fetch_bws(name)
     if not separator:

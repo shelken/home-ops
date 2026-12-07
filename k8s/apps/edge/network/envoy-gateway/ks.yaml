@@ -6,7 +6,7 @@ metadata:
   name: envoy-gateway
 spec:
   dependsOn:
-    - name: certificates-sync
+    - name: certificates
   interval: 1h
   path: ./k8s/apps/edge/network/envoy-gateway/app
   prune: true

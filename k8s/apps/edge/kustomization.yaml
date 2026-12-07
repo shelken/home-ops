@@ -6,5 +6,6 @@ components:
   - ../../components/cluster-settings/edge
 resources:
   - ./flux-system
+  - ./cert-manager
   - ./external-secrets
   - ./network
