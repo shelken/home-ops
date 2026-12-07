@@ -18,47 +18,45 @@ spec:
     namespace: flux-system
   targetNamespace: network
   wait: false
-
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &policy gateway-policy
-  namespace: &namespace network
+  name: gateway-policy
+  namespace: network
 spec:
-  targetNamespace: *namespace
   dependsOn:
     - name: envoy-gateway
   interval: 1h
-  path: ./k8s/apps/common/network/envoy-gateway/policy
+  path: ./k8s/apps/home/network/envoy-gateway/policy
   prune: true
   retryInterval: 1m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
+  targetNamespace: network
   timeout: 1m
   wait: false
-
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app gateway-filter
-  namespace: &namespace network
+  name: gateway-filter
+  namespace: network
 spec:
-  targetNamespace: *namespace
   dependsOn:
     - name: envoy-gateway
   interval: 1h
-  path: ./k8s/apps/common/network/envoy-gateway/filter
+  path: ./k8s/apps/home/network/envoy-gateway/filter
   prune: true
   retryInterval: 1m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
+  targetNamespace: network
   timeout: 1m
   wait: false
