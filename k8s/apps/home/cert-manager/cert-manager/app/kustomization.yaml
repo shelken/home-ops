@@ -6,8 +6,3 @@ resources:
   - ../../../../common/cert-manager/cert-manager
   - prometheusrule.yaml
   - grafanadashboard.yaml
-configMapGenerator:
-  - name: cert-manager-helm-values
-    behavior: replace
-    files:
-      - values.yaml=./values.yaml

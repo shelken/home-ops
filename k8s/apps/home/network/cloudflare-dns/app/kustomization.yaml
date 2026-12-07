@@ -5,11 +5,3 @@ kind: Kustomization
 resources:
   - ../../../../common/network/external/cloudflare-dns
   - prometheusrule.yaml
-patches:
-  - target:
-      kind: HelmRelease
-      name: external-dns-cloudflare
-    patch: |-
-      - op: replace
-        path: /spec/values/serviceMonitor/enabled
-        value: true

@@ -20,3 +20,8 @@ releases:
     namespace: network
     chart: oci://docker.io/envoyproxy/gateway-helm
     version: 1.10.0
+
+  - name: kube-prometheus-stack
+    namespace: observability
+    chart: oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack
+    version: 94.5.0
