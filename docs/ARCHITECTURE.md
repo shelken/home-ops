@@ -169,7 +169,7 @@ node-exporter / homepage-labels (Caddy :2576)"]
 ```
 用户服务:  A *. → <VPS_IP>
 
-内部 DNS:  CNAME homelab-external → homelab-dynamic
+内部 DNS:  homelab-external
               ├── A: VPS IP（手动）
               └── AAAA: 集群 v6（DDNS，由集群内 caddy-external 更新）
 

@@ -161,7 +161,7 @@ spec:
                   secretKeyRef:
                     name: caddy-external-secret
                     key: CLOUDFLARE_API_TOKEN
-              DOMAINS: homelab-dynamic.${MAIN_DOMAIN}
+              DOMAINS: homelab-external.${MAIN_DOMAIN}
               PROXIED: "false"
               IP4_PROVIDER: "none"
               UPDATE_CRON: "@every 1m"
