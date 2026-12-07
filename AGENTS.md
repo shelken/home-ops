@@ -5,13 +5,13 @@ home-ops 是使用 Flux 管理 Kubernetes 集群与集群外服务的 GitOps 配
 ## 约束
 
 - 集群由 Flux 管理：变更一律走 Git 提交，禁止 `kubectl apply`，禁止直接操作集群
-- 集群模块统一由 `flux-system/apps`（`k8s/apps/home`）承载，跨模块顺序由子 Kustomization 的 `dependsOn` 保证；前置依赖（网络、密钥、存储等）就绪前，不得用旁路子 Kustomization 顶替 parent
+- 集群模块统一由各集群的 `flux-system/apps`（`k8s/apps/<cluster>`）承载，跨模块顺序由子 Kustomization 的 `dependsOn` 保证；前置依赖（网络、密钥、存储等）就绪前，不得用旁路子 Kustomization 顶替 parent
 - 删除任何资源前必须先确认
 - 手动执行过的集群命令，事后必须列出对集群的残留影响并恢复，忘记执行过什么时回查 audit log
 - 公开仓库脱敏（半公开运维版）：隐藏公网域名、公网 IP、系统或 SSH 登录用户名、绝对路径、密钥路径与私有服务 URL，一律用占位符（仅豁免根 `README.md` 的 kromgo 实时徽章）；保留公开 GitHub 仓库链接、内网网段、节点名、设备名与架构关系，方便排障；排障时可直接读取真实值
 - issue/PR/文档/提交只引用本仓库里能看到的信息（如仓库里声明的镜像版本）；仓库外的环境信息不写入，包括本机或节点的系统环境、集群外软件的版本与配置、排障时读到的运行时状态
 - 禁止直接修改`docs/`下一级目录的文档, 除非用户亲自允许
-- 使用`mise exec -- kubectl`来运行kubectl
+- 本仓库管理多个集群：`home`（主集群，默认 context）与 `edge`（边缘集群）；通过 `mise exec -- kubectl` / `flux` / `k9s` 操作集群时必须显式指定 `--context <cluster>`，禁止切换全局 `current-context`
 
 ## 阅读场景
 

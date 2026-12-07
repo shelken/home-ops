@@ -24,7 +24,7 @@ mc = "latest"
 "github:bitwarden/sdk-sm" = "bws-v2.1.0" # bws CLI，发布 tag 形如 bws-vX.Y.Z
 
 [env]
-KUBECONFIG = "{{env.HOME}}/.kube/home-ops.yaml"
+KUBECONFIG = "{{env.HOME}}/.kube/home-ops.yaml:{{env.HOME}}/.kube/home-ops-edge.yaml"
 BWS_PROJECT_ID = "6f018a31-68f7-4420-981d-b4ec001d0f24"
 
 [tasks.setup]

@@ -18,6 +18,7 @@ tasks:
         trap 'rm -f "$tmp"' EXIT
         ssh -l "{{.SSH_USER}}" "{{.HOST}}" cat /etc/rancher/k3s/k3s.yaml \
           | sed "s#https://127.0.0.1:6443#https://{{.HOST}}:6443#" \
+          | yq '.clusters[0].name = "{{.CLUSTER}}" | .contexts[0].name = "{{.CLUSTER}}" | .contexts[0].context.cluster = "{{.CLUSTER}}" | .contexts[0].context.user = "{{.CLUSTER}}" | .current-context = "{{.CLUSTER}}" | .users[0].name = "{{.CLUSTER}}"' \
           > "$tmp"
         chmod 600 "$tmp"
         mv "$tmp" "{{.KUBECONFIG_FILE}}"
