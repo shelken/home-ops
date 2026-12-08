@@ -265,3 +265,101 @@ spec:
           requestRedirect:
             scheme: https
             statusCode: 301
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/gateway.envoyproxy.io/envoyproxy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: envoy-remote
+spec:
+  logging:
+    level:
+      default: info
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        pod:
+          nodeSelector:
+            node-type: remote
+          tolerations:
+            - key: node-type
+              operator: Equal
+              value: remote
+              effect: NoSchedule
+          volumes:
+            - name: geoip-storage
+              hostPath:
+                path: /data/envoy-geoip
+                type: DirectoryOrCreate
+        replicas: 1
+        container:
+          image: docker.io/envoyproxy/envoy:v1.40.2
+          volumeMounts:
+            - name: geoip-storage
+              mountPath: /etc/envoy/geoip
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+      envoyService:
+        type: ClusterIP
+  shutdown:
+    drainTimeout: 60s
+  geoIP:
+    provider:
+      type: MaxMind
+      maxMind:
+        cityDbSource:
+          local:
+            path: /etc/envoy/geoip/GeoLite2-City.mmdb
+        asnDbSource:
+          local:
+            path: /etc/envoy/geoip/GeoLite2-ASN.mmdb
+  telemetry:
+    metrics:
+      prometheus:
+        compression:
+          type: Gzip
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/gateway.networking.k8s.io/gatewayclass_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: envoy-remote
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: envoy-remote
+    namespace: network
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/gateway.networking.k8s.io/gateway_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: envoy-remote
+  labels:
+    app.ooooo.space/gateway-type: external
+  annotations:
+    external-dns.kubernetes.io/target: &remote_hostname edge-external.${MAIN_DOMAIN}
+spec:
+  gatewayClassName: envoy-remote
+  infrastructure:
+    annotations:
+      external-dns.kubernetes.io/hostname: *remote_hostname
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      allowedRoutes:
+        namespaces:
+          from: All
+      tls:
+        certificateRefs:
+          - kind: Secret
+            name: ooooo-space-tls

@@ -4,10 +4,11 @@ kind: SecurityPolicy
 metadata:
   name: geoip-authorization
 spec:
-  targetRefs:
+  targetSelectors:
     - group: gateway.networking.k8s.io
       kind: Gateway
-      name: envoy-external
+      matchLabels:
+        app.ooooo.space/gateway-type: external
   authorization:
     defaultAction: Deny
     rules:
