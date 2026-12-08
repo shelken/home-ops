@@ -1,0 +1,161 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app caddy-remote
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    configMaps:
+      caddyfile:
+        enabled: true
+        data:
+          Caddyfile: |-
+            {
+              admin off
+              servers {
+                protocols h1 h2 h3
+              }
+              crowdsec {
+                api_url http://crowdsec-service.security.svc.cluster.local:8080
+                api_key {$CROWDSEC_API_KEY}
+                ticker_interval 15s
+                appsec_url http://crowdsec-appsec-remote.security.svc.cluster.local:7422
+              }
+            }
+
+            http://127.0.0.1:18080 {
+              handle /health {
+                respond "OK" 200
+              }
+            }
+
+            (with-tls) {
+              tls /etc/caddy/tls/tls.crt /etc/caddy/tls/tls.key
+            }
+            (to_remote) {
+              reverse_proxy {
+                to https://envoy-remote.network.svc.cluster.local:443
+                header_up Host {http.request.host}
+                transport http {
+                  tls
+                  tls_server_name {http.request.host}
+                }
+              }
+            }
+            (common_header) {
+              header {
+                +My-Server "caddy-remote"
+                -Server
+                -via
+              }
+            }
+            *.{$MAIN_DOMAIN} {
+              import with-tls
+
+              route {
+                crowdsec
+                appsec
+
+                handle {
+                  import to_remote
+                  import common_header
+                }
+              }
+            }
+
+    controllers:
+      caddy-remote:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/shelken/caddy
+              tag: 2.11.9@sha256:f555065510267ad5413a5b6b8ee34b1a2abbd4804c3e74a24e6a9c15f58a4dba
+            env:
+              TZ: ${TIMEZONE}
+              MAIN_DOMAIN: ${MAIN_DOMAIN}
+              GODEBUG: multipathtcp=0
+              CROWDSEC_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: caddy-external-secret
+                    key: CROWDSEC_API_KEY
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    host: 127.0.0.1
+                    path: /health
+                    port: 18080
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 1
+                  failureThreshold: 10
+              readiness: *probes
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+                add: ["NET_BIND_SERVICE"]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 16Mi
+              limits:
+                memory: 256Mi
+    defaultPodOptions:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      nodeSelector:
+        node-type: remote
+      tolerations:
+        - key: node-type
+          operator: Equal
+          value: remote
+          effect: NoSchedule
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+    persistence:
+      caddyfile:
+        type: configMap
+        identifier: caddyfile
+        advancedMounts:
+          caddy-remote:
+            app:
+              - subPath: Caddyfile
+                path: /etc/caddy/Caddyfile
+      tls:
+        type: secret
+        name: ooooo-space-tls
+        advancedMounts:
+          caddy-remote:
+            app:
+              - path: /etc/caddy/tls
+                readOnly: true
+      tmpfs:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+            subPath: tmp

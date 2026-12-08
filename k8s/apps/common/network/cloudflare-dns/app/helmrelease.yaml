@@ -63,7 +63,7 @@ spec:
       # - --cloudflare-proxied
       - --crd-source-apiversion=externaldns.k8s.io/v1alpha1
       - --crd-source-kind=DNSEndpoint
-      - --gateway-name=envoy-external
+      - --gateway-label-filter=app.ooooo.space/gateway-type=external
       # - --zone-id-filter=$(CF_ZONE_ID)
     annotationFilter: "external-dns.kubernetes.io/exclude notin (true)"
     triggerLoopOnEvent: true

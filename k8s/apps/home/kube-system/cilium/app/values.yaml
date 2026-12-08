@@ -36,7 +36,13 @@ cni:
 dashboards:
   enabled: true
 
-devices: eth+
+devices:
+  - eth+
+  - enp+
+  - wg+
+
+# 跨站 WireGuard MTU 为 1420，全集群统一取值避免异构分片
+MTU: 1420
 
 directRoutingSkipUnreachable: true
 

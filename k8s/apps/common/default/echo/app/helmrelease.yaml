@@ -67,7 +67,7 @@ spec:
       #               operator: In
       #               values: ["remote"]
       tolerations:
-        - key: dedicated
+        - key: node-type
           operator: Equal
           value: remote
           effect: NoSchedule
