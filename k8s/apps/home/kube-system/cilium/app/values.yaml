@@ -41,8 +41,8 @@ devices:
   - enp+
   - wg+
 
-# 跨站 WireGuard MTU 为 1420，全集群统一取值避免异构分片
-MTU: 1420
+# 跨站 WireGuard MTU 为 1420；Cilium #39740 要求 Pod MTU <= L3 出口 MTU - 14B 以太网头
+MTU: 1400
 
 directRoutingSkipUnreachable: true
 
