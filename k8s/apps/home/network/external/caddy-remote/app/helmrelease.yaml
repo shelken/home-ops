@@ -43,7 +43,9 @@ spec:
             }
 
             (with-tls) {
-              tls /etc/caddy/tls/tls.crt /etc/caddy/tls/tls.key
+              tls /etc/caddy/tls/tls.crt /etc/caddy/tls/tls.key {
+                protocols tls1.3
+              }
             }
             (to_remote) {
               reverse_proxy {
