@@ -1,0 +1,266 @@
+---
+id: schema-comment-version-mismatch
+language: yaml
+severity: error
+message: "yaml-language-server $schema 注释中的 API 版本与当前 YAML 文档的 apiVersion 不一致"
+files:
+  - k8s/**/*.yaml
+  - k8s/**/*.yml
+rule:
+  kind: document
+  any:
+    - all:
+        - any:
+            - has:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v1\.json(\s|$)
+            - follows:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v1\.json(\s|$)
+                stopBy:
+                  kind: document
+        - has:
+            kind: block_node
+            has:
+              kind: block_mapping
+              has:
+                kind: block_mapping_pair
+                all:
+                  - has:
+                      field: key
+                      regex: ^apiVersion$
+                  - has:
+                      field: value
+                      not:
+                        regex: ^['"]?([^/\s'"]+/)?v1['"]?$
+    - all:
+        - any:
+            - has:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v1alpha1\.json(\s|$)
+            - follows:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v1alpha1\.json(\s|$)
+                stopBy:
+                  kind: document
+        - has:
+            kind: block_node
+            has:
+              kind: block_mapping
+              has:
+                kind: block_mapping_pair
+                all:
+                  - has:
+                      field: key
+                      regex: ^apiVersion$
+                  - has:
+                      field: value
+                      not:
+                        regex: ^['"]?([^/\s'"]+/)?v1alpha1['"]?$
+    - all:
+        - any:
+            - has:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v1alpha2\.json(\s|$)
+            - follows:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v1alpha2\.json(\s|$)
+                stopBy:
+                  kind: document
+        - has:
+            kind: block_node
+            has:
+              kind: block_mapping
+              has:
+                kind: block_mapping_pair
+                all:
+                  - has:
+                      field: key
+                      regex: ^apiVersion$
+                  - has:
+                      field: value
+                      not:
+                        regex: ^['"]?([^/\s'"]+/)?v1alpha2['"]?$
+    - all:
+        - any:
+            - has:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v1beta1\.json(\s|$)
+            - follows:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v1beta1\.json(\s|$)
+                stopBy:
+                  kind: document
+        - has:
+            kind: block_node
+            has:
+              kind: block_mapping
+              has:
+                kind: block_mapping_pair
+                all:
+                  - has:
+                      field: key
+                      regex: ^apiVersion$
+                  - has:
+                      field: value
+                      not:
+                        regex: ^['"]?([^/\s'"]+/)?v1beta1['"]?$
+    - all:
+        - any:
+            - has:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v1beta2\.json(\s|$)
+            - follows:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v1beta2\.json(\s|$)
+                stopBy:
+                  kind: document
+        - has:
+            kind: block_node
+            has:
+              kind: block_mapping
+              has:
+                kind: block_mapping_pair
+                all:
+                  - has:
+                      field: key
+                      regex: ^apiVersion$
+                  - has:
+                      field: value
+                      not:
+                        regex: ^['"]?([^/\s'"]+/)?v1beta2['"]?$
+    - all:
+        - any:
+            - has:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v1beta3\.json(\s|$)
+            - follows:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v1beta3\.json(\s|$)
+                stopBy:
+                  kind: document
+        - has:
+            kind: block_node
+            has:
+              kind: block_mapping
+              has:
+                kind: block_mapping_pair
+                all:
+                  - has:
+                      field: key
+                      regex: ^apiVersion$
+                  - has:
+                      field: value
+                      not:
+                        regex: ^['"]?([^/\s'"]+/)?v1beta3['"]?$
+    - all:
+        - any:
+            - has:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v2\.json(\s|$)
+            - follows:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v2\.json(\s|$)
+                stopBy:
+                  kind: document
+        - has:
+            kind: block_node
+            has:
+              kind: block_mapping
+              has:
+                kind: block_mapping_pair
+                all:
+                  - has:
+                      field: key
+                      regex: ^apiVersion$
+                  - has:
+                      field: value
+                      not:
+                        regex: ^['"]?([^/\s'"]+/)?v2['"]?$
+    - all:
+        - any:
+            - has:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v2beta1\.json(\s|$)
+            - follows:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v2beta1\.json(\s|$)
+                stopBy:
+                  kind: document
+        - has:
+            kind: block_node
+            has:
+              kind: block_mapping
+              has:
+                kind: block_mapping_pair
+                all:
+                  - has:
+                      field: key
+                      regex: ^apiVersion$
+                  - has:
+                      field: value
+                      not:
+                        regex: ^['"]?([^/\s'"]+/)?v2beta1['"]?$
+    - all:
+        - any:
+            - has:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v2beta2\.json(\s|$)
+            - follows:
+                kind: comment
+                regex: yaml-language-server:\s*\$schema=\S+_v2beta2\.json(\s|$)
+                stopBy:
+                  kind: document
+        - has:
+            kind: block_node
+            has:
+              kind: block_mapping
+              has:
+                kind: block_mapping_pair
+                all:
+                  - has:
+                      field: key
+                      regex: ^apiVersion$
+                  - has:
+                      field: value
+                      not:
+                        regex: ^['"]?([^/\s'"]+/)?v2beta2['"]?$
+---
+id: ks-require-retry-interval
+language: yaml
+severity: error
+message: "Flux Kustomization（ks.yaml）的 spec 必须显式声明 retryInterval，避免失败重试退回 interval 阻塞同步"
+files:
+  - k8s/**/ks.yaml
+rule:
+  kind: document
+  has:
+    kind: block_node
+    has:
+      kind: block_mapping
+      all:
+        - has:
+            kind: block_mapping_pair
+            all:
+              - has:
+                  field: key
+                  regex: ^kind$
+              - has:
+                  field: value
+                  regex: ^['"]?Kustomization['"]?$
+        - has:
+            kind: block_mapping_pair
+            all:
+              - has:
+                  field: key
+                  regex: ^spec$
+              - not:
+                  has:
+                    kind: block_node
+                    has:
+                      kind: block_mapping
+                      has:
+                        kind: block_mapping_pair
+                        has:
+                          field: key
+                          regex: ^retryInterval$

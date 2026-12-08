@@ -6,6 +6,7 @@ namespace: network
 components:
   - ../../../components/common
 resources:
+  - ../../common/network/cloudflare-dns
+  - ../../common/network/envoy-gateway
   - ./certificates/ks.yaml
-  - ./cloudflare-dns/ks.yaml
   - ./envoy-gateway/ks.yaml

@@ -1,0 +1,46 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cert-manager
+  labels:
+    cluster-secrets.flux/disabled: "true"
+spec:
+  interval: 30m
+  path: ./k8s/apps/common/cert-manager/cert-manager/app
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: cert-manager
+  timeout: 5m
+  wait: true
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cert-manager-tls
+spec:
+  dependsOn:
+    - name: cert-manager
+    - name: bitwarden-store
+      namespace: external-secrets
+  healthChecks:
+    - kind: ClusterIssuer
+      apiVersion: cert-manager.io/v1
+      name: letsencrypt-production
+  interval: 1h
+  path: ./k8s/apps/common/cert-manager/cert-manager/tls
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: cert-manager
+  timeout: 5m
+  wait: true

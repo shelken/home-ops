@@ -35,6 +35,7 @@ jobs:
           pipx install "yamllint==$(pin yamllint)"
           pipx install "ruff==$(pin ruff)"
           pipx install "shellcheck-py==$(pin shellcheck).*"
+          pipx install "ast-grep-cli==0.51.3"
 
       - name: yamllint
         run: yamllint --config-file .yamllint $(git ls-files '*.yaml' '*.yml')
@@ -48,8 +49,10 @@ jobs:
       - name: markdown relative links
         run: git ls-files -z '*.md' | xargs -0 python3 scripts/check-markdown-links.py
 
-      - name: schema comment versions
-        run: python3 scripts/check-schema-versions.py
-
       - name: registry mirror probes
         run: python3 scripts/check-registry-mirror-probes.py
+
+      - name: ast-grep
+        run: |
+          ast-grep test --skip-snapshot-tests
+          ast-grep scan

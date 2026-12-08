@@ -17,10 +17,3 @@ spec:
               key: API_TOKEN
         selector:
           dnsZones: ["${MAIN_DOMAIN}"]
-      - dns01:
-          cloudflare:
-            apiTokenSecretRef:
-              name: cert-manager-secret
-              key: API_TOKEN
-        selector:
-          dnsZones: ["${SECOND_DOMAIN}"]

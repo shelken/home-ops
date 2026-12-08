@@ -1,0 +1,131 @@
+---
+id: kustomization-common-before-local
+language: yaml
+severity: error
+message: "集群 kustomization.yaml 的 resources 中，common/ 引用必须排在所有本地条目之前"
+files:
+  - k8s/apps/home/**/kustomization.yaml
+  - k8s/apps/edge/**/kustomization.yaml
+rule:
+  kind: block_sequence_item
+  regex: common/
+  inside:
+    kind: block_mapping_pair
+    has:
+      field: key
+      regex: ^resources$
+    stopBy:
+      kind: block_mapping_pair
+  follows:
+    kind: block_sequence_item
+    not:
+      regex: common/
+    stopBy: end
+---
+id: no-cluster-kustomization-ks-shell
+language: yaml
+severity: error
+message: "集群目录下禁止同时存在 ks.yaml 与包裹 ./ks.yaml 的 kustomization.yaml 壳"
+files:
+  - k8s/apps/home/**/kustomization.yaml
+  - k8s/apps/edge/**/kustomization.yaml
+rule:
+  kind: block_sequence_item
+  regex: ^-\s*['"]?(\./)?ks\.yaml['"]?$
+  inside:
+    kind: block_mapping_pair
+    has:
+      field: key
+      regex: ^resources$
+    stopBy:
+      kind: block_mapping_pair
+---
+id: pure-common-ks-shell
+language: yaml
+severity: error
+message: "common/ 下包含 ./ks.yaml 的跨目录壳 kustomization.yaml 禁止混入其他资源"
+files:
+  - k8s/apps/common/**/kustomization.yaml
+rule:
+  kind: block_sequence_item
+  not:
+    regex: ^-\s*['"]?(\./)?ks\.yaml['"]?$
+  inside:
+    kind: block_mapping_pair
+    has:
+      field: key
+      regex: ^resources$
+    stopBy:
+      kind: block_mapping_pair
+  any:
+    - follows:
+        kind: block_sequence_item
+        regex: ^-\s*['"]?(\./)?ks\.yaml['"]?$
+        stopBy: end
+    - precedes:
+        kind: block_sequence_item
+        regex: ^-\s*['"]?(\./)?ks\.yaml['"]?$
+        stopBy: end
+---
+id: no-cluster-settings-delete-patch
+language: yaml
+severity: error
+message: "cluster-settings 仅用于集群标量变量配置，禁止使用 $patch: delete"
+files:
+  - k8s/components/cluster-settings/**/kustomization.yaml
+rule:
+  any:
+    - kind: block_scalar
+      regex: \$patch:\s*delete
+    - kind: block_mapping_pair
+      regex: ^['"]?\$patch['"]?:\s*['"]?delete['"]?$
+    - kind: double_quote_scalar
+      regex: \$patch:\s*delete
+    - kind: single_quote_scalar
+      regex: \$patch:\s*delete
+---
+id: no-common-cluster-components
+language: yaml
+severity: error
+message: "k8s/apps/common/ 仅放跨集群共享模块与通用业务应用，禁止声明顶层 namespace 或引用 components/common、components/alerts/"
+files:
+  - k8s/apps/common/**/kustomization.yaml
+rule:
+  any:
+    - kind: block_mapping_pair
+      has:
+        field: key
+        regex: ^namespace$
+      inside:
+        kind: block_mapping
+        inside:
+          kind: block_node
+          inside:
+            kind: document
+    - kind: block_sequence_item
+      regex: components/(common|alerts/)
+      inside:
+        kind: block_mapping_pair
+        has:
+          field: key
+          regex: ^components$
+        stopBy:
+          kind: block_mapping_pair
+---
+id: no-cluster-top-level-common-ns
+language: yaml
+severity: error
+message: "集群顶层 kustomization.yaml 的 resources 仅列本地 ./<ns>，禁止引用 ../common/"
+files:
+  - k8s/apps/home/kustomization.yaml
+  - k8s/apps/edge/kustomization.yaml
+rule:
+  kind: block_sequence_item
+  regex: \.\./common/
+  inside:
+    kind: block_mapping_pair
+    has:
+      field: key
+      regex: ^resources$
+    stopBy:
+      kind: block_mapping_pair

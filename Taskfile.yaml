@@ -27,7 +27,7 @@ tasks:
       vars: ["CLUSTER"]
     vars:
       KUBECONFIG_FILE: '{{if eq .CLUSTER "home"}}{{.HOME}}/.kube/home-ops.yaml{{else}}{{.HOME}}/.kube/home-ops-{{.CLUSTER}}.yaml{{end}}'
-      CRDS_FILE: 'bootstrap/crds{{if ne .CLUSTER "home"}}-{{.CLUSTER}}{{end}}.yaml'
+      CRDS_FILE: 'bootstrap/crds.yaml'
     preconditions:
       - sh: test -f "{{.KUBECONFIG_FILE}}"
         msg: "缺少 {{.KUBECONFIG_FILE}}"

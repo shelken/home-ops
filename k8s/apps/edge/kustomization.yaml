@@ -5,9 +5,9 @@ kind: Kustomization
 components:
   - ../../components/cluster-settings/edge
 resources:
-  - ./flux-system
   - ./cert-manager
-  - ./kube-system
   - ./external-secrets
+  - ./flux-system
+  - ./kube-system
   - ./network
   - ./default

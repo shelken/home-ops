@@ -10,7 +10,6 @@ items:
       namespace: cert-manager
     stringData: &values
       MAIN_DOMAIN: example.com
-      SECOND_DOMAIN: example.org
       INTERNAL_DOMAIN: internal.example.com
       MAIN_VPS_IP: 192.0.2.1
       MAIN_VPS_IP_V6: "2001:db8::1"

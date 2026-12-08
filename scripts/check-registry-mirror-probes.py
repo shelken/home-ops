@@ -13,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # 节点的 registries.yaml 由 nix-config 声明；读 main 分支上的版本
 REGISTRIES_NAME = "nix-config modules/features/homelab/k3s-node/registries.yaml"
 REGISTRIES_URL = "https://raw.githubusercontent.com/shelken/nix-config/main/modules/features/homelab/k3s-node/registries.yaml"
-PROBES = ROOT / "k8s/apps/common/observability/gatus/app/resources/outside/registry-mirror.yaml"
+PROBES = ROOT / "k8s/apps/home/observability/gatus/app/resources/outside/registry-mirror.yaml"
 
 ENDPOINT = re.compile(r'^\s*-\s*"https://([^/"]+)', re.MULTILINE)
 QUERY = re.compile(r"^\s*query-name:\s*(\S+)", re.MULTILINE)

@@ -35,7 +35,7 @@ spec:
     - name: bitwarden-store
       namespace: external-secrets
   interval: 1h
-  path: ./k8s/apps/common/flux-system/flux-operator/web
+  path: ./k8s/apps/home/flux-system/flux-operator/web
   prune: true
   retryInterval: 2m
   sourceRef:

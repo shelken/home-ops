@@ -7,4 +7,4 @@ components:
   - ../../../components/common
   - ../../../components/alerts/alertmanager
 resources:
-  - ./external-secrets/ks.yaml
+  - ../../common/external-secrets

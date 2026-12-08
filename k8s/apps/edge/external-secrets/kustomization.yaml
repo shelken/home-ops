@@ -6,6 +6,4 @@ namespace: external-secrets
 components:
   - ../../../components/common
 resources:
-  - ./external-secrets/ks.yaml
-  - ./bitwarden-sdk-server/ks.yaml
-  - ./bitwarden-store/ks.yaml
+  - ../../common/external-secrets
