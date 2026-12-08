@@ -39,7 +39,8 @@ spec:
             limits:
               memory: 1Gi
       envoyService:
-        type: ClusterIP
+        type: LoadBalancer
+        externalTrafficPolicy: Cluster
   shutdown:
     drainTimeout: 60s
   geoIP:
@@ -85,6 +86,9 @@ spec:
   infrastructure:
     annotations:
       external-dns.kubernetes.io/hostname: *remote_hostname
+      lbipam.cilium.io/ips: "192.168.69.47"
+      # 主路由 wg_remote allowed_ips 不含 192.168.69.0/24，需用 SNAT 避免 DSR 回包被 WG 丢弃
+      service.cilium.io/forwarding-mode: "snat"
   listeners:
     - name: https
       protocol: HTTPS

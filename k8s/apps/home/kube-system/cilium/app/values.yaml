@@ -16,6 +16,7 @@ bgpControlPlane:
   enabled: true
 
 bpf:
+  lbModeAnnotation: true
   masquerade: true
   # 6.7+
   datapathMode: netkit
