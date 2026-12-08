@@ -175,6 +175,8 @@ spec:
         - source: appsec
           listen_addr: "0.0.0.0:7422"
           path: /
+          auth_timeout: 2s
+          auth_cache_duration: 5m
           appsec_configs:
             - crowdsecurity/appsec-default
           labels:
