@@ -1,89 +1,41 @@
 ---
-# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/apps/deployment_v1.json
-apiVersion: apps/v1
-kind: Deployment
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
 metadata:
   name: coredns-remote
-  labels:
-    app.kubernetes.io/name: coredns-remote
 spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: coredns-remote
-  strategy:
-    type: Recreate
-  template:
-    metadata:
-      labels:
-        app.kubernetes.io/name: coredns-remote
-    spec:
-      serviceAccountName: coredns
-      dnsPolicy: Default
-      nodeSelector:
-        node-type: remote
-      tolerations:
-        - key: node-type
-          operator: Equal
-          value: remote
-          effect: NoSchedule
-      containers:
-        - name: coredns
-          image: coredns/coredns:1.14.7
-          args:
-            - -conf
-            - /etc/coredns/Corefile
-          ports:
-            - name: udp-53
-              containerPort: 53
-              protocol: UDP
-            - name: tcp-53
-              containerPort: 53
-              protocol: TCP
-            - name: tcp-9153
-              containerPort: 9153
-              protocol: TCP
-          livenessProbe:
-            httpGet:
-              path: /health
-              port: 8080
-              scheme: HTTP
-            periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 5
-          readinessProbe:
-            httpGet:
-              path: /ready
-              port: 8181
-              scheme: HTTP
-            periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 1
-          resources:
-            requests:
-              cpu: 50m
-              memory: 64Mi
-            limits:
-              memory: 128Mi
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              add:
-                - NET_BIND_SERVICE
-              drop:
-                - ALL
-          volumeMounts:
-            - name: config-volume
-              mountPath: /etc/coredns
-              readOnly: true
-      volumes:
-        - name: config-volume
-          configMap:
-            name: coredns
-            items:
-              - key: Corefile
-                path: Corefile
+  interval: 1h
+  timeout: 5m
+  chartRef:
+    kind: OCIRepository
+    name: coredns
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  valuesFrom:
+    - kind: ConfigMap
+      name: coredns-values
+  values:
+    fullnameOverride: coredns-remote
+    k8sAppLabelOverride: coredns-remote
+    isClusterService: true
+    replicaCount: 1
+    service:
+      name: coredns-remote
+      clusterIP: null
+    affinity: null
+    nodeSelector:
+      node-type: remote
+    tolerations:
+      - key: node-type
+        operator: Equal
+        value: remote
+        effect: NoSchedule
 ---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumlocalredirectpolicy_v2.json
 apiVersion: cilium.io/v2
@@ -105,7 +57,7 @@ spec:
   redirectBackend:
     localEndpointSelector:
       matchLabels:
-        app.kubernetes.io/name: coredns-remote
+        k8s-app: coredns-remote
     toPorts:
       - name: udp-53
         port: "53"
