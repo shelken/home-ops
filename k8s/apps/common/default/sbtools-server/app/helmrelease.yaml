@@ -26,7 +26,7 @@ spec:
           app:
             image:
               repository: ghcr.io/shelken/proxy/sbtools-server
-              tag: v0.8.11@sha256:e2b53721199f755c14abc49bd53c309ef6e0ed64aec19eb7d470535ee084fcc1
+              tag: v0.8.12@sha256:1d75f992c96d8a2d42ab62fd4bb19c94ae9ae5f7adc9a6abf91fb9c28ca2eebb
             env:
               TZ: ${TIMEZONE}
               PORT: &port 8080
