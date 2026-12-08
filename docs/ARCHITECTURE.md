@@ -71,11 +71,13 @@ graph LR
         CP["控制面节点<br/>192.168.6.80"]
         WORKER["工作节点 B<br/>192.168.6.110"]
         WORKER2["工作节点 A<br/>192.168.6.81"]
+        REMOTE["远程节点<br/>vps-oc-arm"]
 
         subgraph LBIPAM["Cilium LB IPAM<br/>192.168.69.0/24"]
             K8SGW["k8s-gateway<br/>192.168.69.41"]
             ENV_EXT["envoy-external<br/>192.168.69.45"]
             ENV_INT["envoy-internal<br/>192.168.69.46"]
+            ENV_REMOTE["envoy-remote<br/>192.168.69.47"]
         end
     end
 
@@ -94,6 +96,7 @@ graph LR
     Router <-->|"eBGP"| CP
     Router <-->|"eBGP"| WORKER
     Router <-->|"eBGP"| WORKER2
+    Router <-->|"WireGuard + eBGP"| REMOTE
     SAKAMOTO --- CP
     YUUKO_HOST --- WORKER2
     PVE_NODE --- WORKER
@@ -117,8 +120,9 @@ graph LR
 | IoT 设备 ↔ 主路由 | LAN (VLAN 50) | 192.168.50.0/24 |
 | IoT 设备 → k3s pods | Multus CNI | VLAN 50 由 multus-iot 直通 Pod（home-assistant 192.168.50.51），调度偏好工作节点 B |
 | 控制面节点 ↔ 工作节点 B / 工作节点 A | LAN (VLAN 6) | k3s 节点间通信 |
-| 主路由 ↔ k3s 节点 | eBGP | Cilium 向主路由通告 PodCIDR 和 LoadBalancerIP |
-| Cilium LB IPAM | 192.168.69.0/24 | k8s-gateway: 192.168.69.41；envoy-external: 192.168.69.45；envoy-internal: 192.168.69.46 |
+| 主路由 ↔ k3s 本地节点 | eBGP | Cilium 向主路由通告 PodCIDR 和 LoadBalancerIP |
+| 主路由 ↔ 远程节点 | WireGuard + eBGP | `vps-oc-arm` 经 `10.99.0.0/30` 与主路由对等，`bgp-remote` 仅通告自身 PodCIDR，不通告 LB 网段 |
+| Cilium LB IPAM | 192.168.69.0/24 | k8s-gateway: 192.168.69.41；envoy-external: 192.168.69.45；envoy-internal: 192.168.69.46；envoy-remote: 192.168.69.47 |
 | VPS ↔ 集群 | Tailscale | 100.97.0.0/16，subnet router + exit node 由 operator Connector `ts-router` 承载，通告 192.168.6.0/24、192.168.10.0/24、192.168.69.0/24 |
 
 ---
@@ -333,8 +337,9 @@ dig @<ROUTER_IP> <BOOTSTRAP_NAME> A
 | 2 | caddy-external (v6) | 公网 | AAAA `*` → 集群 v6 | envoy-external | ✅ 活跃 |
 | 3 | envoy-internal | 内网 | 客户端 DNS → 旁路由 → 主路由 DNS → k8s-gateway → LB | envoy-internal | ✅ 活跃 |
 | 4 | Tailscale | 内网 | 直连 → subnet router | 集群服务 | ✅ 活跃 |
-| ~5~ | Cloudflare Tunnel | 无 | 无 | 无 | ❌ 已停用 |
-| ~6~ | NetBird | 无 | 无 | 无 | ❌ 已停用 |
+| 5 | caddy-remote (v4/v6) | 公网 | A/AAAA `edge-external` → 远程节点 | envoy-remote | ✅ 活跃 |
+| ~6~ | Cloudflare Tunnel | 无 | 无 | 无 | ❌ 已停用 |
+| ~7~ | NetBird | 无 | 无 | 无 | ❌ 已停用 |
 
 > 内网 DNS 里除集群服务外还有集群外内部服务（宿主机上的 rustfs、镜像代理、PVE 面板等），它们解析到 192.168.6.144，不经 envoy
 
@@ -378,7 +383,7 @@ graph TB
 | `dhp` | → 本地 dhp:5000 | Docker 镜像 pull-through 代理 |
 | `vdns` | → 本地 mosdns:9053 | DNS 服务 |
 
-> `subs`（sbtools-server）已迁入集群：由远程节点 `envoy-remote` 网关承接，公网 DNS CNAME 到 `edge-external`.${MAIN_DOMAIN}（VPS 入口），不再是 VPS 上的 Docker 服务
+> `subs`（sbtools-server）已迁入集群：由远程节点 `envoy-remote` 网关承接，公网 DNS CNAME 到 `edge-external`.${MAIN_DOMAIN}（远程节点 `vps-oc-arm` 的 `caddy-remote` 入口），不再是 VPS 上的 Docker 服务
 >
 > hysteria2、anytls、dnsmasq 不经过 Caddy，直接使用宿主机端口
 

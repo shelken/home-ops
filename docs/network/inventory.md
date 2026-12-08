@@ -11,7 +11,7 @@ LB IP 池：`192.168.69.0/24`（由 Cilium eBGP 通告，见 [BGP 配置](./rout
 | `k8s-gateway` | `192.168.69.41` | 集群内部权威 DNS |
 | `envoy-external` | `192.168.69.45` | 外部入口网关 |
 | `envoy-internal` | `192.168.69.46` | 内部入口网关 |
-| `envoy-remote` | `192.168.69.47` | 远程入口网关（家庭内网经 WG 隧道直达） |
+| `envoy-remote` | `192.168.69.47` | 远程入口网关（本地节点 eBGP 通告，经 WG 转发到远程 endpoint） |
 | `postgres-lb` | `192.168.69.52` | PostgreSQL LoadBalancer |
 | `plex` | `192.168.69.54` | Plex 服务 |
 | `immich-db` | `192.168.69.56` | Immich 数据库 |

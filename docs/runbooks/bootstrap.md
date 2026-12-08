@@ -18,7 +18,6 @@ task init
 ```
 
 - `bootstrap/helmfile.yaml` 完整引导 cilium、coredns、cert-manager、external-secrets、flux-operator、flux-instance 等自举组件
-- `bootstrap/helmfile-minimal.yaml` 为仅安装网络与最小基础组件的精简引导清单，用于分步排障
 - 集群网络出口与镜像拉取由旁路由和宿主机 Registry Mirrors 承载（见 [架构总览](../ARCHITECTURE.md)），不再使用节点代理脚本
 
 ## 常用同步命令

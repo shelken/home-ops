@@ -11,7 +11,8 @@ status: accepted
 2. **远程节点以 `k3s agent` 接入 `home` 并经内核 WireGuard 打通数据面**：`vps-oc-arm` 以远程节点身份加入 `home` 单集群，携带节点标签 `node-type=remote` 与污点 `node-type=remote:NoSchedule`，默认隔离家庭普通负载，仅承接显式调度的远程工作负载与远程入口。跨站链路采用 OpenWrt 主路由（`router-mine`）与 `vps-oc-arm` 之间的内核 WireGuard 隧道（`10.99.0.0/30`，MTU `1420`），配合 Cilium `bgp-remote` 对等体（仅通告 `PodCIDR` `10.42.0.0/16`，不通告家庭 `LoadBalancer` 网段）及家庭三节点（`sakamoto-k8s`、`homelab-1`、`yuuko-k8s`）指向 `192.168.6.1` 的静态路由（绕开旁路由 `192.168.6.3`）实现跨站三层互通；受 Cilium `#39740`（`bpf_fib_lookup` 从 L2 veth 转发至 L3 `wg0` 需留出 14B 以太网头余量）约束，全集群统一 `MTU: 1400`，保持 `home` 侧 Cilium `native + eBGP + DSR` 模式不变；远程节点同时通过复用同一 `OCIRepository/coredns` 的 `HelmRelease/coredns-remote` 与 `CiliumLocalRedirectPolicy` 实现本机 DNS 解析，避免远程 Pod 跨站查询家庭侧分流 DNS。
 3. **在单集群内落地对称的远程入口链路**：在远程节点上固定调度 `caddy-remote` + `envoy-remote` + `crowdsec-appsec-remote`：
    - `caddy-remote` 以 `hostNetwork: true` 直接承接远程节点公网 IPv4/IPv6 与 HTTP/3 流量，复用集群内既有 TLS 证书并在转发前注入 1 跳 `X-Forwarded-For`；
-   - `envoy-remote` 作为集群内 `ClusterIP` 网关实例，打标 `app.ooooo.space/gateway-type: external`，承接来自 `caddy-remote` 的流量并按 `HTTPRoute` 路由至后端服务；
+   - `envoy-remote` 作为远程入口网关实例，打标 `app.ooooo.space/gateway-type: external`，承接来自 `caddy-remote` 的流量并按 `HTTPRoute` 路由至后端服务；同时以 `LoadBalancer` 暴露 `192.168.69.47`，供家庭内网 `k8s-gateway` 返回可达地址；
+   - `envoy-remote` 的 `LoadBalancer` 使用 `externalTrafficPolicy: Cluster` 与 `service.cilium.io/forwarding-mode: snat`：家庭本地节点通过现有 eBGP 通告 `192.168.69.47/32`，回程经家庭节点 SNAT，避免主路由 `wg_remote` 的 `allowed_ips` 丢弃以 `192.168.69.47` 为源的 DSR 回包；远程节点自身仍只通告 PodCIDR；
    - `crowdsec-appsec-remote` 作为本机无状态 WAF 与 `envoy-remote` 同节点协作，避免跨广域网回传 WAF 判定流量；
    - 家庭侧既有的 `vps-cc` 与 `caddy-external` 公网接入链路保持不变。
 4. **策略、DNS、监控与 GitOps 同步 100% 统一**：因家庭入口（`caddy-external` → `envoy-external`）与远程入口（`caddy-remote` → `envoy-remote`）均采用「1 跳 Caddy 前置 + Envoy Gateway」对称形态，集群内 `ClientTrafficPolicy`（统一 `xForwardedFor.numTrustedHops: 1`）、GeoIP `SecurityPolicy`（通过 `targetSelectors` 自动覆盖全部外部网关）、`cloudflare-dns`（通过 `--gateway-label-filter` 统一发现外部网关）、Gatus 自动发现与 Flux Webhook 同步均回归单一集群、单一策略，不再存在双集群特例。
@@ -26,6 +27,7 @@ status: accepted
 ## Consequences
 
 - **收益**：`ClientTrafficPolicy`、GeoIP `SecurityPolicy`、`cloudflare-dns`、Gatus 自动发现、Prometheus/Alertmanager 与 Flux Webhook 在 `home` 单集群内 100% 统一；远程节点上的服务可经远程入口直接响应公网请求而不绕回家庭宽带，且家庭侧 `vps-cc` + `caddy-external` 链路零变更
+- **远程入口双路径**：公网经 `edge-external` → `caddy-remote` → `envoy-remote`；家庭内网经 `192.168.69.47` 进入同一网关，两条路径共享同一套 Gateway、GeoIP 与 Gatus 策略
 - **信任面扩大**：`vps-oc-arm` 成为 `home` 集群工作节点后，其宿主机进入集群控制面与数据面信任边界，必须保持主机防火墙开启，仅开放公网入口必需端口与 WireGuard 隧道端口，禁止将控制面与内部端口暴露至公网
 - **直连源站拉取镜像**：`vps-oc-arm` 直接从源站拉取容器镜像，不配置家庭侧的镜像端点，避免拉取镜像时流量跨 WireGuard 隧道回传家庭宽带
 - **全集群 MTU 统一为 1400**：跨站 WireGuard 隧道 MTU 为 1420，结合 Cilium `#39740` 要求 Pod MTU 不高于 L3 出口 MTU 减 14B 以太网头，Cilium 全集群统一配置 `MTU: 1400`，家庭局域网内 Pod 间通信的巨帧上限随之收窄至 1400（对家庭集群业务吞吐影响可忽略）
