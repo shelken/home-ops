@@ -37,6 +37,7 @@ resources:
   - ../../common/default/qbittorrent # 没流量了
   - ../../common/default/qui
   - ../../common/default/plex
+  - ../../common/default/sbtools-server
   # - ../../common/default/seafile
   # - ../../common/default/shlink
   # - ../../common/default/slash
