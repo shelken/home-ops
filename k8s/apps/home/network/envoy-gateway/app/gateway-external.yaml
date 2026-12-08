@@ -1,0 +1,119 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/gateway.envoyproxy.io/envoyproxy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: envoy-filter
+spec:
+  logging:
+    level:
+      default: info
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        strategy:
+          rollingUpdate:
+            maxUnavailable: 50%
+        pod:
+          affinity:
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      gateway.networking.k8s.io/gateway-name: envoy-external
+                  topologyKey: kubernetes.io/hostname
+          volumes:
+            - name: geoip-storage
+              hostPath:
+                path: /data/envoy-geoip
+                type: DirectoryOrCreate
+        replicas: 2
+        container:
+          image: docker.io/envoyproxy/envoy:v1.40.2
+          volumeMounts:
+            - name: geoip-storage
+              mountPath: /etc/envoy/geoip
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+      envoyService:
+        externalTrafficPolicy: Local
+  shutdown:
+    drainTimeout: 60s
+  geoIP:
+    provider:
+      type: MaxMind
+      maxMind:
+        cityDbSource:
+          local:
+            path: /etc/envoy/geoip/GeoLite2-City.mmdb
+        asnDbSource:
+          local:
+            path: /etc/envoy/geoip/GeoLite2-ASN.mmdb
+  telemetry:
+    metrics:
+      prometheus:
+        compression:
+          type: Gzip
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/gateway.networking.k8s.io/gatewayclass_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: envoy-filter
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: envoy-filter
+    namespace: network
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/gateway.networking.k8s.io/gateway_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: envoy-external
+  labels:
+    app.ooooo.space/gateway-type: external
+  annotations:
+    external-dns.kubernetes.io/target: &external_hostname ${GATEWAY_EXTERNAL_SUBDOMAIN}.${MAIN_DOMAIN}
+    gatus.home-operations.com/endpoint: |-
+      group: external
+      interval: 3m
+      ui:
+        hide-hostname: true
+        hide-url: true
+      client:
+        #dns-resolver: tcp://223.5.5.5:53
+        dns-resolver: udp://223.5.5.5:53
+      alerts:
+        - type: custom
+spec:
+  gatewayClassName: envoy-filter
+  infrastructure:
+    annotations:
+      external-dns.kubernetes.io/hostname: *external_hostname
+      lbipam.cilium.io/ips: "192.168.69.45"
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same
+    - name: https
+      protocol: HTTPS
+      port: 443
+      allowedRoutes:
+        namespaces:
+          from: All
+      tls:
+        certificateRefs:
+          - kind: Secret
+            name: ooooo-space-tls
