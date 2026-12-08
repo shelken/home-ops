@@ -57,15 +57,8 @@ spec:
               limits:
                 memory: 100Mi
     defaultPodOptions:
-      # affinity:
-      #   nodeAffinity:
-      #     preferredDuringSchedulingIgnoredDuringExecution:
-      #       - weight: 100
-      #         preference:
-      #           matchExpressions:
-      #             - key: node-type
-      #               operator: In
-      #               values: ["remote"]
+      nodeSelector:
+        node-type: remote
       tolerations:
         - key: node-type
           operator: Equal
@@ -97,7 +90,7 @@ spec:
           # external-dns.kubernetes.io/exclude: "true"
         hostnames: ["{{ .Release.Name }}.${MAIN_DOMAIN}"]
         parentRefs:
-          - name: envoy-external
+          - name: envoy-remote
             namespace: network
         rules:
           - backendRefs:
