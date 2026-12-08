@@ -81,7 +81,7 @@ data:
 
             # 以下回源与缓存设置由所有代理 location 共用
             proxy_http_version 1.1;
-            proxy_ssl_protocols TLSv1.2 TLSv1.3;
+            proxy_ssl_protocols TLSv1.3;
             proxy_ssl_server_name on;
             proxy_ssl_verify on;
             proxy_ssl_verify_depth 3;
