@@ -155,7 +155,6 @@ OpenList (S3 网关)
 Kopia (备份源)
 Fluent Bit (日志采集)
 dhp (Docker Registry pull-through)
-sbtools-server (配置交付 · subs 域名)
 node-exporter / homepage-labels (Caddy :2576)"]
     end
 ```
@@ -351,7 +350,6 @@ graph TB
 
         subgraph LOCAL["Docker 本地服务<br/>172.20.0.0/16"]
             mosdns["vdns → mosdns:9053"]
-            sbtools["subs → sbtools-server:8080"]
             dhp["dhp → dhp:5000"]
         end
 
@@ -368,7 +366,6 @@ graph TB
 
     Caddy -->|"*（默认）"| Envoy
     Caddy --> mosdns
-    Caddy --> sbtools
     Caddy --> dhp
     Caddy -->|"to_host"| derp
 
@@ -377,11 +374,12 @@ graph TB
 | 域名 | 路由目标 | 说明 |
 |------|---------|------|
 | `*`（默认） | → Tailscale → envoy-external | 大部分服务 |
-| `subs` | → 本地 sbtools-server:8080 | 配置交付服务 |
 | `derp` | → 宿主机 :8666（Caddy 经 172.20.0.1 回打） | Tailscale 中继 |
 | `dhp` | → 本地 dhp:5000 | Docker 镜像 pull-through 代理 |
 | `vdns` | → 本地 mosdns:9053 | DNS 服务 |
 
+> `subs`（sbtools-server）已迁入集群：由远程节点 `envoy-remote` 网关承接，公网 DNS CNAME 到 `edge-external`.${MAIN_DOMAIN}（VPS 入口），不再是 VPS 上的 Docker 服务
+>
 > hysteria2、anytls、dnsmasq 不经过 Caddy，直接使用宿主机端口
 
 ---
