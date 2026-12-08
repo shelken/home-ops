@@ -11,7 +11,7 @@ home-ops 是使用 Flux 管理 Kubernetes 集群与集群外服务的 GitOps 配
 - 公开仓库脱敏（半公开运维版）：隐藏公网域名、公网 IP、系统或 SSH 登录用户名、绝对路径、密钥路径与私有服务 URL，一律用占位符（仅豁免根 `README.md` 的 kromgo 实时徽章）；保留公开 GitHub 仓库链接、内网网段、节点名、设备名与架构关系，方便排障；排障时可直接读取真实值
 - issue/PR/文档/提交只引用本仓库里能看到的信息（如仓库里声明的镜像版本）；仓库外的环境信息不写入，包括本机或节点的系统环境、集群外软件的版本与配置、排障时读到的运行时状态
 - 禁止直接修改`docs/`下一级目录的文档, 除非用户亲自允许
-- 本仓库管理多个集群：`home`（主集群）与 `edge`（边缘集群），kubeconfig **不设默认 `current-context`**；通过 `mise exec -- kubectl` / `flux` / `k9s` 操作集群时必须显式指定 `--context <cluster>`，禁止设置全局 `current-context`
+- 本仓库当前运行 `home` 集群（含远程节点 `vps-oc-arm`，见 [ADR-0014](docs/adr/0014-single-cluster-remote-agent-and-gateway.md)），kubeconfig **不设默认 `current-context`**；通过 `mise exec -- kubectl` / `flux` / `k9s` 操作集群时必须显式指定 `--context home`，禁止设置全局 `current-context`
 - `kubectl`出现`no route to host`时, 重试一次
 
 ## 阅读场景
