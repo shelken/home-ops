@@ -63,21 +63,49 @@ spec:
           peerAddress: 192.168.6.1
           peerConfigRef:
             name: l3-bgp-peer-config
-# ---
-# apiVersion: cilium.io/v2
-# kind: CiliumBGPClusterConfig
-# metadata:
-#   name: bgp-remote
-# spec:
-#   nodeSelector:
-#     matchLabels:
-#       node-type: remote
-#   bgpInstances:
-#     - name: cilium
-#       localASN: 64514
-#       peers:
-#         - name: router-home
-#           peerASN: 64515
-#           peerAddress: 192.168.0.1
-#           peerConfigRef:
-#             name: l3-bgp-peer-config
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumbgpadvertisement_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumBGPAdvertisement
+metadata:
+  name: remote-podcidr-advertisement
+  labels:
+    advertise: bgp-remote
+spec:
+  advertisements:
+    - advertisementType: PodCIDR
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumbgppeerconfig_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumBGPPeerConfig
+metadata:
+  name: remote-bgp-peer-config
+spec:
+  ebgpMultihop: 10
+  families:
+    - afi: ipv4
+      safi: unicast
+      advertisements:
+        matchLabels:
+          advertise: bgp-remote
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumbgpclusterconfig_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumBGPClusterConfig
+metadata:
+  name: bgp-remote
+spec:
+  nodeSelector:
+    matchExpressions:
+      - key: node-type
+        operator: In
+        values: ["remote"]
+  bgpInstances:
+    - name: cilium
+      localASN: 64514
+      peers:
+        - name: router-mine-wg
+          peerASN: 64513
+          peerAddress: 10.99.0.1
+          peerConfigRef:
+            name: remote-bgp-peer-config

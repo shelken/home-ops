@@ -97,3 +97,8 @@ spec:
     serviceMonitor:
       enabled: true
     logLevel: warn
+    tolerations:
+      - key: node-type
+        operator: Equal
+        value: remote
+        effect: NoSchedule

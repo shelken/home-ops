@@ -15,6 +15,11 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/os: linux
+      tolerations:
+        - key: node-type
+          operator: Equal
+          value: remote
+          effect: NoSchedule
       securityContext:
         runAsUser: 0
       containers:
