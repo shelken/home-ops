@@ -102,6 +102,11 @@ kind: ClientTrafficPolicy
 metadata:
   name: envoy
 spec:
+  # edge 直连公网，无前置代理注入 XFF：客户端 IP 即 TCP 对端。
+  # SecurityPolicy 的 clientIPGeoLocations 依赖该声明（EG ≥1.9 三选一强制）。
+  # ref: https://github.com/envoyproxy/gateway/issues/8955
+  clientIPDetection:
+    directSourceIP: {}
   connection:
     bufferLimit: 4Mi
     maxAcceptPerSocketEvent: 0
