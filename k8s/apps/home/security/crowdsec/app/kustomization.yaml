@@ -7,4 +7,3 @@ resources:
   - externalsecret.yaml
   - pvc.yaml
   - grafanadashboard.yaml
-  - appsec-remote.yaml

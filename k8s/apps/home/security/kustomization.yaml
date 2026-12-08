@@ -8,6 +8,7 @@ components:
 resources:
   - authelia/ks.yaml
   - crowdsec/ks.yaml
+  - crowdsec-appsec-remote/ks.yaml
   # pocket-id 是备用 IdP，平时停用；kopia 快照保留，重新启用时 PVC 自动从快照恢复，数据库在 Postgres 里不受影响
   # - pocket-id/ks.yaml
 
