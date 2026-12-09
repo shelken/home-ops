@@ -115,6 +115,8 @@ spec:
       enabled: false
     kubelet:
       serviceMonitor:
+        # 降低远程节点跨 WireGuard 抓取流量（同时覆盖 cAdvisor 默认的 10s）
+        interval: 60s
         metricRelabelings:
           # k3s 控制面进程共享全局 metrics registry，黑名单容易漏掉 scheduler/workqueue/
           # apiextensions/watch_cache 等共享指标族；改为白名单仅保留 kubelet 自身及告警/仪表盘
@@ -260,7 +262,7 @@ spec:
               - alert: DockerhubRateLimitRisk
                 annotations:
                   summary: Kubernetes cluster Dockerhub rate limit risk
-                expr: count(time() - container_last_seen{image=~"(docker.io).*",container!=""} < 30) > 100
+                expr: count(time() - container_last_seen{image=~"(docker.io).*",container!=""} < 90) > 100
                 labels:
                   severity: critical
       oom-rules:
