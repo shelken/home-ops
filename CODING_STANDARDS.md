@@ -20,6 +20,7 @@ Task 目录约定与检查清单见 [.taskfile/AGENTS.md](.taskfile/AGENTS.md)
 - 谁负责干这件事，文件就放谁那里，不看文件类型，也不看依赖哪个技术栈（如 `zte-mifi-exporter` 的告警规则放在它自己的 `app/` 里，不管这条规则属于 Prometheus 还是 Gatus）
 - 每个 app 固定两层：`<app-name>/ks.yaml` 作为 Flux 入口，其余资源放 `app/`
 - 同一目的的多个服务放在同一应用目录，按职责拆子目录（如 `xxx/app/`、`xxx/login/`），由同级 `ks.yaml` 引用
+- 能用`app-templates`写的hr, 就不要给我使用`deploy和service`
 
 ## 集群外资产
 
