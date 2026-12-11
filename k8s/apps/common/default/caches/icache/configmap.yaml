@@ -81,6 +81,13 @@ data:
             "nix-community.cachix.org" nix_community_cachix_org;
         }
 
+        # 还原客户端原始协议：经入口网关走 https，集群内直连走 $scheme（http）
+        map $http_x_forwarded_proto $client_scheme {
+            default $scheme;
+            "https" "https";
+            "http" "http";
+        }
+
         server {
             listen 8080;
             server_name _;
@@ -213,10 +220,14 @@ data:
                 proxy_cache_key $target_host$target_path;
             }
 
-            # npm tarball（含版本号，不可变）：长期缓存 30 天
-            location ~ ^/registry\.npmjs\.org(/.+/-/[^/]+\.tgz)$ {
+            # npm tarball（含版本号，不可变）：仅按合法包名结构与 \z 放行，长期缓存 30 天
+            location ~ "^/registry\.npmjs\.org(/(?:@[^/?\s]+/)?[^/?\s]+/-/[^/?\s]+\.tgz)\z" {
                 set $target_host registry.npmjs.org;
                 set $target_path $1;
+
+                if ($request_method !~ ^(?:GET|HEAD)$) {
+                    return 405;
+                }
 
                 proxy_pass https://registry_npmjs_org$target_path;
                 proxy_set_header Connection "";
@@ -232,6 +243,10 @@ data:
                 set $target_host registry.npmjs.org;
                 set $target_path $1;
 
+                if ($request_method !~ ^(?:GET|HEAD)$) {
+                    return 405;
+                }
+
                 proxy_cache off;
                 proxy_pass https://registry_npmjs_org$target_path$is_args$args;
                 proxy_set_header Connection "";
@@ -243,7 +258,7 @@ data:
 
                 sub_filter_once off;
                 sub_filter_types application/json application/vnd.npm.install-v1+json;
-                sub_filter "https://registry.npmjs.org/" "https://$http_host/registry.npmjs.org/";
+                sub_filter "https://registry.npmjs.org/" "$client_scheme://$http_host/registry.npmjs.org/";
             }
 
             # /<上游主机名>/<路径>
