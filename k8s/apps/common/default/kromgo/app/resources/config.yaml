@@ -11,6 +11,18 @@ badges:
     valueExpr: labels[?"git_version"].orValue("unknown")
     colorExpr: '"#91D7E3"'
 
+  - id: flux_version
+    title: Flux
+    query: label_replace(flux_instance_info{exported_namespace="flux-system",name="flux"}, "ver", "$1", "revision", "v([^@]+).*")
+    valueExpr: labels[?"ver"].orValue("unknown")
+    colorExpr: '"#8AADF4"'
+
+  - id: cilium_version
+    title: Cilium
+    query: count by (version) (cilium_version)
+    valueExpr: labels[?"version"].orValue("unknown")
+    colorExpr: '"#7DC4E4"'
+
   - id: cluster_node_count
     title: Nodes
     query: count(count by (node) (kube_node_status_condition{condition="Ready"}))
@@ -35,6 +47,12 @@ badges:
     valueExpr: string(result) + "%"
     colorExpr: 'result <= 35.0 ? "#A6DA95" : result <= 75.0 ? "#F5A97F" : "#ED8796"'
 
+  - id: cluster_storage_usage
+    title: Storage
+    query: round(sum(longhorn_disk_usage_bytes) / sum(longhorn_disk_capacity_bytes) * 100, 0.1)
+    valueExpr: string(result) + "%"
+    colorExpr: 'result <= 60.0 ? "#A6DA95" : result <= 80.0 ? "#F5A97F" : "#ED8796"'
+
   - id: cluster_age_days
     title: Age
     query: round((time() - min(kube_node_created) ) / 86400)
@@ -53,6 +71,18 @@ badges:
     valueExpr: string(result)
     colorExpr: 'result <= 0.0 ? "#A6DA95" : "#ED8796"'
 
+  - id: gatus_services_up
+    title: Services
+    query: round(count(gatus_results_endpoint_success == 1) / count(gatus_results_endpoint_success) * 100, 0.1)
+    valueExpr: string(result) + "%"
+    colorExpr: 'result >= 100.0 ? "#A6DA95" : result >= 90.0 ? "#F5A97F" : "#ED8796"'
+
+  - id: kopiur_backups_fresh
+    title: Backups
+    query: round(count((time() - kopiur_policy_last_backup_success_timestamp_seconds) < 86400) / count(kopiur_policy_last_backup_success_timestamp_seconds) * 100, 0.1)
+    valueExpr: string(result) + "%"
+    colorExpr: 'result >= 100.0 ? "#A6DA95" : result >= 80.0 ? "#F5A97F" : "#ED8796"'
+
   # ZTE MiFi Metrics
   - id: mifi_network_type
     title: Network
@@ -66,8 +96,20 @@ badges:
     valueExpr: labels[?"provider"].orValue("unknown")
     colorExpr: '"#C6A0F6"'
 
+  - id: mifi_signal_bar
+    title: Signal
+    query: zte_mifi_signal_bar
+    valueExpr: string(result) + "/5"
+    colorExpr: 'result >= 4.0 ? "#A6DA95" : result >= 2.0 ? "#F5A97F" : "#ED8796"'
+
   - id: mifi_monthly_total
     title: Monthly
     query: round(zte_mifi_monthly_bytes_total / 1073741824, 0.1)
     valueExpr: string(result) + " GB"
     colorExpr: 'result <= 250.0 ? "#A6DA95" : result <= 450.0 ? "#F5A97F" : "#ED8796"'
+
+  - id: mifi_monthly_pct
+    title: Quota
+    query: round(zte_mifi_monthly_bytes_total / zte_mifi_monthly_quota_bytes * 100, 0.1)
+    valueExpr: string(result) + "%"
+    colorExpr: 'result <= 50.0 ? "#A6DA95" : result <= 85.0 ? "#F5A97F" : "#ED8796"'
