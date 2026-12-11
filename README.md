@@ -12,16 +12,23 @@
 <div align="center">
 
 [![K3S](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fk3s_version%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=k3s&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
-[![Age](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_age_days%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=googlecalendar&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
+[![Flux](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fflux_version%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=flux&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
+[![Cilium](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcilium_version%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=cilium&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
+[![Age](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_age_days%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=googlecalendar&logoColor=cad3f5)](docs/ARCHITECTURE.md)<br/>
 [![Uptime](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_uptime_days%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=upptime&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
-[![Alerts](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_alert_count%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=prometheus&logoColor=cad3f5)](docs/ARCHITECTURE.md)<br/>
+[![Alerts](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_alert_count%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=prometheus&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
+[![Services](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fgatus_services_up%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=statuspage&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
+[![Backups](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fkopiur_backups_fresh%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=backblaze&logoColor=cad3f5)](docs/ARCHITECTURE.md)<br/>
 [![Nodes](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_node_count%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=kubernetes&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
 [![Pods](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_pod_count%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=kubernetes&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
 [![CPU](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_cpu_usage%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=htop&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
-[![Memory](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_memory_usage%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=ram&logoColor=cad3f5)](docs/ARCHITECTURE.md)<br/>
+[![Memory](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_memory_usage%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=ram&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
+[![Storage](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_storage_usage%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=longhorn&logoColor=cad3f5)](docs/ARCHITECTURE.md)<br/>
 [![Network](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fmifi_network_type%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=rss&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
 [![Operator](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fmifi_operator%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=satellite&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
-[![Monthly](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fmifi_monthly_total%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=chartdotjs&logoColor=cad3f5)](docs/ARCHITECTURE.md)
+[![Signal](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fmifi_signal_bar%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=signal&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
+[![Monthly](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fmifi_monthly_total%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=chartdotjs&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
+[![Quota](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fmifi_monthly_pct%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=grafana&logoColor=cad3f5)](docs/ARCHITECTURE.md)
 
 </div>
 
