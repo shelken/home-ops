@@ -40,8 +40,9 @@ mkdir "$LOCK_DIR" 2>/dev/null || {
 
 header_file="$(mktemp /tmp/zte-headers.XXXXXX)"
 resp_file="$(mktemp /tmp/zte-resp.XXXXXX)"
+cookie_file="$(mktemp /tmp/zte-cookie.XXXXXX)"
 tmp_cooldown=""
-trap 'rmdir "$LOCK_DIR" 2>/dev/null || true; rm -f "$header_file" "$resp_file" ${tmp_cooldown:+"$tmp_cooldown"}' EXIT INT TERM
+trap 'rmdir "$LOCK_DIR" 2>/dev/null || true; rm -f "$header_file" "$resp_file" "$cookie_file" ${tmp_cooldown:+"$tmp_cooldown"}' EXIT INT TERM
 
 if [ "$CMD" = "reconnect" ] && [ "$COOLDOWN_SECONDS" -gt 0 ] && [ -f "$COOLDOWN_FILE" ]; then
     last_ts="$(cat "$COOLDOWN_FILE" 2>/dev/null || true)"
@@ -58,12 +59,16 @@ if [ "$CMD" = "reconnect" ] && [ "$COOLDOWN_SECONDS" -gt 0 ] && [ -f "$COOLDOWN_
     esac
 fi
 
-cookie_header=""
 base="http://${ZTE_HOST}"
 get_api="${base}/goform/goform_get_cmd_process"
 set_api="${base}/goform/goform_set_cmd_process"
 
 wget_json() {
+    cookie_header=""
+    [ -s "$cookie_file" ] && cookie_header="$(cat "$cookie_file")"
+    if [ -n "$cookie_header" ]; then
+        set -- --header "Cookie: ${cookie_header}" "$@"
+    fi
     wget -q -S -T "$HTTP_TIMEOUT" -O "$resp_file" \
         -U 'Mozilla/5.0' \
         --header "Referer: ${base}/index.html" \
@@ -85,11 +90,10 @@ post_json() {
         --header 'Pragma: no-cache' \
         --header 'dnt: 1' \
         --header 'sec-gpc: 1'
-    [ -n "$cookie_header" ] && set -- "$@" --header "Cookie: ${cookie_header}"
     wget_json "$@" "$set_api" >/dev/null || return 1
     code="$(sed -n 's/^  HTTP\/[0-9.]* \([0-9][0-9][0-9]\).*/\1/p' "$header_file" | tail -n 1)"
     new_cookie="$(sed -n 's/^  Set-Cookie: \([^;]*\).*/\1/p' "$header_file" | paste -sd ';' -)"
-    [ -n "$new_cookie" ] && cookie_header="$new_cookie"
+    [ -n "$new_cookie" ] && printf '%s' "$new_cookie" >"$cookie_file"
     resp="$(cat "$resp_file")"
     [ "$code" = "200" ] || {
         log "http=${code} body=${resp:-empty}"
@@ -157,7 +161,7 @@ do_connect() {
 case "$CMD" in
 disconnect)
     do_disconnect
-    wait_state disconnect "$WAIT_DISCONNECT" || true
+    wait_state disconnect "$WAIT_DISCONNECT" || die "disconnect state timeout"
     ;;
 reconnect)
     do_disconnect
