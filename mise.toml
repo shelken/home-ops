@@ -20,10 +20,23 @@ shellcheck = "0.11.0"
 [env]
 KUBECONFIG = "{{env.HOME}}/.kube/home-ops.yaml"
 BWS_PROJECT_ID = "6f018a31-68f7-4420-981d-b4ec001d0f24"
+KREW_ROOT = "{{config_root}}/.krew"
+_.path = ["{{config_root}}/.krew/bin"]
 
 [tasks.setup]
-description = "首次环境初始化（安装 prek git hooks）"
-run = "prek install"
+description = "首次环境初始化（安装 prek git hooks 与项目内 kubectl krew 插件）"
+run = [
+  "prek install",
+  "mise run krew-sync",
+]
+
+[tasks.krew-sync]
+description = "安装/更新项目内 kubectl krew 插件（browse-pvc、cnpg、kopiur）"
+run = """
+set -euo pipefail
+krew update
+krew install browse-pvc cnpg kopiur
+"""
 
 [tasks.sync]
 description = "同步/重装 mise 工具"

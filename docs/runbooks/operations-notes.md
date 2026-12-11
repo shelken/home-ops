@@ -133,7 +133,7 @@ mise exec -- kubectl get nodes -L nvidia.com/gpu.present,intel.feature.node.kube
 ## 中兴 F50
 
 - **插拔顺序**：先连接网线，再插入电源线，不要同时插入
-- **常用任务**（见 [`.taskfile/zte.yaml`](../../.taskfile/zte.yaml)）：`task zte:status` 查看网络与流量状态，`task zte:reconnect` 手动触发断线重连（自动愈合由 `zte-mifi-healer` 承担）
+- **常用命令**：`f50 status` 查看网络与流量状态，`f50 reconnect` 手动触发断线重连（由 `nix-config` 提供全局 CLI；自动愈合由 `zte-mifi-healer` 承担）
 
 ## Envoy Gateway 调试
 
