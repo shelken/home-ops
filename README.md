@@ -52,8 +52,10 @@ Homelab GitOps 仓库，负责 Kubernetes 集群、基础设施组件、应用�
 |------|------|
 | [`docs/README.md`](docs/README.md) | 文档总索引 |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 物理部署、服务分布、入口流量、监控采集、备份链路 |
+| [`CODING_STANDARDS.md`](CODING_STANDARDS.md) | 编码、目录归属与运维操作约定 |
+| [`GLOSSARY.md`](GLOSSARY.md) | 领域术语与命名约定 |
 | [`docs/network/inventory.md`](docs/network/inventory.md) | LoadBalancer、Multus 和固定服务地址清单 |
-| [`docs/runbooks/operations-notes.md`](docs/runbooks/operations-notes.md) | 常见 Flux、Cilium、Longhorn、SMB、Multus、F50 与 Envoy 排障入口 |
+| [`docs/runbooks/operations-notes.md`](docs/runbooks/operations-notes.md) | Flux、网络、存储、节点与组件排障速查 |
 | [`docs/network/router/README.md`](docs/network/router/README.md) | OpenWrt、BGP、VLAN、mDNS 与集群对接 |
 | [`postmortems/README.md`](postmortems/README.md) | 事故复盘和长期规则 |
 
@@ -62,15 +64,17 @@ Homelab GitOps 仓库，负责 Kubernetes 集群、基础设施组件、应用�
 | 路径 | 用途 |
 |------|------|
 | `k8s/clusters/home/kustomization.yaml` | Flux 监控的应用与基础设施入口 |
-| `k8s/apps/common/` | 按 Namespace 平铺的应用与基础设施模块 |
-| `k8s/apps/home/` | home 集群启用的命名空间与应用清单 |
+| `k8s/apps/common/` | 跨集群共享的零差异应用与基础设施模块 |
+| `k8s/apps/home/` | `home` 集群启用的命名空间清单、专属模块与 overlay |
 | `k8s/components/` | 可复用组件模板 |
 | `bootstrap/` | 集群引导资源 |
 | `local-prod/` | 集群有状态服务的本地离线运行环境 |
 | `lima/` | 应急恢复用 Lima VM 模板 |
+| `mise.toml` | CLI 工具版本与本地环境变量声明 |
 | `.taskfile/`、`scripts/` | Task 子任务定义与运维脚本 |
 | `.renovate/` | 依赖与镜像升级规则 |
 | `docs/` | 架构、部署和运维文档 |
+| `postmortems/` | 事故复盘与长期规则目录 |
 
 ## 工作原则
 
