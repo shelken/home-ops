@@ -5,29 +5,27 @@ version: "3"
 set: [pipefail]
 shopt: [globstar]
 
-vars:
-  TEST: "test"
-
 includes:
   secret: .taskfile/secret.yaml
   flux: .taskfile/flux.yaml
   kopia: .taskfile/kopia.yaml
   kopiur: .taskfile/kopiur.yaml
-  lms: .taskfile/lms.yaml
   k8s: .taskfile/k8s.yaml
   zte: .taskfile/zte.yaml
 
 tasks:
-  default: task --list
+  default:
+    silent: true
+    cmd: task --list
 
   init-crd:
     silent: true
-    desc: "初始化集群 CRD（必传 CLUSTER=home|edge）"
+    desc: "初始化集群 CRD（必传 CLUSTER=<cluster>）"
     requires:
       vars: ["CLUSTER"]
     vars:
       KUBECONFIG_FILE: '{{if eq .CLUSTER "home"}}{{.HOME}}/.kube/home-ops.yaml{{else}}{{.HOME}}/.kube/home-ops-{{.CLUSTER}}.yaml{{end}}'
-      CRDS_FILE: 'bootstrap/crds.yaml'
+      CRDS_FILE: "bootstrap/crds.yaml"
     preconditions:
       - sh: test -f "{{.KUBECONFIG_FILE}}"
         msg: "缺少 {{.KUBECONFIG_FILE}}"
@@ -41,7 +39,7 @@ tasks:
 
   init:
     silent: true
-    desc: "初始化集群密钥与 Flux（必传 CLUSTER=home|edge）"
+    desc: "初始化集群密钥与 Flux（必传 CLUSTER=<cluster>）"
     requires:
       vars: ["CLUSTER"]
     vars:
@@ -59,11 +57,12 @@ tasks:
       - cmd: KUBECONFIG="{{.KUBECONFIG_FILE}}" helmfile --kube-context "{{.CLUSTER}}" --file "{{.HELMFILE}}" sync --hide-notes
 
   show-route:
-    desc: "显示 gateway 和对应的服务（必传 CLUSTER=home|edge）"
+    desc: "显示 Gateway、HTTPRoute 与路径映射（必传 CLUSTER=<cluster>）"
     silent: true
     requires:
       vars: ["CLUSTER"]
     cmd: |
+      set -euo pipefail
       kubectl --context "{{.CLUSTER}}" get httproutes --all-namespaces -o json | jq -r '
       .items[] |
       {
@@ -77,92 +76,3 @@ tasks:
       } |
       "Gateways: \(.gateways)\t\(.namespace)/\(.name)\tHosts: \(.hosts)\tPaths: \(.paths)"
       '
-      kubectl --context "{{.CLUSTER}}" get -A ingress
-
-  restart-cilium:
-    desc: "restart-cilium（home 集群）"
-    silent: false
-    # preconditions:
-    cmds:
-      - |
-        kubectl --context home rollout restart deployment  -n kube-system cilium-operator && \
-        kubectl --context home rollout restart daemonset -n kube-system cilium && \
-        kubectl --context home rollout restart daemonset -n kube-system cilium-envoy && \
-        kubectl --context home rollout restart deployment -n kube-system coredns
-
-  relpath:
-    silent: true
-    internal: true
-    dir: "{{ .ROOT_DIR }}"
-    cmd: echo $(realpath --relative-to=$(dirname "{{ .start }}") "{{ .end }}")
-    requires:
-      vars: ["start"]
-    vars:
-      # start:
-      end: '{{ .end | default "./k8s/components/common" }}'
-    preconditions:
-      - { msg: "Start file not found", sh: "test -f {{ .start }}" }
-      - { msg: "End file not found", sh: "test -d {{ .end }}" }
-
-  # 将某个pvc（可选）挂载并起一个pod
-  # CLUSTER=home pvc= task kube-run
-  kube-run:
-    silent: true
-    requires:
-      vars: ["CLUSTER"]
-    vars:
-      image: '{{.image | default "busybox:latest"}}'
-      pod: '{{.pod | default "test"}}'
-      _node_default:
-        sh: kubectl --context "{{.CLUSTER}}" get nodes -l node-role.kubernetes.io/control-plane -o jsonpath='{.items[0].metadata.name}'
-      node: "{{.node | default ._node_default}}"
-      pvc: '{{.pvc | default ""}}'
-      mount_path: '{{.mount_path | default "/data"}}'
-    cmds:
-      - |
-        cat <<EOF | kubectl --context "{{.CLUSTER}}" apply -f -
-        apiVersion: v1
-        kind: Pod
-        metadata:
-          name: {{.pod}}
-        spec:
-          nodeName: {{.node}}
-          restartPolicy: Never
-          containers:
-          - name: {{.pod}}
-            image: {{.image}}
-            command: ["/bin/sh", "-c", "trap : TERM INT; sleep infinity & wait"]
-            {{- if .pvc }}
-            volumeMounts:
-            - name: pvc-storage
-              mountPath: "{{.mount_path}}"
-            {{- end }}
-          {{- if .pvc }}
-          volumes:
-          - name: pvc-storage
-            persistentVolumeClaim:
-              claimName: "{{.pvc}}"
-          {{- end }}
-        EOF
-      - echo "Waiting for pod to be ready..."
-      - kubectl --context "{{.CLUSTER}}" wait --for=condition=Ready pod/{{.pod}} --timeout=60s
-      - kubectl --context "{{.CLUSTER}}" exec -it {{.pod}} -- /bin/sh
-      - defer: kubectl --context "{{.CLUSTER}}" delete pod {{.pod}} --ignore-not-found=true
-
-  cscli:
-    silent: true
-    cmd: |
-      kubectl --context home exec -it -n security deployments/crowdsec-lapi -- cscli {{.CLI_ARGS}}
-
-  browse-pvc:
-    silent: true
-    requires:
-      vars: ["CLUSTER", "namespace", "claim"]
-    cmd: |
-      kubectl --context "{{.CLUSTER}}" browse-pvc -n {{ .namespace }} -i alpine:latest {{ .claim }}
-    preconditions:
-      - { msg: "need to install krew", sh: "which krew" }
-      - {
-          msg: "run install `krew install browse-pvc`",
-          sh: "kubectl browse-pvc --help",
-        }

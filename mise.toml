@@ -9,7 +9,6 @@ flux2 = "2.9.4"
 helm = "4.2.4"
 cilium-cli = "0.20.0"
 task = "3.53.1"
-gum = "2.0.0"
 helmfile = "1.7.4"
 yq = "4.53.6"
 kubeconform = "0.8.0"
@@ -24,7 +23,7 @@ mc = "latest"
 "github:bitwarden/sdk-sm" = "bws-v2.1.0" # bws CLI，发布 tag 形如 bws-vX.Y.Z
 
 [env]
-KUBECONFIG = "{{env.HOME}}/.kube/home-ops.yaml:{{env.HOME}}/.kube/home-ops-edge.yaml"
+KUBECONFIG = "{{env.HOME}}/.kube/home-ops.yaml"
 BWS_PROJECT_ID = "6f018a31-68f7-4420-981d-b4ec001d0f24"
 
 [tasks.setup]

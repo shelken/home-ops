@@ -39,7 +39,7 @@ spec:
 
 正常恢复由声明驱动：PVC 的 `dataSourceRef` 绑定同名 `Restore`，从 `fromPolicy` 拉取最新快照。PVC 缺失时由 Flux 重建并通过 volume populator 注入数据
 
-`task kopiur:snapshots` 与 `task kopiur:status` 用于查看状态
+`task kopiur:status APP=<app>` 用于查看应用备份与工作负载状态；手动触发本地备份与异地复制见 `task kopiur:trigger` / `task kopiur:replicate`（可选通过 `krew index add kopiur https://github.com/home-operations/kopiur.git && krew install kopiur` 安装 CLI 插件）
 
 ### 本地仓库不可用时切到云端
 
@@ -63,8 +63,9 @@ spec:
 查看本地快照与 Web 控制台：
 
 ```bash
-task kopiur:snapshots           # 全量
-task kopiur:snapshots APP=plex  # 按应用过滤
+# 查看本地仓库快照（全量 / 按应用过滤）
+mise exec -- kubectl --context home exec -n kopiur-system deploy/kopia -- kopia snapshot list --all
+mise exec -- kubectl --context home exec -n kopiur-system deploy/kopia -- kopia snapshot list --all | grep -i <app>
 ```
 
 集群内提供三个内部 Web 控制台（均挂在 `envoy-internal`）：
@@ -82,11 +83,11 @@ mise exec -- kubectl -n kopiur-system get snapshot -l kopiur.home-operations.com
 临时挂载 PVC 查看数据：
 
 ```bash
-# 跨任意命名空间查看（依赖 krew browse-pvc）
-task browse-pvc namespace=<ns> claim=<app-name>
+# 交互式浏览 PVC（挂载在容器内 /mnt；对已被占用的 Longhorn RWO 卷自动调度至同节点）
+mise exec -- kubectl browse-pvc --context home -n <ns> <pvc-name>
 
-# default 命名空间快速挂载（kube-run 仅作用于当前默认 namespace）
-task kube-run pvc=<app-name>
+# 非交互式执行单条命令（执行完毕自动清理临时 Job）
+mise exec -- kubectl browse-pvc --context home -n <ns> <pvc-name> -- ls -la /mnt
 ```
 
-> 另见 [`.taskfile/kopia.yaml`](../../.taskfile/kopia.yaml)：`task kopia:list` / `task kopia:full` 用于 VPS `/data/docker` 与宿主机的数据同步；`migrate-active` / `migrate-inactive` 为历史 `kopia-backup` 桶冷迁移任务
+> 另见 [`.taskfile/kopia.yaml`](../../.taskfile/kopia.yaml)：`task kopia:list` / `task kopia:full` 用于 VPS `/data/docker` 与宿主机的数据恢复

@@ -37,8 +37,6 @@ VPS agent / 集群 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL / profile / noti
 
 ### 集群 LAPI
 
-> 快捷方式：可使用仓库根任务 `task cscli -- <args>` 替代下方 `kubectl exec ... -- cscli`
-
 - 查看组件状态与日志
   ```bash
   mise exec -- kubectl -n security get pods,svc,pvc | grep crowdsec

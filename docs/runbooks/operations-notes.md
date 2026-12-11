@@ -80,10 +80,13 @@ mise exec -- kubectl -n longhorn-system get nodes.longhorn.io <NODE> -o jsonpath
 
 ### 重建后 Gateway IP 不工作
 
-重建集群后若 Cilium 未分配 Gateway IP，可通过 Task 任务重启 Cilium 组件：
+重建集群后若 Cilium 未分配 Gateway IP，重启 Cilium 与 CoreDNS 组件：
 
 ```bash
-task restart-cilium
+mise exec -- kubectl --context home rollout restart deployment -n kube-system cilium-operator
+mise exec -- kubectl --context home rollout restart daemonset -n kube-system cilium
+mise exec -- kubectl --context home rollout restart daemonset -n kube-system cilium-envoy
+mise exec -- kubectl --context home rollout restart deployment -n kube-system coredns
 ```
 
 ## Lima
