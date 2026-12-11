@@ -30,7 +30,7 @@
 
 # home-ops
 
-Homelab GitOps 仓库，负责 Kubernetes 集群、基础设施组件、应用、备份与运维文档的声明式管理
+Homelab GitOps 仓库，声明式管理 Kubernetes 集群、基础设施、应用与备份，并沉淀架构和运维文档
 
 ## 架构摘要
 
@@ -63,18 +63,18 @@ Homelab GitOps 仓库，负责 Kubernetes 集群、基础设施组件、应用�
 
 | 路径 | 用途 |
 |------|------|
-| `k8s/clusters/home/kustomization.yaml` | Flux 监控的应用与基础设施入口 |
-| `k8s/apps/common/` | 跨集群共享的零差异应用与基础设施模块 |
-| `k8s/apps/home/` | `home` 集群启用的命名空间清单、专属模块与 overlay |
-| `k8s/components/` | 可复用组件模板 |
-| `bootstrap/` | 集群引导资源 |
-| `local-prod/` | 集群有状态服务的本地离线运行环境 |
-| `lima/` | 应急恢复用 Lima VM 模板 |
-| `mise.toml` | CLI 工具版本与本地环境变量声明 |
-| `.taskfile/`、`scripts/` | Task 子任务定义与运维脚本 |
-| `.renovate/` | 依赖与镜像升级规则 |
-| `docs/` | 架构、部署和运维文档 |
-| `postmortems/` | 事故复盘与长期规则目录 |
+| [`k8s/clusters/home/kustomization.yaml`](k8s/clusters/home/kustomization.yaml) | Flux 监控的应用与基础设施入口 |
+| [`k8s/apps/common/`](k8s/apps/common/) | 跨集群共享的零差异应用与基础设施模块 |
+| [`k8s/apps/home/`](k8s/apps/home/) | `home` 集群启用的命名空间清单、专属模块与 overlay |
+| [`k8s/components/`](k8s/components/) | 可复用组件模板 |
+| [`bootstrap/`](bootstrap/) | 集群引导资源 |
+| [`local-prod/`](local-prod/) | 集群有状态服务的本地离线运行环境 |
+| [`lima/`](lima/) | 应急恢复用 Lima VM 模板 |
+| [`mise.toml`](mise.toml) | CLI 工具版本与本地环境变量声明 |
+| [`.taskfile/`](.taskfile/)、[`scripts/`](scripts/) | Task 子任务定义与运维脚本 |
+| [`.renovate/`](.renovate/) | 依赖与镜像升级规则 |
+| [`docs/`](docs/) | 架构、部署和运维文档 |
+| [`postmortems/`](postmortems/) | 事故复盘与长期规则目录 |
 
 ## 工作原则
 
