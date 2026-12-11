@@ -11,16 +11,16 @@
 
 <div align="center">
 
-[![K3S](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fk3s_version%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=k3s&logoColor=cad3f5)](docs/ARCHITECTURE.md)
-[![Age](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_age_days%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=googlecalendar&logoColor=cad3f5)](docs/ARCHITECTURE.md)
-[![Uptime](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_uptime_days%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=upptime&logoColor=cad3f5)](docs/ARCHITECTURE.md)
+[![K3S](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fk3s_version%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=k3s&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
+[![Age](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_age_days%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=googlecalendar&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
+[![Uptime](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_uptime_days%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=upptime&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
 [![Alerts](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_alert_count%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=prometheus&logoColor=cad3f5)](docs/ARCHITECTURE.md)<br/>
-[![Nodes](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_node_count%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=kubernetes&logoColor=cad3f5)](docs/ARCHITECTURE.md)
-[![Pods](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_pod_count%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=kubernetes&logoColor=cad3f5)](docs/ARCHITECTURE.md)
-[![CPU](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_cpu_usage%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=htop&logoColor=cad3f5)](docs/ARCHITECTURE.md)
+[![Nodes](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_node_count%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=kubernetes&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
+[![Pods](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_pod_count%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=kubernetes&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
+[![CPU](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_cpu_usage%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=htop&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
 [![Memory](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fcluster_memory_usage%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=ram&logoColor=cad3f5)](docs/ARCHITECTURE.md)<br/>
-[![Network](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fmifi_network_type%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=rss&logoColor=cad3f5)](docs/ARCHITECTURE.md)
-[![Operator](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fmifi_operator%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=satellite&logoColor=cad3f5)](docs/ARCHITECTURE.md)
+[![Network](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fmifi_network_type%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=rss&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
+[![Operator](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fmifi_operator%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=satellite&logoColor=cad3f5)](docs/ARCHITECTURE.md)&nbsp;&nbsp;
 [![Monthly](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ooooo.space%2Fbadges%2Fmifi_monthly_total%3Fformat%3Dshields&style=for-the-badge&labelColor=363a4f&logo=chartdotjs&logoColor=cad3f5)](docs/ARCHITECTURE.md)
 
 </div>
