@@ -164,13 +164,13 @@ disconnect)
     wait_state disconnect "$WAIT_DISCONNECT" || die "disconnect state timeout"
     ;;
 reconnect)
+    tmp_cooldown="$(mktemp "${COOLDOWN_FILE}.XXXXXX")"
+    date +%s >"$tmp_cooldown"
+    mv "$tmp_cooldown" "$COOLDOWN_FILE"
     do_disconnect
     wait_state disconnect "$WAIT_DISCONNECT" || die "disconnect state timeout"
     do_connect
     wait_state connect "$WAIT_CONNECT" || die "connect state timeout"
-    tmp_cooldown="$(mktemp "${COOLDOWN_FILE}.XXXXXX")"
-    date +%s >"$tmp_cooldown"
-    mv "$tmp_cooldown" "$COOLDOWN_FILE"
     ;;
 esac
 
