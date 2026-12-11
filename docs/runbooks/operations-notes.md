@@ -222,3 +222,7 @@ postRenderers:
 - 旁路由 sing-box 的配置由订阅拉取生成，更换订阅 URL 后不会自动重拉，需执行 `systemctl start sing-box-sub-update`（见 nix-config 的 `hosts/hk1box/README.md`）
 - 被运行进程按路径反复读取的文件（如 Envoy 的 mmdb）必须写临时文件后原子 `mv` 替换，就地覆盖会在热重载窗口内产生异常状态
 - Docker Compose 的服务 hash 不含 `configs:` 的文件路径与内容，只改这类文件不会重建容器，属同类问题；sakamoto 改用 `volumes:` 挂配置文件绕开（见 nix-config 的 `hosts/sakamoto/apps/README.md`）
+
+## RustFS
+
+命令行管理 RustFS（建桶、策略、用户等）按需执行 `nix run nixpkgs#rustfs-cli -- <子命令>`，日常维护也可直接用 Web 控制台
