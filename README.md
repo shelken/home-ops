@@ -89,7 +89,9 @@ Homelab GitOps 仓库，负责 Kubernetes 集群、基础设施组件、应用�
 ## 常用命令
 
 ```bash
-task --list
+mise install && mise run setup   # 安装 CLI、git hooks 与项目内 krew 插件
+task --list                      # 查看全部 Task（未激活 mise 时加 mise exec --）
+task show-route CLUSTER=home     # 查看网关与 HTTPRoute 映射
 ```
 
-更多命令见 [`Taskfile.yaml`](Taskfile.yaml) 和 `.taskfile/`
+更多命令见 [`Taskfile.yaml`](Taskfile.yaml) 和 [`.taskfile/`](.taskfile/)
