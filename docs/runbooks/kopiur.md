@@ -39,7 +39,7 @@ spec:
 
 正常恢复由声明驱动：PVC 的 `dataSourceRef` 绑定同名 `Restore`，从 `fromPolicy` 拉取最新快照。PVC 缺失时由 Flux 重建并通过 volume populator 注入数据
 
-`task kopiur:status APP=<app>` 用于查看应用备份与工作负载状态；手动触发本地备份与异地复制见 `task kopiur:trigger` / `task kopiur:replicate`（可选通过 `krew index add kopiur https://github.com/home-operations/kopiur.git && krew install kopiur` 安装 CLI 插件）
+`task kopiur:status APP=<app>` 用于查看应用备份与工作负载状态；手动触发本地备份与异地复制见 `task kopiur:trigger` / `task kopiur:replicate`（所需 `kubectl` 插件 `browse-pvc`/`cnpg`/`kopiur` 由本仓库 `mise run krew-sync` 隔离安装到 `.krew/`）
 
 ### 本地仓库不可用时切到云端
 
