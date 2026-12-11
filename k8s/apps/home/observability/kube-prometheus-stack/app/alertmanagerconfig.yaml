@@ -26,6 +26,7 @@ spec:
             value: Watchdog
             matchType: =
       - receiver: f50-network-recover
+        groupBy: ["autoheal"]
         groupInterval: 30m
         groupWait: 30s
         repeatInterval: 30m
