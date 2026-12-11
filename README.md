@@ -34,12 +34,13 @@ Homelab GitOps 仓库，负责 Kubernetes 集群、基础设施组件、应用�
 
 ## 架构摘要
 
-- 容器编排：Kubernetes / k3s
+- 容器编排：Kubernetes / k3s（`home` 单集群 + 远程节点 `vps-oc-arm`）
 - GitOps：Flux CD v2
-- 网络：Cilium、Multus、Envoy Gateway、External-DNS、Tailscale
-- 密钥：SOPS、External Secrets、Bitwarden Secrets Manager
-- 数据与存储：CloudNativePG、Dragonfly、Longhorn、OpenEBS、SMB
-- 备份：kopiur、RustFS、Kopia
+- 网络：Cilium、Multus、Envoy Gateway、k8s-gateway、External-DNS、Tailscale、WireGuard
+- 安全与认证：Authelia、CrowdSec、Anubis、cert-manager
+- 密钥：External Secrets、Bitwarden Secrets Manager
+- 数据与存储：CloudNativePG、Dragonfly、Longhorn、OpenEBS、SMB CSI
+- 备份：Kopiur、RustFS、Kopia
 - 可观测性：Prometheus、Grafana、Gatus、VictoriaLogs、Fluent Bit
 - 集群外配置：节点系统、路由器、旁路由以及 VPS / sakamoto 的容器都在 nix-config 声明，本仓库只保留集群侧联动与应急模板（如 `lima/recovery.yaml`）
 
