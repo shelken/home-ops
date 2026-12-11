@@ -7,108 +7,15 @@ shopt: [globstar]
 
 tasks:
   validate-schemas:
-    desc: "渲染 k8s/clusters/<CLUSTER>（必传 CLUSTER=home|edge），按 CRD schema 严格校验（与 CI 相同）"
+    desc: "渲染 k8s/clusters/<CLUSTER> 并按 CRD schema 严格校验（必传 CLUSTER=<cluster>）"
     requires:
       vars: ["CLUSTER"]
     cmds:
       - |
+        set -euo pipefail
         rendered=$(mktemp)
         trap 'rm -f "$rendered"' EXIT
-        flate build --path {{.ROOT_DIR}}/k8s/clusters/{{.CLUSTER}} \
-          --supply {{.ROOT_DIR}}/.github/flate/inputs.yaml \
+        flate build --path "{{.ROOT_DIR}}/k8s/clusters/{{.CLUSTER}}" \
+          --supply "{{.ROOT_DIR}}/.github/flate/inputs.yaml" \
           --skip-kinds Secret > "$rendered"
-        {{.ROOT_DIR}}/scripts/validate-schemas.sh "$rendered"
-
-  restart-failed-releases:
-    silent: true
-    desc: "Suspend and resume all HelmReleases with ready=false（必传 CLUSTER）"
-    requires:
-      vars: ["CLUSTER"]
-    cmds:
-      - |
-        echo "🔍 Finding HelmReleases with ready=false..."
-
-        # 获取所有 ready=false 的 HelmReleases
-        FAILED_RELEASES=$(kubectl --context "{{.CLUSTER}}" get helmreleases -A -o json | \
-          jq -r '.items[] | select(.status.conditions[]? | select(.type=="Ready" and .status=="False")) | "\(.metadata.namespace)/\(.metadata.name)"')
-
-        if [ -z "$FAILED_RELEASES" ]; then
-          echo "✅ No failed HelmReleases found"
-          exit 0
-        fi
-
-        echo "Found failed HelmReleases:"
-        echo "$FAILED_RELEASES"
-        echo ""
-
-        # 处理每个失败的 release
-        echo "$FAILED_RELEASES" | while IFS= read -r release; do
-          if [ -n "$release" ]; then
-            NAMESPACE=$(echo "$release" | cut -d'/' -f1)
-            NAME=$(echo "$release" | cut -d'/' -f2)
-
-            echo "🔄 Processing $NAME in namespace $NAMESPACE..."
-
-            # Suspend
-            echo "  ⏸️  Suspending..."
-            flux --context "{{.CLUSTER}}" suspend helmrelease "$NAME" -n "$NAMESPACE"
-
-            # 等待一下
-            sleep 2
-
-            # Resume
-            echo "  ▶️  Resuming..."
-            flux --context "{{.CLUSTER}}" resume helmrelease "$NAME" -n "$NAMESPACE"
-
-            echo "  ✅ Done"
-            echo ""
-          fi
-        done
-
-        echo "🎉 All failed HelmReleases have been restarted"
-
-  list-failed-releases:
-    silent: true
-    desc: "List all HelmReleases with ready=false（必传 CLUSTER）"
-    requires:
-      vars: ["CLUSTER"]
-    cmds:
-      - |
-        echo "🔍 HelmReleases with ready=false:"
-        kubectl --context "{{.CLUSTER}}" get helmreleases -A -o json | \
-          jq -r '.items[] | select(.status.conditions[]? | select(.type=="Ready" and .status=="False")) | "\(.metadata.namespace)/\(.metadata.name): \(.status.conditions[] | select(.type=="Ready") | .message)"' | \
-          column -t -s ":"
-
-  restart-specific-release:
-    silent: true
-    desc: "Suspend and resume a specific HelmRelease（必传 CLUSTER、NAME）"
-    requires:
-      vars: ["CLUSTER", "NAME"]
-    vars:
-      NAMESPACE: '{{.NAMESPACE | default "flux-system"}}'
-    cmds:
-      - echo "🔄 Restarting HelmRelease {{.NAME}} in namespace {{.NAMESPACE}}..."
-      - flux --context "{{.CLUSTER}}" suspend helmrelease {{.NAME}} -n {{.NAMESPACE}}
-      - sleep 2
-      - flux --context "{{.CLUSTER}}" resume helmrelease {{.NAME}} -n {{.NAMESPACE}}
-      - echo "✅ Done"
-
-  force-reconcile-failed:
-    silent: true
-    desc: "Force reconcile all failed HelmReleases（必传 CLUSTER）"
-    requires:
-      vars: ["CLUSTER"]
-    cmds:
-      - |
-        echo "🔄 Force reconciling failed HelmReleases..."
-
-        kubectl --context "{{.CLUSTER}}" get helmreleases -A -o json | \
-          jq -r '.items[] | select(.status.conditions[]? | select(.type=="Ready" and .status=="False")) | "\(.metadata.namespace) \(.metadata.name)"' | \
-          while read -r namespace name; do
-            if [ -n "$namespace" ] && [ -n "$name" ]; then
-              echo "  🔄 Reconciling $name in $namespace..."
-              flux --context "{{.CLUSTER}}" reconcile helmrelease "$name" -n "$namespace"
-            fi
-          done
-
-        echo "✅ All failed releases reconciled"
+        "{{.ROOT_DIR}}/scripts/validate-schemas.sh" "$rendered"

@@ -7,7 +7,7 @@
 
 ## 集群引导 Secret
 
-`task secret:bootstrap CLUSTER=<cluster>`（必传 `CLUSTER=home` 或 `CLUSTER=edge`）依据 [`bootstrap/resources.yaml`](../../bootstrap/resources.yaml) 创建自举所需的 namespace 与 K8s Secret（`external-secrets/bitwarden-access-token`、`flux-system/git-token-auth`），占位符 `bws://<name>[/<json_key>]`（支持 `${CLUSTER}` 等环境变量展开）由 [`scripts/secret-inject.py`](../../scripts/secret-inject.py) 解析注入。各集群使用独立的 BWS Machine Account Token（存于 `bitwarden-access-token` 的 JSON 键下），边缘集群仅授予必需 Secret 的只读权限
+`task secret:bootstrap CLUSTER=<cluster>`（必传 `CLUSTER`，如 `CLUSTER=home`）依据 [`bootstrap/resources.yaml`](../../bootstrap/resources.yaml) 创建自举所需的 namespace 与 K8s Secret（`external-secrets/bitwarden-access-token`、`flux-system/git-token-auth`），占位符 `bws://<name>[/<json_key>]`（支持 `${CLUSTER}` 等环境变量展开）由 [`scripts/secret-inject.py`](../../scripts/secret-inject.py) 解析注入。各集群使用独立的 BWS Machine Account Token（存于 `bitwarden-access-token` 的 JSON 键下），冷备边缘集群仅授予必需 Secret 的只读权限
 
 全集群 `postBuild` 全局变量 Secret `cluster-secrets` 由各命名空间的 [`ExternalSecret`](../../k8s/components/common/cluster-secrets.yaml) 从 BWS `cluster-secrets` 拉取，自举基座（`cert-manager`、`external-secrets`、`bitwarden-sdk-server`、`bitwarden-store`）通过标签 `cluster-secrets.flux/disabled: "true"` 跳过该变量注入以避免冷启动死锁
 
@@ -29,11 +29,11 @@ BWS provider 硬约束：
 完整任务定义与参数见 [`.taskfile/secret.yaml`](../../.taskfile/secret.yaml)：
 
 ```bash
-# 自举下发（必传 CLUSTER=home|edge）
-task secret:bootstrap CLUSTER=<cluster>
+# 自举下发（必传 CLUSTER）
+task secret:bootstrap CLUSTER=home
 
 # BWS secret 读写（JSON 对象按键管理，除查看外不回显值）
-task secret:azsecret [key=<name>]
+task secret:show [key=<name>]
 task secret:keys secret=<name>
 task secret:set-key secret=<name> key=<k> value=<v>
 task secret:edit secret=<name>
@@ -41,8 +41,8 @@ task secret:delete-key secret=<name> key=<k>
 task secret:delete [key=<name>]
 
 # 轮换与 OIDC 初始化
-task secret:rotate-flux-token
-task secret:init-authelia-oidc-client
+task secret:rotate-flux-token CLUSTER=home
+task secret:init-authelia-oidc-client secret=<name> key=<k> client=<id>
 ```
 
 ## 参考

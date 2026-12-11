@@ -2,39 +2,17 @@
 # yaml-language-server: $schema=https://taskfile.dev/schema.json
 version: "3"
 
-# 集群 Kopiur 快照与状态查看。恢复由备份组件声明完成，见 docs/runbooks/kopiur.md。
+set: [pipefail]
+
+# home 集群 Kopiur 备份与复制运维。恢复与快照查看见 docs/runbooks/kopiur.md。
 
 vars:
-  KOPIA_EXEC: kubectl --context home exec -n kopiur-system deploy/kopia --
   KOPIUR_NS: kopiur-system
   REPLICATION: sakamoto-to-cloud
 
 tasks:
-  snapshots:
-    desc: "列本地仓库 kopia 快照（云端见 docs/runbooks/kopiur.md）。可选 APP=metatube（匹配 source 名）"
-    silent: true
-    vars:
-      APP: '{{.APP | default ""}}'
-    cmds:
-      - |
-        set -euo pipefail
-        APP="{{.APP}}"
-        if [ -n "$APP" ]; then
-          echo "▶ snapshots matching APP=$APP"
-          {{.KOPIA_EXEC}} kopia snapshot list --all 2>/dev/null | grep -i "$APP" || \
-            echo "（无匹配；试 task kopiur:snapshots 看全量）"
-        else
-          echo "▶ all snapshots (cluster kopia)"
-          {{.KOPIA_EXEC}} kopia snapshot list --all
-        fi
-    preconditions:
-      - sh: which kubectl
-        msg: "kubectl not found"
-      - sh: kubectl --context home get deploy kopia -n kopiur-system
-        msg: "kopiur-system/kopia Deployment 不存在"
-
   status:
-    desc: "看应用 Kopiur/工作负载状态。APP=… [NAMESPACE=default]"
+    desc: "查看应用 Kopiur 与工作负载状态（home，APP=<app> [NAMESPACE=default]）"
     silent: true
     requires:
       vars: [APP]
@@ -43,7 +21,8 @@ tasks:
     cmds:
       - |
         set -euo pipefail
-        NS="{{.NAMESPACE}}"; APP="{{.APP}}"
+        NS={{.NAMESPACE | shellQuote}}
+        APP={{.APP | shellQuote}}
         echo "=== ks/hr ==="
         kubectl --context home get ks,hr -n "$NS" 2>/dev/null | grep -E "NAME|$APP" || true
         echo "=== pvc ==="
@@ -57,18 +36,8 @@ tasks:
         echo "=== pod ==="
         kubectl --context home get pod -n "$NS" 2>/dev/null | grep -E "NAME|$APP" || true
 
-  install-cli:
-    desc: "通过 krew 安装 kubectl-kopiur 插件"
-    silent: true
-    cmds:
-      - krew index add kopiur https://github.com/home-operations/kopiur.git 2>/dev/null || true
-      - krew install kopiur
-    preconditions:
-      - sh: which krew
-        msg: "需要先安装 krew（可通过 mise install 安装）"
-
   trigger:
-    desc: "手动触发一次本地快照备份。APP=<app> [NAMESPACE=default] [WAIT=true]。云端副本见 task kopiur:replicate"
+    desc: "手动触发一次本地快照备份（home，APP=<app> [NAMESPACE=default] [WAIT=true]）"
     silent: true
     requires:
       vars: [APP]
@@ -78,14 +47,20 @@ tasks:
     cmds:
       - |
         set -euo pipefail
-        NS="{{.NAMESPACE}}"; APP="{{.APP}}"; POLICY="${APP}"
+        NS={{.NAMESPACE | shellQuote}}
+        APP={{.APP | shellQuote}}
+        WAIT={{.WAIT | shellQuote}}
+        POLICY="$APP"
         echo "▶ 触发备份: namespace=$NS, policy=$POLICY"
-        if which kubectl-kopiur >/dev/null 2>&1 || which kopiur >/dev/null 2>&1; then
-          WAIT_FLAG=""
-          if [ "{{.WAIT}}" = "true" ]; then
-            WAIT_FLAG="--logs"
-          fi
-          kubectl --context home kopiur snapshot now --policy "$POLICY" -n "$NS" $WAIT_FLAG
+        extra_args=()
+        if [ "$WAIT" = "true" ]; then
+          extra_args+=(--logs)
+        fi
+        # kubectl 要求 flag 位于插件名之后
+        if command -v kubectl-kopiur >/dev/null 2>&1; then
+          kubectl kopiur snapshot now --context home --policy "$POLICY" -n "$NS" "${extra_args[@]}"
+        elif command -v kopiur >/dev/null 2>&1; then
+          kopiur snapshot now --context home --policy "$POLICY" -n "$NS" "${extra_args[@]}"
         else
           SNAP_NAME=$(cat <<EOF | kubectl --context home create -f - -o jsonpath='{.metadata.name}'
         apiVersion: kopiur.home-operations.com/v1alpha1
@@ -99,39 +74,35 @@ tasks:
         EOF
           )
           echo "✔ 已生成 Snapshot CR: $SNAP_NAME"
-          if [ "{{.WAIT}}" = "true" ]; then
+          if [ "$WAIT" = "true" ]; then
             echo "▶ 正在等待快照完成 (Ctrl+C 可退出监听，后台继续运行)..."
             kubectl --context home get snapshot -n "$NS" "$SNAP_NAME" -w
           fi
         fi
 
   replicate:
-    desc: "手动触发一次异地复制（本地仓库 → 云端）。WAIT=false 只发起不等待"
+    desc: "手动触发一次异地复制（home，本地仓库 → 云端，[WAIT=true]）"
     silent: true
     vars:
       WAIT: '{{.WAIT | default "true"}}'
     cmds:
       - |
         set -euo pipefail
-        WAIT_FLAG=""
-        if [ "{{.WAIT}}" = "true" ]; then
-          WAIT_FLAG="--wait"
+        WAIT={{.WAIT | shellQuote}}
+        extra_args=()
+        if [ "$WAIT" = "true" ]; then
+          extra_args+=(--wait)
         fi
-        # kubectl 只认 kubectl-<name> 前缀的插件；独立的 kopiur 二进制要直接调用
-        if which kubectl-kopiur >/dev/null 2>&1; then
-          CMD="kubectl --context home kopiur"
-        elif which kopiur >/dev/null 2>&1; then
-          CMD="kopiur --context home"
-        else
-          CMD=""
-        fi
-        if [ -n "$CMD" ]; then
-          $CMD replication run {{.REPLICATION}} -n {{.KOPIUR_NS}} --kind snapshot $WAIT_FLAG
+        # kubectl 要求 flag 位于插件名之后；独立的 kopiur 二进制则直接调用
+        if command -v kubectl-kopiur >/dev/null 2>&1; then
+          kubectl kopiur replication run --context home {{.REPLICATION}} -n {{.KOPIUR_NS}} --kind snapshot "${extra_args[@]}"
+        elif command -v kopiur >/dev/null 2>&1; then
+          kopiur replication run --context home {{.REPLICATION}} -n {{.KOPIUR_NS}} --kind snapshot "${extra_args[@]}"
         else
           kubectl --context home annotate snapshotreplication {{.REPLICATION}} -n {{.KOPIUR_NS}} \
             "kopiur.home-operations.com/run-requested=$(date -u +%Y-%m-%dT%H:%M:%SZ)" --overwrite
           echo "✔ 已提交复制请求，进度见 status.manualRun"
-          if [ "{{.WAIT}}" = "true" ]; then
+          if [ "$WAIT" = "true" ]; then
             echo "▶ 正在等待复制完成 (Ctrl+C 可退出监听，后台继续运行)..."
             kubectl --context home get snapshotreplication {{.REPLICATION}} -n {{.KOPIUR_NS}} -w
           fi
