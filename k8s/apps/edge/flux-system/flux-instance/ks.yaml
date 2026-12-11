@@ -10,7 +10,7 @@ spec:
   postBuild:
     substitute:
       # renovate: datasource=docker depName=ghcr.io/controlplaneio-fluxcd/flux-operator-manifests
-      FLUX_OPERATOR_MANIFESTS_VERSION: v0.64.1
+      FLUX_OPERATOR_MANIFESTS_VERSION: v0.65.0
   interval: 1h
   path: ./k8s/apps/edge/flux-system/flux-instance/app
   prune: true
