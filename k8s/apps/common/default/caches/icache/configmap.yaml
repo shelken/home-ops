@@ -68,6 +68,12 @@ data:
             keepalive 16;
         }
 
+        upstream registry_npmjs_org {
+            zone registry_npmjs_org 64k;
+            server registry.npmjs.org:443 resolve;
+            keepalive 16;
+        }
+
         # 白名单：路径里的主机名 -> upstream 块名，空值即拒绝
         map $target_host $backend {
             default "";
@@ -205,6 +211,39 @@ data:
                 proxy_set_header Accept */*;
                 proxy_set_header User-Agent "Mozilla/5.0 (compatible; icache/1.0)";
                 proxy_cache_key $target_host$target_path;
+            }
+
+            # npm tarball（含版本号，不可变）：长期缓存 30 天
+            location ~ ^/registry\.npmjs\.org(/.+/-/[^/]+\.tgz)$ {
+                set $target_host registry.npmjs.org;
+                set $target_path $1;
+
+                proxy_pass https://registry_npmjs_org$target_path;
+                proxy_set_header Connection "";
+                proxy_set_header Host $target_host;
+                proxy_set_header Accept */*;
+                proxy_set_header User-Agent "Mozilla/5.0 (compatible; icache/1.0)";
+                proxy_ssl_name $target_host;
+                proxy_cache_key $target_host$target_path;
+            }
+
+            # npm 元数据会随发版变化：不缓存，且改写 dist.tarball 指向 icache 走上面的 .tgz 缓存
+            location ~ ^/registry\.npmjs\.org(/.*)$ {
+                set $target_host registry.npmjs.org;
+                set $target_path $1;
+
+                proxy_cache off;
+                proxy_pass https://registry_npmjs_org$target_path$is_args$args;
+                proxy_set_header Connection "";
+                proxy_set_header Host $target_host;
+                proxy_set_header Accept $http_accept;
+                proxy_set_header Accept-Encoding "";
+                proxy_set_header User-Agent "Mozilla/5.0 (compatible; icache/1.0)";
+                proxy_ssl_name $target_host;
+
+                sub_filter_once off;
+                sub_filter_types application/json application/vnd.npm.install-v1+json;
+                sub_filter "https://registry.npmjs.org/" "https://$http_host/registry.npmjs.org/";
             }
 
             # /<上游主机名>/<路径>
