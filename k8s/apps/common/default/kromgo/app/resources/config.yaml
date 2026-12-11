@@ -9,6 +9,7 @@ badges:
     title: K3s
     query: label_replace(kubernetes_build_info{service="kubernetes"}, "git_version", "$1", "git_version", "v(.+)")
     valueExpr: labels[?"git_version"].orValue("unknown")
+    colorExpr: '"#91D7E3"'
 
   - id: cluster_node_count
     title: Nodes
@@ -38,13 +39,13 @@ badges:
     title: Age
     query: round((time() - min(kube_node_created) ) / 86400)
     valueExpr: string(result) + "d"
-    colorExpr: 'result <= 180.0 ? "#A6DA95" : result <= 360.0 ? "#F5A97F" : "#ED8796"'
+    colorExpr: '"#B7BDF8"'
 
   - id: cluster_uptime_days
     title: Uptime
     query: round(avg(node_time_seconds{kubernetes_node!=""} - node_boot_time_seconds{kubernetes_node!=""}) / 86400)
     valueExpr: string(result) + "d"
-    colorExpr: 'result <= 180.0 ? "#A6DA95" : result <= 360.0 ? "#F5A97F" : "#ED8796"'
+    colorExpr: 'result < 1.0 ? "#F5A97F" : "#A6DA95"'
 
   - id: cluster_alert_count
     title: Alerts
