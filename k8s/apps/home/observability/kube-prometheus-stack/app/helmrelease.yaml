@@ -68,7 +68,7 @@ spec:
             memory: 64Mi
         containers:
           - name: wechatrobot
-            image: ghcr.io/shelken/alertmanager-wechatrobot:0.1.10@sha256:e6d8ede5a674e9537e40e3cb8c3d61b1e068b748e263f79cd8e961dbbfe78b02
+            image: ghcr.io/shelken/alertmanager-wechatrobot:0.1.11@sha256:bc1bd92d6a0816b02f6e30b6837152844794ac885a2f5f3aaccde56f6142caa4
             ports:
               - containerPort: 8060
             env:
