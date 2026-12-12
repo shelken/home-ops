@@ -26,7 +26,7 @@ spec:
           app:
             image:
               repository: ghcr.io/shelken/zte-mifi-exporter
-              tag: 0.6.4@sha256:4723213443e4127259d8647d7e3dcb680cf8299174682ccc2a9e61178d09a3ed
+              tag: 0.6.5@sha256:b5a18ce26c66504b9ce26142175156b21a7f8946d119c431ee13747a57338ada
             env:
               TZ: ${TIMEZONE}
               ZTE_HOST:
