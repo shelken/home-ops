@@ -7,7 +7,7 @@ metadata:
 spec:
   endpointSelector:
     matchLabels:
-      runner: vps-oc-arm
+      runner-pool: vps-oc-arm
   egress:
     # 仅允许查询集群 DNS（优先由 CiliumLocalRedirectPolicy 重定向至本机 coredns-remote）
     - toEndpoints:

@@ -1,0 +1,55 @@
+---
+githubConfigSecret: github-actions-runner-secret
+scaleSetLabels:
+  - vps-oc-arm
+minRunners: 0
+# vps-oc-arm 为 2 vCPU，单仓上限设为 1；跨仓由下方 podAntiAffinity 保证全局串行
+maxRunners: 1
+controllerServiceAccount:
+  name: actions-runner-controller
+  namespace: actions-runner-system
+template:
+  metadata:
+    labels:
+      runner-pool: vps-oc-arm
+  spec:
+    automountServiceAccountToken: false
+    nodeSelector:
+      node-type: remote
+    tolerations:
+      - key: node-type
+        operator: Equal
+        value: remote
+        effect: NoSchedule
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                runner-pool: vps-oc-arm
+            topologyKey: kubernetes.io/hostname
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1001
+      runAsGroup: 1001
+      fsGroup: 1001
+      fsGroupChangePolicy: OnRootMismatch
+      seccompProfile:
+        type: RuntimeDefault
+    containers:
+      - name: runner
+        image: ghcr.io/actions/actions-runner:2.339.0@sha256:10b27a808cadac719f97ba54e0aad3f97de2809fae33a9d7c0e7173147952359
+        command:
+          - /home/runner/run.sh
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: "1500m"
+            memory: 6Gi
