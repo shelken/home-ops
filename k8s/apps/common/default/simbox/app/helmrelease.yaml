@@ -86,9 +86,6 @@ spec:
         runAsGroup: 1000
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
-        supplementalGroups:
-          - 26 # video (NixOS)
-          - 303 # render (NixOS)
     service:
       app:
         controller: simbox
