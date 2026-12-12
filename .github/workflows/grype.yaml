@@ -1,0 +1,87 @@
+---
+name: Grype
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch: {}
+  pull_request:
+    paths:
+      - .github/workflows/grype.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      images: ${{ steps.inventory.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
+        with:
+          version: "0.7.3"
+          base: ""
+          cache: "true"
+
+      - name: Collect home images
+        id: inventory
+        run: |
+          set -euo pipefail
+          flate build --no-progress --path k8s/clusters/home \
+            --supply .github/flate/inputs.yaml --output json |
+            jq -rs '
+              [.. | objects | select(.kind and .spec)
+                | select(.spec.template.spec.nodeSelector["kubernetes.io/os"] != "windows")
+                | .spec | .. | objects | .image? | strings | select(length > 0)]
+              | unique
+              | if length == 0 then error("No images rendered") else . end
+              | group_by(split("@")[0] | sub(":[^/]+$"; ""))
+              | map(. as $refs | .[] | {
+                  image: .,
+                  category: (if ($refs | length) > 1 then . else split("@")[0] | sub(":[^/]+$"; "") end)
+                })
+              | "images=\(tojson)"
+            ' >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test one image on workflow changes
+        if: github.event_name == 'pull_request'
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: registry:${{ fromJSON(steps.inventory.outputs.images)[0].image }}
+          fail-build: false
+
+  scan:
+    if: github.event_name != 'pull_request'
+    needs: inventory
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # https://github.com/github/codeql-action/tree/main/upload-sarif
+      security-events: write
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(needs.inventory.outputs.images) }}
+    steps:
+      - name: Scan image
+        id: scan
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: registry:${{ matrix.image }}
+          cache-db: true
+          fail-build: false
+          severity-cutoff: high
+
+      - name: Upload to GitHub Security
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: ${{ steps.scan.outputs.sarif }}
+          category: home/${{ matrix.category }}
