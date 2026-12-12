@@ -42,13 +42,18 @@ spec:
               XDG_DATA_HOME: /data/simbox/xdg/data
               XDG_CONFIG_HOME: /data/simbox/xdg/config
               XDG_CACHE_HOME: /data/simbox/xdg/cache
+              XDG_STATE_HOME: /data/simbox/xdg/state
+              XDG_RUNTIME_DIR: /run/x86sim
+              # K8s 不会创建 /.dockerenv，按官方容器指南显式指定 nonroot 模式以普通用户免特权运行
+              # 参考: https://github.com/x86sim/x86sim/blob/v0.13.0/docs/USAGE.md#nixos-and-containers
+              X86SIM_DARLING_MODE: nonroot
               NVIDIA_VISIBLE_DEVICES: all
               NVIDIA_DRIVER_CAPABILITIES: compute,graphics,utility
-            # x86sim 内置 Darling rootless 运行时需要 userns 与挂载能力
-            # 参考: https://github.com/anshpay/simbox#architecture
-            #       https://github.com/x86sim/x86sim#how-it-works
             securityContext:
-              privileged: true
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: false
+              capabilities:
+                drop: ["ALL"]
             probes:
               liveness: &probes
                 enabled: true
@@ -70,8 +75,18 @@ spec:
                 cpu: 200m
                 memory: 512Mi
               limits:
-                memory: 4Gi
+                memory: 6Gi
                 nvidia.com/gpu: 1
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        supplementalGroups:
+          - 44 # video
+          - 992 # render
     service:
       app:
         controller: simbox
@@ -94,6 +109,12 @@ spec:
         size: 80Gi
         globalMounts:
           - path: /data/simbox
+      runtime:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 64Mi
+        globalMounts:
+          - path: /run/x86sim
       shm:
         type: emptyDir
         medium: Memory
