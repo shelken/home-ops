@@ -33,7 +33,7 @@ spec:
           app:
             image:
               repository: ghcr.io/shelken/simbox
-              tag: 0.1.0
+              tag: 0.1.0@sha256:7d5d5ac0e2d714fb652bfe108035f0f546a109886947979ee88c9ebfb8bdf91a
             env:
               TZ: ${TIMEZONE}
               HOME: /data/simbox
