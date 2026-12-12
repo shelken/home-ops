@@ -8,6 +8,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/grype.yaml
+      - scripts/grype-report.py
 
 permissions:
   contents: read
@@ -41,47 +42,54 @@ jobs:
                 | .spec | .. | objects | .image? | strings | select(length > 0)]
               | unique
               | if length == 0 then error("No images rendered") else . end
-              | group_by(split("@")[0] | sub(":[^/]+$"; ""))
-              | map(. as $refs | .[] | {
-                  image: .,
-                  category: (if ($refs | length) > 1 then . else split("@")[0] | sub(":[^/]+$"; "") end)
-                })
               | "images=\(tojson)"
             ' >> "$GITHUB_OUTPUT"
 
-      - name: Smoke test one image on workflow changes
+      - name: Set up Grype for smoke test
         if: github.event_name == 'pull_request'
-        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with:
-          image: registry:${{ fromJSON(steps.inventory.outputs.images)[0].image }}
-          fail-build: false
+        id: grype
+        uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+
+      - name: Scan one image and verify the report
+        if: github.event_name == 'pull_request'
+        env:
+          GRYPE: ${{ steps.grype.outputs.cmd }}
+          IMAGES: ${{ steps.inventory.outputs.images }}
+        run: |
+          set -euo pipefail
+          python3 scripts/grype-report.py "$(jq -c '.[0:1]' <<< "$IMAGES")"
+          jq -e '.runs[0].results | type == "array"' home.sarif
 
   scan:
     if: github.event_name != 'pull_request'
     needs: inventory
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 180
+    concurrency: grype-home
     permissions:
       contents: read
       # https://github.com/github/codeql-action/tree/main/upload-sarif
       security-events: write
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix:
-        include: ${{ fromJSON(needs.inventory.outputs.images) }}
     steps:
-      - name: Scan image
-        id: scan
-        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          image: registry:${{ matrix.image }}
+          persist-credentials: false
+
+      - name: Set up Grype and update the database
+        id: grype
+        uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
           cache-db: true
-          fail-build: false
-          severity-cutoff: high
+
+      - name: Scan and group findings by vulnerability
+        env:
+          GRYPE: ${{ steps.grype.outputs.cmd }}
+          GRYPE_DB_AUTO_UPDATE: "false"
+          IMAGES: ${{ needs.inventory.outputs.images }}
+        run: python3 scripts/grype-report.py "$IMAGES"
 
       - name: Upload to GitHub Security
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          sarif_file: ${{ steps.scan.outputs.sarif }}
-          category: home/${{ matrix.category }}
+          sarif_file: home.sarif
+          category: home
