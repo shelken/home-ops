@@ -33,7 +33,7 @@ spec:
           app:
             image:
               repository: ghcr.io/shelken/simbox
-              tag: 0.1.1
+              tag: 0.1.0
             env:
               TZ: ${TIMEZONE}
               HOME: /data/simbox
@@ -47,7 +47,8 @@ spec:
               # K8s 不会创建 /.dockerenv，按官方容器指南显式指定 nonroot 模式以普通用户免特权运行
               # 参考: https://github.com/x86sim/x86sim/blob/v0.13.0/docs/USAGE.md#nixos-and-containers
               X86SIM_DARLING_MODE: nonroot
-              NVIDIA_VISIBLE_DEVICES: all
+              # 默认仅挂载 compute,utility；Vulkan 需额外挂载 graphics capability
+              # 参考: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/docker-specialized.html#driver-capabilities
               NVIDIA_DRIVER_CAPABILITIES: compute,graphics,utility
             securityContext:
               allowPrivilegeEscalation: false
@@ -65,10 +66,11 @@ spec:
               readiness: *probes
               startup:
                 enabled: true
+                custom: true
                 spec:
                   tcpSocket:
                     port: *port
-                  failureThreshold: 30
+                  failureThreshold: 60
                   periodSeconds: 5
             resources:
               requests:
@@ -85,8 +87,8 @@ spec:
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
         supplementalGroups:
-          - 44 # video
-          - 992 # render
+          - 26 # video (NixOS)
+          - 303 # render (NixOS)
     service:
       app:
         controller: simbox
@@ -112,10 +114,11 @@ spec:
       shm:
         type: emptyDir
         medium: Memory
-        sizeLimit: 2Gi
+        sizeLimit: 1Gi
         globalMounts:
           - path: /dev/shm
       tmp:
         type: emptyDir
+        sizeLimit: 2Gi
         globalMounts:
           - path: /tmp
