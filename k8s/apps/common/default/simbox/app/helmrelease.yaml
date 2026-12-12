@@ -43,7 +43,7 @@ spec:
               XDG_CONFIG_HOME: /data/simbox/xdg/config
               XDG_CACHE_HOME: /data/simbox/xdg/cache
               XDG_STATE_HOME: /data/simbox/xdg/state
-              XDG_RUNTIME_DIR: /run/x86sim
+              XDG_RUNTIME_DIR: /dev/shm/x86sim
               # K8s 不会创建 /.dockerenv，按官方容器指南显式指定 nonroot 模式以普通用户免特权运行
               # 参考: https://github.com/x86sim/x86sim/blob/v0.13.0/docs/USAGE.md#nixos-and-containers
               X86SIM_DARLING_MODE: nonroot
@@ -109,12 +109,6 @@ spec:
         size: 80Gi
         globalMounts:
           - path: /data/simbox
-      runtime:
-        type: emptyDir
-        medium: Memory
-        sizeLimit: 64Mi
-        globalMounts:
-          - path: /run/x86sim
       shm:
         type: emptyDir
         medium: Memory
