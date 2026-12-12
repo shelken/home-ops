@@ -35,6 +35,14 @@ spec:
       namespace: *namespace
     - name: bitwarden-store
       namespace: external-secrets
+    - name: openebs
+      namespace: openebs-system
+  # 缓存 PVC 使用 WaitForFirstConsumer，minRunners=0 空闲期会停在 Pending，故不启用全资源 wait: true
+  healthChecks:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      name: github-actions-runner
+      namespace: *namespace
   interval: 1h
   path: ./k8s/apps/home/actions-runner-system/actions-runner-controller/runners
   prune: true
@@ -45,4 +53,3 @@ spec:
     namespace: flux-system
   targetNamespace: *namespace
   timeout: 5m
-  wait: true

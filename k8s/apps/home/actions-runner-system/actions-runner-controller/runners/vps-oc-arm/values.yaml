@@ -38,9 +38,31 @@ template:
         type: RuntimeDefault
     containers:
       - name: runner
-        image: ghcr.io/shelken/actions-runner-vps:2.339.0@sha256:fb29f8589717d6b6630e0dd036907a50829bb4a9da2f9a156a0169f6c1f68675
+        image: ghcr.io/shelken/actions-runner-vps:0.2.1@sha256:2d1220c4585aac6ea599547f5aadacfe5bf405b9256eb1efee26b3e63fed26b0
         command:
           - /home/runner/run.sh
+        env:
+          # 将工具与包管理缓存定向到本地持久化 PVC，跨 Job 与跨仓库复用
+          - name: RUNNER_TOOL_CACHE
+            value: /cache/toolcache
+          - name: XDG_CACHE_HOME
+            value: /cache/xdg
+          - name: MISE_DATA_DIR
+            value: /cache/mise/data
+          - name: MISE_CACHE_DIR
+            value: /cache/mise/cache
+          - name: UV_CACHE_DIR
+            value: /cache/uv
+          - name: PIP_CACHE_DIR
+            value: /cache/pip
+          - name: GOMODCACHE
+            value: /cache/gomod
+          - name: GOCACHE
+            value: /cache/gobuild
+          - name: CARGO_HOME
+            value: /cache/cargo
+          - name: BUN_INSTALL_CACHE_DIR
+            value: /cache/bun
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -53,3 +75,10 @@ template:
           limits:
             cpu: "1500m"
             memory: 6Gi
+        volumeMounts:
+          - name: cache
+            mountPath: /cache
+    volumes:
+      - name: cache
+        persistentVolumeClaim:
+          claimName: vps-oc-arm-runner-cache
