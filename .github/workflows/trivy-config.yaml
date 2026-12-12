@@ -1,0 +1,117 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Trivy Config
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - k8s/**
+      - .github/workflows/trivy-config.yaml
+  pull_request:
+    branches: ["main"]
+    paths:
+      - k8s/**
+      - .github/workflows/trivy-config.yaml
+  schedule:
+    - cron: "37 3 * * 1"
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  scan-pr:
+    if: github.event_name == 'pull_request'
+    name: Trivy Config (PR)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Scan Kubernetes manifests
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: k8s
+          severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
+          format: sarif
+          output: trivy-config.sarif
+          exit-code: "0"
+          hide-progress: true
+
+      - name: Normalize SARIF paths and verify output
+        run: |
+          set -euo pipefail
+          # upload-sarif computes fingerprints from repo root and ignores uriBaseId,
+          # so rewrite k8s-relative URIs to repo-root-relative paths.
+          jq --arg root "file://${PWD}/" '
+            .runs |= map(
+              (if .originalUriBaseIds.ROOTPATH.uri then .originalUriBaseIds.ROOTPATH.uri = $root else . end)
+              | (.results[]?.locations[]?.physicalLocation.artifactLocation.uri |=
+                  if type == "string" and length > 0 and (startswith("k8s/") | not) then "k8s/" + . else . end)
+            )
+          ' trivy-config.sarif > trivy-config.sarif.tmp
+          mv trivy-config.sarif.tmp trivy-config.sarif
+
+          jq -e '.runs[0].results | type == "array"' trivy-config.sarif >/dev/null
+          while IFS= read -r uri; do
+            test -f "$uri"
+          done < <(jq -r '.runs[].results[]?.locations[]?.physicalLocation.artifactLocation.uri | select(type == "string" and length > 0)' trivy-config.sarif | sort -u)
+          count="$(jq '.runs[0].results | length' trivy-config.sarif)"
+          echo "Trivy config scan (CRITICAL/HIGH): ${count} finding(s)." >> "$GITHUB_STEP_SUMMARY"
+
+  scan:
+    if: github.event_name != 'pull_request'
+    name: Trivy Config (Security)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # https://github.com/github/codeql-action/tree/main/upload-sarif
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Scan Kubernetes manifests
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: k8s
+          severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
+          format: sarif
+          output: trivy-config.sarif
+          exit-code: "0"
+          hide-progress: true
+
+      - name: Normalize SARIF paths to repository root
+        run: |
+          set -euo pipefail
+          jq --arg root "file://${PWD}/" '
+            .runs |= map(
+              (if .originalUriBaseIds.ROOTPATH.uri then .originalUriBaseIds.ROOTPATH.uri = $root else . end)
+              | (.results[]?.locations[]?.physicalLocation.artifactLocation.uri |=
+                  if type == "string" and length > 0 and (startswith("k8s/") | not) then "k8s/" + . else . end)
+            )
+          ' trivy-config.sarif > trivy-config.sarif.tmp
+          mv trivy-config.sarif.tmp trivy-config.sarif
+
+      - name: Upload to GitHub Security
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-config.sarif
+          category: trivy-config
