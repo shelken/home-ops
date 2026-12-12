@@ -1,0 +1,10 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+# 新增仓库只需在本文件追加一份最小 HelmRelease（公共 chartRef / valuesFrom / 调度 / 隔离策略由同目录 kustomization.yaml 统一注入）
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nix-config
+spec:
+  values:
+    githubConfigUrl: https://github.com/shelken/nix-config

@@ -1,0 +1,41 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./ocirepository.yaml
+  - ./externalsecret.yaml
+  - ./networkpolicy.yaml
+  - ./repos.yaml
+configMapGenerator:
+  - name: vps-oc-arm-runner-values
+    files:
+      - values.yaml=values.yaml
+configurations:
+  - kustomizeconfig.yaml
+patches:
+  - target:
+      group: helm.toolkit.fluxcd.io
+      version: v2
+      kind: HelmRelease
+    patch: |-
+      apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      metadata:
+        name: all
+      spec:
+        interval: 1h
+        timeout: 5m
+        chartRef:
+          kind: OCIRepository
+          name: gha-runner-scale-set
+        install:
+          remediation:
+            retries: -1
+        upgrade:
+          cleanupOnFail: true
+          remediation:
+            retries: 3
+        valuesFrom:
+          - kind: ConfigMap
+            name: vps-oc-arm-runner-values
