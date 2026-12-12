@@ -1,0 +1,87 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/v1/persistentvolumeclaim_v1.json
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vps-oc-arm-runner-cache
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: openebs-hostpath
+  resources:
+    requests:
+      storage: 15Gi
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/batch/cronjob_v1.json
+# openebs-hostpath 未启用 ext4 prjquota，每周清理 14 天未修改的缓存防止占满 vps-oc-arm 磁盘触发 kubelet 驱逐
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vps-oc-arm-runner-cache-gc
+spec:
+  # UTC 周六 20:00（北京时间周日 04:00）
+  schedule: "0 20 * * 6"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: OnFailure
+          nodeSelector:
+            node-type: remote
+          tolerations:
+            - key: node-type
+              operator: Equal
+              value: remote
+              effect: NoSchedule
+          affinity:
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      runner-pool: vps-oc-arm
+                  topologyKey: kubernetes.io/hostname
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+            runAsGroup: 1001
+            fsGroup: 1001
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: gc
+              image: docker.io/library/busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db86e5fa4
+              command:
+                - /bin/sh
+                - -eu
+                - -c
+                - |
+                  du -sh /cache || true
+                  find /cache -mindepth 2 -type f -mtime +14 -delete
+                  find /cache -mindepth 2 -type d -empty -delete
+                  du -sh /cache || true
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  cpu: 200m
+                  memory: 64Mi
+              volumeMounts:
+                - name: cache
+                  mountPath: /cache
+          volumes:
+            - name: cache
+              persistentVolumeClaim:
+                claimName: vps-oc-arm-runner-cache
