@@ -1,0 +1,100 @@
+---
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+
+set: [pipefail]
+
+tasks:
+  ensure-running:
+    internal: true
+    silent: true
+    requires:
+      vars: ["CLUSTER"]
+    cmd: |
+      set -euo pipefail
+      ready=$(kubectl --context "{{.CLUSTER}}" get sts simbox -n default -o jsonpath='{.status.readyReplicas}' 2>/dev/null || true)
+      if [ "${ready:-0}" -lt 1 ]; then
+        echo "simbox 未就绪，请先运行: task simbox:start CLUSTER={{.CLUSTER}}" >&2
+        exit 1
+      fi
+
+  start:
+    silent: true
+    desc: "按需启动 simbox 并等待 Ready（必传 CLUSTER=<cluster>）"
+    requires:
+      vars: ["CLUSTER"]
+    cmd: |
+      set -euo pipefail
+      replicas=$(kubectl --context "{{.CLUSTER}}" get sts simbox -n default -o jsonpath='{.spec.replicas}')
+      ready=$(kubectl --context "{{.CLUSTER}}" get sts simbox -n default -o jsonpath='{.status.readyReplicas}')
+      if [ "${replicas:-0}" -ge 1 ] && [ "${ready:-0}" -ge 1 ]; then
+        echo "simbox 已在运行（replicas=${replicas}, ready=${ready}）"
+        exit 0
+      fi
+      kubectl --context "{{.CLUSTER}}" scale sts/simbox -n default --replicas=1
+      kubectl --context "{{.CLUSTER}}" rollout status sts/simbox -n default --timeout=300s
+
+  stop:
+    silent: true
+    desc: "按需停止 simbox 并等待 Pod 终止（必传 CLUSTER=<cluster>）"
+    requires:
+      vars: ["CLUSTER"]
+    cmd: |
+      set -euo pipefail
+      replicas=$(kubectl --context "{{.CLUSTER}}" get sts simbox -n default -o jsonpath='{.spec.replicas}')
+      if [ "${replicas:-0}" -eq 0 ] && ! kubectl --context "{{.CLUSTER}}" get pod simbox-0 -n default >/dev/null 2>&1; then
+        echo "simbox 已处于停止状态"
+        exit 0
+      fi
+      kubectl --context "{{.CLUSTER}}" scale sts/simbox -n default --replicas=0
+      kubectl --context "{{.CLUSTER}}" wait --for=delete pod/simbox-0 -n default --timeout=120s 2>/dev/null || true
+
+  status:
+    silent: true
+    desc: "查看 simbox Web 控制台访问链接（含 token）与 GPU 状态（必传 CLUSTER=<cluster>）"
+    requires:
+      vars: ["CLUSTER"]
+    cmds:
+      - task: ensure-running
+        vars:
+          CLUSTER: "{{.CLUSTER}}"
+      - |
+        set -euo pipefail
+        host=$(kubectl --context "{{.CLUSTER}}" get httproute simbox -n default -o jsonpath='{.spec.hostnames[0]}' 2>/dev/null || true)
+        token=$(kubectl --context "{{.CLUSTER}}" exec -n default simbox-0 -- python3 -c 'import json, os; print(json.load(open(os.environ["XDG_RUNTIME_DIR"] + "/x86sim-serve.json"))["control_token"])')
+        if [ -n "${host}" ]; then
+          echo "envoy-internal (control): https://${host}/?t=${token}"
+          echo "envoy-internal (MCP):     https://${host}/mcp"
+          echo
+        fi
+        kubectl --context "{{.CLUSTER}}" exec -n default simbox-0 -- sh -c '"$SIMBOX_X86SIM_BIN" serve status'
+        echo
+        kubectl --context "{{.CLUSTER}}" exec -n default simbox-0 -- simbox native gpus
+
+  download-xcode:
+    silent: true
+    desc: "在容器内通过 CLI 登录 Apple ID 下载 Xcode.xip（仅首次初始化，必传 CLUSTER=<cluster>）"
+    interactive: true
+    requires:
+      vars: ["CLUSTER"]
+    cmds:
+      - task: ensure-running
+        vars:
+          CLUSTER: "{{.CLUSTER}}"
+      - |
+        set -euo pipefail
+        kubectl --context "{{.CLUSTER}}" exec -it -n default simbox-0 -- sh -c '"$SIMBOX_X86SIM_BIN" account download-xcode'
+
+  shell:
+    silent: true
+    desc: "进入 simbox-0 容器交互式终端（必传 CLUSTER=<cluster>）"
+    interactive: true
+    requires:
+      vars: ["CLUSTER"]
+    cmds:
+      - task: ensure-running
+        vars:
+          CLUSTER: "{{.CLUSTER}}"
+      - |
+        set -euo pipefail
+        kubectl --context "{{.CLUSTER}}" exec -it -n default simbox-0 -- bash

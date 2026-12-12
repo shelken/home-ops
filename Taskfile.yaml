@@ -11,6 +11,7 @@ includes:
   kopia: .taskfile/kopia.yaml
   kopiur: .taskfile/kopiur.yaml
   k8s: .taskfile/k8s.yaml
+  simbox: .taskfile/simbox.yaml
 
 tasks:
   default:
