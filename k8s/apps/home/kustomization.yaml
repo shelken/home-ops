@@ -3,6 +3,7 @@ kind: Kustomization
 components:
   - ../../components/cluster-settings/home
 resources:
+  - ./actions-runner-system
   - ./cert-manager
   - ./kube-system
   - ./external-secrets
