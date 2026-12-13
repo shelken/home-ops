@@ -40,6 +40,9 @@ spec:
         size: 40Gi
       podLabels: {}
       retentionPeriod: 14d
+      extraArgs:
+        # OpenWrt RFC3164 syslog 不含时区，按集群时区解析避免时间偏移
+        syslog.timezone: "${TIMEZONE}"
       route:
         enabled: true
         hostnames:
@@ -67,5 +70,9 @@ spec:
         servicePort: 9428
       serviceMonitor:
         enabled: true
+      syslog:
+        tcp:
+          - name: syslog-tcp
+            value: ":1514"
     dashboards:
       enabled: true
