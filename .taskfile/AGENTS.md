@@ -17,7 +17,7 @@
 - **最少代码**：先证明用更少代码能达到目的；能一行 kubectl/yq 解决的，不写多层封装；共享脚本保持小 CLI，避免 source 样板与未使用的子命令
 - **幂等与安全**：启停类任务对已达目标状态应跳过（如服务已在运行）；破坏性步骤（强制 stop 之类）允许失败继续或有明确回退
 - **fail-fast 与原子写入**：shell 脚本与多行命令显式启用 `set -euo pipefail`，关键步骤不得忽略错误继续执行；写文件先落临时文件再原子 `mv` 替换
-- **单集群默认 `home` 与环境变量覆盖**：当前日常仅运行 `home` 单集群（见根 `AGENTS.md` 与 ADR-0014），`home` 专属任务直接固定 `--context home`，仅兼顾冷备模板的引导/校验类任务保留可选 `CLUSTER`（默认 `home`）；`go-task` 的 task 级 `env:` 不会覆盖外层 shell 已导出的同名变量，覆盖环境变量须在命令行内显式传参或行内赋值（如 `KUBECONFIG=... cmd`）
+- **单集群固定 `home` 与环境变量覆盖**：本仓库仅运行 `home` 单集群（见根 `AGENTS.md` 与 ADR-0014），task 直接固定 `--context home`，不引入 `CLUSTER` 参数或 `default "home"` 兜底；`go-task` 的 task 级 `env:` 不会覆盖外层 shell 已导出的同名变量，覆盖环境变量须在命令行内显式传参或行内赋值（如 `KUBECONFIG=... cmd`）
 - **显式指定集群 context**：所有 `kubectl`、`flux`、`helm`、`helmfile` 调用必须显式传 `--context`（或 `--kube-context`），不得依赖 kubeconfig 的默认 `current-context`（规范详见根 `CODING_STANDARDS.md`）
 - **互逆操作**：成对的 stop/start 必须按逆序成对实现；stop 多做的每一步，start 都要有对应恢复（如等服务 Ready）
 - **对外暴露最小化**：`task --list` 只展示会直接执行的入口；仅被其他 task 组合调用的子步骤、纯调试/极少手跑的工具一律 `internal: true`（仍可被依赖调用，也可显式 `task ns:name` 跑）
@@ -37,5 +37,5 @@
 - [ ] 是否用了最小实现，而不是提前抽象？
 - [ ] 子步骤 / 调试 task 是否已 `internal: true`，`--list` 是否只剩入口？
 - [ ] shell 命令是否 fail-fast（`set -euo pipefail`），写文件是否临时文件原子替换？
-- [ ] 是否避免对 `home` 单集群任务要求必传 `CLUSTER`，且无 task 级 `env:` 覆写外层变量？
+- [ ] 是否直接固定 `--context home`（无 `CLUSTER` 参数与 `default "home"`），且无 task 级 `env:` 覆写外层变量？
 - [ ] 所有 `kubectl` / `flux` / `helm` / `helmfile` 是否均显式传入 `--context` 或 `--kube-context`？

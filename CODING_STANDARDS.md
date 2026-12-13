@@ -12,7 +12,7 @@
 Task 目录约定与检查清单见 [.taskfile/AGENTS.md](.taskfile/AGENTS.md)
 
 - 所有 task 命令与脚本必须 fail-fast：shell 脚本与多行命令显式启用 `set -euo pipefail`，关键步骤禁止忽略错误继续执行；写文件先落临时文件再原子 `mv` 替换
-- 单集群默认与环境变量覆盖：日常仅运行 `home` 单集群（见 `AGENTS.md` 与 ADR-0014），`home` 专属 task 直接固定 `--context home`，仅兼容冷备模板的引导/校验类 task 保留可选 `CLUSTER`（默认 `home`）；`go-task` 的 task 级 `env:` 不会覆盖外层 shell 已导出的同名变量，覆盖环境变量必须在命令行内显式传参或行内赋值（如 `KUBECONFIG=... cmd`）
+- 单集群固定与环境变量覆盖：本仓库仅运行 `home` 单集群（见 `AGENTS.md` 与 ADR-0014），task 直接固定 `--context home`，不引入 `CLUSTER` 参数或 `default "home"` 兜底；`go-task` 的 task 级 `env:` 不会覆盖外层 shell 已导出的同名变量，覆盖环境变量必须在命令行内显式传参或行内赋值（如 `KUBECONFIG=... cmd`）
 - 所有 `kubectl`、`flux`、`helm`、`helmfile` 调用必须显式指定 `--context`（或 `--kube-context`），不得依赖 kubeconfig 的默认 `current-context`（详见 `AGENTS.md`）
 
 ## 目录与模块归属

@@ -7,15 +7,13 @@ shopt: [globstar]
 
 tasks:
   validate-schemas:
-    desc: "渲染 k8s/clusters/<CLUSTER> 并按 CRD schema 严格校验（[CLUSTER=home]）"
-    vars:
-      CLUSTER: '{{.CLUSTER | default "home"}}'
+    desc: "渲染 k8s/clusters/home 并按 CRD schema 严格校验"
     cmds:
       - |
         set -euo pipefail
         rendered=$(mktemp)
         trap 'rm -f "$rendered"' EXIT
-        flate build --path "{{.ROOT_DIR}}/k8s/clusters/{{.CLUSTER}}" \
+        flate build --path "{{.ROOT_DIR}}/k8s/clusters/home" \
           --supply "{{.ROOT_DIR}}/.github/flate/inputs.yaml" \
           --skip-kinds Secret > "$rendered"
         "{{.ROOT_DIR}}/scripts/validate-schemas.sh" "$rendered"

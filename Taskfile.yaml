@@ -20,10 +20,9 @@ tasks:
 
   init-crd:
     silent: true
-    desc: "初始化集群 CRD（[CLUSTER=home]）"
+    desc: "初始化 home 集群 CRD"
     vars:
-      CLUSTER: '{{.CLUSTER | default "home"}}'
-      KUBECONFIG_FILE: '{{if eq .CLUSTER "home"}}{{.HOME}}/.kube/home-ops.yaml{{else}}{{.HOME}}/.kube/home-ops-{{.CLUSTER}}.yaml{{end}}'
+      KUBECONFIG_FILE: "{{.HOME}}/.kube/home-ops.yaml"
       CRDS_FILE: "bootstrap/crds.yaml"
     preconditions:
       - sh: test -f "{{.KUBECONFIG_FILE}}"
@@ -34,15 +33,14 @@ tasks:
       set -euo pipefail
       helmfile -f "{{.CRDS_FILE}}" template -q \
         | yq ea -r -e 'select(.kind == "CustomResourceDefinition")' \
-        | kubectl --kubeconfig "{{.KUBECONFIG_FILE}}" --context "{{.CLUSTER}}" apply --server-side --field-manager bootstrap --force-conflicts -f -
+        | kubectl --kubeconfig "{{.KUBECONFIG_FILE}}" --context home apply --server-side --field-manager bootstrap --force-conflicts -f -
 
   init:
     silent: true
-    desc: "初始化集群密钥与 Flux（[CLUSTER=home]）"
+    desc: "初始化 home 集群密钥与 Flux"
     vars:
-      CLUSTER: '{{.CLUSTER | default "home"}}'
-      KUBECONFIG_FILE: '{{if eq .CLUSTER "home"}}{{.HOME}}/.kube/home-ops.yaml{{else}}{{.HOME}}/.kube/home-ops-{{.CLUSTER}}.yaml{{end}}'
-      HELMFILE: 'bootstrap/helmfile{{if ne .CLUSTER "home"}}-{{.CLUSTER}}{{end}}.yaml'
+      KUBECONFIG_FILE: "{{.HOME}}/.kube/home-ops.yaml"
+      HELMFILE: "bootstrap/helmfile.yaml"
     preconditions:
       - sh: test -f "{{.KUBECONFIG_FILE}}"
         msg: "缺少 {{.KUBECONFIG_FILE}}"
@@ -50,9 +48,7 @@ tasks:
         msg: "缺少 {{.HELMFILE}}"
     cmds:
       - task: secret:bootstrap
-        vars:
-          CLUSTER: "{{.CLUSTER}}"
-      - cmd: KUBECONFIG="{{.KUBECONFIG_FILE}}" helmfile --kube-context "{{.CLUSTER}}" --file "{{.HELMFILE}}" sync --hide-notes
+      - cmd: KUBECONFIG="{{.KUBECONFIG_FILE}}" helmfile --kube-context home --file "{{.HELMFILE}}" sync --hide-notes
 
   show-route:
     desc: "显示 home 集群 Gateway、HTTPRoute 与路径映射"
