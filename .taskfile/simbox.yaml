@@ -71,12 +71,53 @@ tasks:
       - task: ensure-running
       - |
         set -euo pipefail
-        args=()
-        [ -n {{.BUILD | shellQuote}} ] && args+=(--build {{.BUILD | shellQuote}})
+        build={{.BUILD | shellQuote}}
         case {{.FORCE | shellQuote}} in
-          1|true|yes) args+=(--force) ;;
+          1|true|yes) force=1 ;;
+          *) force="" ;;
         esac
-        python3 "{{.ROOT_DIR}}/k8s/apps/common/default/simbox/sync-assets.py" "${args[@]}"
+
+        if [ -n "$force" ] || ! kubectl --context home exec -n default simbox-0 -- sh -c 'test -f "$XDG_DATA_HOME/x86sim/applesim/stamp.json"'; then
+          pkg=$(xcode-select -p)
+          pkg="${pkg%/Developer}/Resources/Packages/XcodeSystemResources.pkg"
+          [ -f "$pkg" ] || { echo "未找到 XcodeSystemResources.pkg: $pkg" >&2; exit 1; }
+          kubectl --context home cp "$pkg" default/simbox-0:/tmp/XcodeSystemResources.pkg
+          kubectl --context home exec -n default simbox-0 -- sh -eu -c 'trap "rm -f /tmp/XcodeSystemResources.pkg" EXIT; "$SIMBOX_X86SIM_BIN" ctl xip applesim /tmp/XcodeSystemResources.pkg'
+        fi
+
+        meta=$(xcrun simctl runtime list -j | jq -er --arg b "$build" '
+          [.[] | select(.platformIdentifier == "com.apple.platform.iphonesimulator" and .state == "Ready" and (.supportedArchitectures | index("arm64")) and (.version | startswith("27.")) and ($b == "" or .build == $b))]
+          | if length == 1 then .[0] | "\(.version)\t\(.build)\t\(.runtimeBundlePath)"
+            else error("请显式指定 BUILD=<build>，本机可用: " + (map("\(.build)(\(.version))") | join(", "))) end
+        ')
+        IFS=$'\t' read -r ver build src <<< "$meta"
+        bundle=${src##*/}
+        dst="/data/simbox/xdg/data/x86sim/runtimes/ios-${ver}-${build}-arm64"
+        rt="$dst.tmp/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes"
+        rr="$rt/$bundle/Contents/Resources/RuntimeRoot"
+
+        if [ -n "$force" ] || ! kubectl --context home exec -n default simbox-0 -- test -d "$dst/RuntimeRoot"; then
+          trap 'kubectl --context home exec -n default simbox-0 -- rm -rf "$dst.tmp" >/dev/null 2>&1 || true' EXIT
+          kubectl --context home exec -n default simbox-0 -- sh -eu -c 'rm -rf "$1" && mkdir -p "$2"' _ "$dst.tmp" "$rt"
+          # 跳过仅 _modelmanagerd 可读的空目录，流式压缩直落 PVC（绕开 2Gi /tmp 限制）
+          tar --disable-copyfile --no-xattrs --exclude='*/private/var/db/modelmanagerd' -C "${src%/*}" -cf - "$bundle" | gzip -1 \
+            | kubectl --context home exec -i -n default simbox-0 -- tar -xzf - -C "$rt"
+          # 补回空目录并把绝对符号链接转为相对 RuntimeRoot 的路径，随后原子切入目标目录
+          kubectl --context home exec -i -n default simbox-0 -- python3 - "$dst" "$dst.tmp" "$rr" <<'PY'
+        import os, shutil, sys
+        dst, tmp, root = sys.argv[1:]
+        os.makedirs(os.path.join(root, "private/var/db/modelmanagerd"), exist_ok=True)
+        os.symlink(os.path.relpath(root, tmp), os.path.join(tmp, "RuntimeRoot"))
+        for dp, dn, fn in os.walk(root):
+            for p in (os.path.join(dp, n) for n in dn + fn):
+                if os.path.islink(p) and (t := os.readlink(p)).startswith("/"):
+                    os.unlink(p)
+                    os.symlink(os.path.normpath(os.path.join(os.path.relpath(root, dp), t.lstrip("/"))), p)
+        shutil.rmtree(dst, ignore_errors=True)
+        os.rename(tmp, dst)
+        PY
+        fi
+        kubectl --context home exec -n default simbox-0 -- simbox native status || true
 
   shell:
     silent: true
