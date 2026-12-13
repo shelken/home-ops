@@ -61,15 +61,22 @@ tasks:
         echo
         kubectl --context home exec -n default simbox-0 -- simbox native gpus
 
-  download-xcode:
+  sync:
     silent: true
-    desc: "在容器内通过 CLI 登录 Apple ID 下载 Xcode.xip（仅首次初始化）"
-    interactive: true
+    desc: "从本机 Xcode 同步 Simulator 组件与 iOS 27.x Runtime 到容器（[BUILD=<build>] [FORCE=1]）"
+    vars:
+      BUILD: '{{.BUILD | default ""}}'
+      FORCE: '{{.FORCE | default ""}}'
     cmds:
       - task: ensure-running
       - |
         set -euo pipefail
-        kubectl --context home exec -it -n default simbox-0 -- sh -c '"$SIMBOX_X86SIM_BIN" account download-xcode'
+        args=()
+        [ -n {{.BUILD | shellQuote}} ] && args+=(--build {{.BUILD | shellQuote}})
+        case {{.FORCE | shellQuote}} in
+          1|true|yes) args+=(--force) ;;
+        esac
+        python3 "{{.ROOT_DIR}}/k8s/apps/common/default/simbox/sync-assets.py" "${args[@]}"
 
   shell:
     silent: true
