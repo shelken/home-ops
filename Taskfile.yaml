@@ -20,10 +20,9 @@ tasks:
 
   init-crd:
     silent: true
-    desc: "初始化集群 CRD（必传 CLUSTER=<cluster>）"
-    requires:
-      vars: ["CLUSTER"]
+    desc: "初始化集群 CRD（[CLUSTER=home]）"
     vars:
+      CLUSTER: '{{.CLUSTER | default "home"}}'
       KUBECONFIG_FILE: '{{if eq .CLUSTER "home"}}{{.HOME}}/.kube/home-ops.yaml{{else}}{{.HOME}}/.kube/home-ops-{{.CLUSTER}}.yaml{{end}}'
       CRDS_FILE: "bootstrap/crds.yaml"
     preconditions:
@@ -39,10 +38,9 @@ tasks:
 
   init:
     silent: true
-    desc: "初始化集群密钥与 Flux（必传 CLUSTER=<cluster>）"
-    requires:
-      vars: ["CLUSTER"]
+    desc: "初始化集群密钥与 Flux（[CLUSTER=home]）"
     vars:
+      CLUSTER: '{{.CLUSTER | default "home"}}'
       KUBECONFIG_FILE: '{{if eq .CLUSTER "home"}}{{.HOME}}/.kube/home-ops.yaml{{else}}{{.HOME}}/.kube/home-ops-{{.CLUSTER}}.yaml{{end}}'
       HELMFILE: 'bootstrap/helmfile{{if ne .CLUSTER "home"}}-{{.CLUSTER}}{{end}}.yaml'
     preconditions:
@@ -57,13 +55,11 @@ tasks:
       - cmd: KUBECONFIG="{{.KUBECONFIG_FILE}}" helmfile --kube-context "{{.CLUSTER}}" --file "{{.HELMFILE}}" sync --hide-notes
 
   show-route:
-    desc: "显示 Gateway、HTTPRoute 与路径映射（必传 CLUSTER=<cluster>）"
+    desc: "显示 home 集群 Gateway、HTTPRoute 与路径映射"
     silent: true
-    requires:
-      vars: ["CLUSTER"]
     cmd: |
       set -euo pipefail
-      kubectl --context "{{.CLUSTER}}" get httproutes --all-namespaces -o json | jq -r '
+      kubectl --context home get httproutes --all-namespaces -o json | jq -r '
       .items[] |
       {
         namespace: .metadata.namespace,

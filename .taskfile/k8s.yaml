@@ -6,10 +6,11 @@ set: [pipefail]
 
 tasks:
   kubeconfig:
-    desc: "从 k3s 节点拉取 kubeconfig（如 task k8s:kubeconfig CLUSTER=home HOST=<ssh-alias>）"
+    desc: "从 k3s 节点拉取 kubeconfig（HOST=<ssh-alias> [CLUSTER=home]）"
     requires:
-      vars: ["CLUSTER", "HOST"]
+      vars: ["HOST"]
     vars:
+      CLUSTER: '{{.CLUSTER | default "home"}}'
       SSH_USER: '{{.SSH_USER | default "root"}}'
       KUBECONFIG_FILE: '{{if eq .CLUSTER "home"}}{{.HOME}}/.kube/home-ops.yaml{{else}}{{.HOME}}/.kube/home-ops-{{.CLUSTER}}.yaml{{end}}'
     cmds:

@@ -85,7 +85,7 @@ Homelab GitOps 仓库，声明式管理 Kubernetes 集群、基础设施、应�
 ## 工作原则
 
 - 常规变更走 Git 与 Flux，不直接 `kubectl apply`
-- kubeconfig 不设默认 `current-context`，执行 `kubectl` / `flux` / `helm` 时显式指定 `--context home`，Task 命令显式传入 `CLUSTER=<cluster>`
+- kubeconfig 不设默认 `current-context`，执行 `kubectl` / `flux` / `helm` 时显式指定 `--context home`
 - 资源删除必须先确认目标和影响范围
 - 本地未提交与未推送的文件不代表集群状态
 - 启用或禁用集群应用时，同步更新 `.renovate/packageRules.json5` 中的 Disabled Packages
@@ -97,7 +97,7 @@ Homelab GitOps 仓库，声明式管理 Kubernetes 集群、基础设施、应�
 ```bash
 mise install && mise run setup   # 安装 CLI、git hooks 与项目内 krew 插件
 task --list                      # 查看全部 Task（未激活 mise 时加 mise exec --）
-task show-route CLUSTER=home     # 查看网关与 HTTPRoute 映射
+task show-route                  # 查看网关与 HTTPRoute 映射
 ```
 
 更多命令见 [`Taskfile.yaml`](Taskfile.yaml) 和 [`.taskfile/`](.taskfile/)

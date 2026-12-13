@@ -7,9 +7,9 @@ shopt: [globstar]
 
 tasks:
   validate-schemas:
-    desc: "渲染 k8s/clusters/<CLUSTER> 并按 CRD schema 严格校验（必传 CLUSTER=<cluster>）"
-    requires:
-      vars: ["CLUSTER"]
+    desc: "渲染 k8s/clusters/<CLUSTER> 并按 CRD schema 严格校验（[CLUSTER=home]）"
+    vars:
+      CLUSTER: '{{.CLUSTER | default "home"}}'
     cmds:
       - |
         set -euo pipefail
