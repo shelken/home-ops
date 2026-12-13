@@ -1,8 +1,9 @@
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+kind: Role
 metadata:
   name: barman-cloud
+  namespace: database
 rules:
   - apiGroups: [""]
     resources: ["configmaps"]
@@ -28,16 +29,20 @@ rules:
   - apiGroups: ["postgresql.cnpg.io"]
     resources: ["backups"]
     verbs: ["get", "list", "watch"]
+  - apiGroups: ["postgresql.cnpg.io"]
+    resources: ["clusters/finalizers"]
+    verbs: ["update"]
   - apiGroups: ["rbac.authorization.k8s.io"]
     resources: ["rolebindings", "roles"]
     verbs: ["create", "get", "list", "patch", "update", "watch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+kind: RoleBinding
 metadata:
   name: barman-cloud
+  namespace: database
 roleRef:
-  kind: ClusterRole
+  kind: Role
   name: barman-cloud
   apiGroup: rbac.authorization.k8s.io
 subjects:

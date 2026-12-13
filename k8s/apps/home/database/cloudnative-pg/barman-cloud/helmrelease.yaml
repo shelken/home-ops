@@ -37,6 +37,8 @@ spec:
               - --server-address=:9090
             env:
               SIDECAR_IMAGE: ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar:${SIDECAR_IMAGE_VERSION}
+              # 限制 informer cache 仅监听 database 命名空间，配合命名空间级 Role 实现最小权限
+              WATCH_NAMESPACE: database
             probes:
               liveness:
                 enabled: true

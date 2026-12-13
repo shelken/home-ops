@@ -1,0 +1,6 @@
+---
+misconfigurations:
+  - id: KSV-0108
+    paths:
+      - apps/home/network/tailscale/proxy/node-vps.yaml
+    statement: Tailscale Operator egress proxy requires an ExternalName Service placeholder

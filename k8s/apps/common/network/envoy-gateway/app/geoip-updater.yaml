@@ -74,6 +74,12 @@ spec:
           volumeMounts:
             - name: geoip-storage
               mountPath: /geoip
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
       volumes:
         - name: geoip-storage
           hostPath:
