@@ -22,13 +22,7 @@
   // main 未要求分支保持最新，behind-base-branch 会在 main 每次前进后重基并重跑所有开放 PR
   rebaseWhen: "conflicted",
   ignorePaths: [
-<<<<<<< HEAD
-    "**/*.sops.*",
-    "mise.toml",
     // 停用应用目录（由 scripts/check-renovate.py 与 k8s/apps/ 保持同步）
-=======
-    // 停用应用目录（由 scripts/check-renovate-disabled.py 与 k8s/apps/ 保持同步）
->>>>>>> 018d49b12 (chore(repo): unify mise toolchain versions under Renovate and remove retired SOPS remnants)
     "k8s/apps/default/affine/**",
     "k8s/apps/default/commandcode/**",
     "k8s/apps/default/dozzle/**",

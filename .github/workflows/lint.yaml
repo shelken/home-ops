@@ -34,11 +34,10 @@ jobs:
       # （ubuntu-24.04 的 shellcheck 是 0.9.0）。shellcheck-py 的版本号是 <上游版本>.<打包修订>。
       - name: Install lint tools
         run: |
-          pin() { sed -n "s/^$1 = \"\(.*\)\"/\1/p" mise.toml; }
-          pipx install "yamllint==$(pin yamllint)"
-          pipx install "ruff==$(pin ruff)"
-          pipx install "shellcheck-py==$(pin shellcheck).*"
-          pipx install "ast-grep-cli==$(pin ast-grep)"
+          pipx install "yamllint==$(scripts/mise-version.sh yamllint)"
+          pipx install "ruff==$(scripts/mise-version.sh ruff)"
+          pipx install "shellcheck-py==$(scripts/mise-version.sh shellcheck).*"
+          pipx install "ast-grep-cli==$(scripts/mise-version.sh ast-grep)"
 
       - name: yamllint
         run: yamllint --config-file .yamllint $(git ls-files '*.yaml' '*.yml')

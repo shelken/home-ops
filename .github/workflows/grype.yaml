@@ -55,10 +55,14 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
+      - name: Read flate version
+        id: flate-version
+        run: echo "version=$(pull/scripts/mise-version.sh github:home-operations/flate pull/mise.toml)" >> "$GITHUB_OUTPUT"
+
       - name: Setup flate
         uses: home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
         with:
-          version: "0.7.3"
+          version: "${{ steps.flate-version.outputs.version }}"
           base: ""
           cache: "true"
 
@@ -92,10 +96,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Read flate version
+        id: flate-version
+        run: echo "version=$(scripts/mise-version.sh github:home-operations/flate)" >> "$GITHUB_OUTPUT"
+
       - name: Setup flate
         uses: home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
         with:
-          version: "0.7.3"
+          version: "${{ steps.flate-version.outputs.version }}"
           base: ""
           cache: "true"
 

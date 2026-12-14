@@ -50,10 +50,7 @@ jobs:
 
       - name: Read flate version
         id: flate-version
-        run: |
-          version=$(sed -n 's/^"github:home-operations\/flate" = "\([^"]*\)".*/\1/p' mise.toml)
-          test -n "$version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(scripts/mise-version.sh github:home-operations/flate)" >> "$GITHUB_OUTPUT"
 
       - name: Setup flate
         uses: home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
@@ -88,7 +85,7 @@ jobs:
       - name: Validate against CRD schemas
         if: ${{ !cancelled() }}
         run: |
-          version=$(sed -n 's/^kubeconform = "\(.*\)"/\1/p' mise.toml)
+          version=$(scripts/mise-version.sh kubeconform)
           KUBECONFORM="docker run --rm -i ghcr.io/yannh/kubeconform:v${version}" \
             scripts/validate-schemas.sh rendered.yaml
 
@@ -126,10 +123,7 @@ jobs:
 
       - name: Read flate version
         id: flate-version
-        run: |
-          version=$(sed -n 's/^"github:home-operations\/flate" = "\([^"]*\)".*/\1/p' pull/mise.toml)
-          test -n "$version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(pull/scripts/mise-version.sh github:home-operations/flate pull/mise.toml)" >> "$GITHUB_OUTPUT"
 
       - name: Setup flate
         uses: home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
