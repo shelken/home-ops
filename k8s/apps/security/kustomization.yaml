@@ -5,6 +5,7 @@ namespace: security
 components:
   - ../../components/common
   - ../../components/alerts/alertmanager
+  - ../../components/psa/baseline
 resources:
   - authelia/ks.yaml
   - crowdsec/ks.yaml
@@ -21,13 +22,3 @@ patches:
       - op: add
         path: /metadata/annotations/kopiur.home-operations.com~1privileged-movers
         value: "true"
-  - target:
-      kind: Namespace
-    patch: |-
-      apiVersion: v1
-      kind: Namespace
-      metadata:
-        name: security
-        labels:
-          pod-security.kubernetes.io/audit: baseline
-          pod-security.kubernetes.io/warn: baseline

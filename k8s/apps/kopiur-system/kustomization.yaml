@@ -6,17 +6,7 @@ namespace: kopiur-system
 components:
   - ../../components/common
   - ../../components/alerts/alertmanager
+  - ../../components/psa/restricted
 resources:
   - ./kopiur/ks.yaml
   - ./kopia/ks.yaml
-patches:
-  - target:
-      kind: Namespace
-    patch: |-
-      apiVersion: v1
-      kind: Namespace
-      metadata:
-        name: kopiur-system
-        labels:
-          pod-security.kubernetes.io/audit: restricted
-          pod-security.kubernetes.io/warn: restricted

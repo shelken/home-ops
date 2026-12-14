@@ -155,3 +155,57 @@ invalid:
       name: second
     spec:
       path: ./k8s/apps/default/second/app
+---
+id: cilium-no-empty-ingress-egress
+valid:
+  - |
+    apiVersion: cilium.io/v2
+    kind: CiliumNetworkPolicy
+    metadata:
+      name: runner
+    spec:
+      ingressDeny:
+        - fromEntities:
+            - all
+  - |
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: native
+    spec:
+      policyTypes: [Ingress]
+      ingress: []
+invalid:
+  - |
+    apiVersion: cilium.io/v2
+    kind: CiliumNetworkPolicy
+    metadata:
+      name: runner
+    spec:
+      ingress: []
+  - |
+    apiVersion: cilium.io/v2
+    kind: CiliumClusterwideNetworkPolicy
+    metadata:
+      name: global
+    spec:
+      egress: []
+---
+id: flux-no-lowercase-shell-braces
+valid:
+  - |
+    apiVersion: batch/v1
+    kind: CronJob
+    spec:
+      command:
+        - |
+          echo "$cache_kb"
+          echo "${MAIN_DOMAIN}"
+invalid:
+  - |
+    apiVersion: batch/v1
+    kind: CronJob
+    spec:
+      command:
+        - |
+          echo "${cache_kb:-0}"

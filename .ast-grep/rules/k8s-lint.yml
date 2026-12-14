@@ -264,3 +264,44 @@ rule:
                         has:
                           field: key
                           regex: ^retryInterval$
+---
+id: cilium-no-empty-ingress-egress
+language: yaml
+severity: error
+message: "CiliumNetworkPolicy 中空 ingress: [] / egress: [] 不启用流量限制，请使用 ingressDeny / egressDeny"
+files:
+  - k8s/**/*.yaml
+  - k8s/**/*.yml
+rule:
+  kind: block_mapping_pair
+  all:
+    - has:
+        field: key
+        regex: ^(ingress|egress)$
+    - has:
+        field: value
+        regex: ^\[\s*\]$
+    - inside:
+        kind: document
+        has:
+          kind: block_mapping_pair
+          all:
+            - has:
+                field: key
+                regex: ^kind$
+            - has:
+                field: value
+                regex: ^['"]?Cilium(Clusterwide)?NetworkPolicy['"]?$
+          stopBy: end
+        stopBy: end
+---
+id: flux-no-lowercase-shell-braces
+language: yaml
+severity: error
+message: "Flux Kustomization 默认开启 postBuild 变量替换，YAML 内联脚本中禁止使用小写 ${var}（改用 $var 或 awk），避免被静默展开"
+files:
+  - k8s/apps/**/*.yaml
+  - k8s/apps/**/*.yml
+rule:
+  kind: block_scalar
+  regex: \$\{[a-z_][a-z0-9_]*[:}-]
