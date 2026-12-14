@@ -38,7 +38,7 @@ template:
         type: RuntimeDefault
     containers:
       - name: runner
-        image: ghcr.io/shelken/actions-runner-vps:0.2.1@sha256:2d1220c4585aac6ea599547f5aadacfe5bf405b9256eb1efee26b3e63fed26b0
+        image: ghcr.io/shelken/actions-runner-vps:0.2.2@sha256:276b9a63ec6172c03e5e020c9b54f8f7d829dd285b23379daef1faeac90b1e61
         command:
           - /home/runner/run.sh
         env:
