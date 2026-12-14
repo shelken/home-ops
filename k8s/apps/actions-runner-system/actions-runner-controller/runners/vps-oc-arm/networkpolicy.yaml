@@ -8,8 +8,10 @@ spec:
   endpointSelector:
     matchLabels:
       runner-pool: vps-oc-arm
-  # Runner 仅主动向 GitHub 拉取任务，显式拒绝一切入站连接
-  ingress: []
+  # Runner 仅主动向 GitHub 拉取任务，使用 Cilium ingressDeny 显式拒绝一切入站连接（空 ingress: [] 在 Cilium 中不启用入站限制）
+  ingressDeny:
+    - fromEntities:
+        - all
   egress:
     # 仅允许查询集群 DNS（优先由 CiliumLocalRedirectPolicy 重定向至本机 coredns-remote）
     - toEndpoints:
