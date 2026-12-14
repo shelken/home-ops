@@ -46,3 +46,14 @@ resources:
   - ./smb-volumes/ks.yaml
   # - ./vaultwarden/ks.yaml
   - ./zte-mifi-exporter/ks.yaml
+patches:
+  - target:
+      kind: Namespace
+    patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: default
+        labels:
+          pod-security.kubernetes.io/audit: baseline
+          pod-security.kubernetes.io/warn: baseline

@@ -13,7 +13,7 @@ spec:
       storage: 15Gi
 ---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/batch/cronjob_v1.json
-# openebs-hostpath 未启用 ext4 prjquota，每周清理 14 天未修改的缓存防止占满 vps-oc-arm 磁盘触发 kubelet 驱逐
+# openebs-hostpath 未启用 ext4 prjquota，每周按目录类型分类清理缓存（纯缓存 14 天，工具树 30 天，超 12Gi 水位兜底）防止占满磁盘触发 kubelet 驱逐
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -61,10 +61,49 @@ spec:
                 - -eu
                 - -c
                 - |
-                  du -sh /cache || true
-                  find /cache -mindepth 2 -type f -mtime +14 -delete
-                  find /cache -mindepth 2 -type d -empty -delete
-                  du -sh /cache || true
+                  du -sh /cache /cache/* 2>/dev/null || true
+
+                  # 1. 纯缓存目录：按文件 14 天未修改清理，并移除空目录
+                  for d in /cache/uv /cache/pip /cache/gobuild /cache/bun /cache/mise/cache /cache/xdg; do
+                    [ -d "$d" ] || continue
+                    find "$d" -type f -mtime +14 -delete
+                    find "$d" -mindepth 1 -type d -empty -delete
+                  done
+
+                  # 2. 工具链与只读版本树：按 <tool>/<version> 整体判断（整目录近 30 天无修改才删除），避免拆散工具文件与符号链接
+                  for base in /cache/toolcache /cache/mise/data/installs; do
+                    [ -d "$base" ] || continue
+                    for tool_dir in "$base"/*; do
+                      [ -d "$tool_dir" ] && [ ! -L "$tool_dir" ] || continue
+                      for ver_dir in "$tool_dir"/*; do
+                        [ -d "$ver_dir" ] && [ ! -L "$ver_dir" ] || continue
+                        if [ -z "$(find "$ver_dir" -type f -mtime -30 2>/dev/null | head -n 1)" ]; then
+                          rm -rf "$ver_dir"
+                        fi
+                      done
+                      for item in "$tool_dir"/*; do
+                        if [ -L "$item" ] && [ ! -e "$item" ]; then
+                          rm -f "$item"
+                        fi
+                      done
+                      rmdir "$tool_dir" 2>/dev/null || true
+                    done
+                  done
+
+                  # 3. cargo registry 缓存：仅清理 30 天未动索引/压缩包，保留 /cache/cargo/bin
+                  for d in /cache/cargo/registry/cache /cache/cargo/registry/src; do
+                    [ -d "$d" ] || continue
+                    find "$d" -type f -mtime +30 -delete
+                    find "$d" -mindepth 1 -type d -empty -delete
+                  done
+
+                  # 4. 水位兜底：总占用超 12Gi (12582912 KiB) 时整体清理只读模块树，防止无限增长
+                  cache_kb=$(du -sk /cache | awk 'NR==1 {n=$1} END {print n+0}')
+                  if [ "$cache_kb" -gt 12582912 ]; then
+                    rm -rf /cache/gomod /cache/cargo/registry
+                  fi
+
+                  du -sh /cache /cache/* 2>/dev/null || true
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true

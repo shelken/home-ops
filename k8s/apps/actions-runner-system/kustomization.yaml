@@ -8,3 +8,14 @@ components:
   - ../../components/alerts/alertmanager
 resources:
   - ./actions-runner-controller/ks.yaml
+patches:
+  - target:
+      kind: Namespace
+    patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: actions-runner-system
+        labels:
+          pod-security.kubernetes.io/audit: restricted
+          pod-security.kubernetes.io/warn: restricted
