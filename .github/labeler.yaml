@@ -2,8 +2,7 @@
 area/apps:
   - changed-files:
       - any-glob-to-any-file:
-          - k8s/apps/common/default/**/*
-          - k8s/apps/*/default/**/*
+          - k8s/apps/default/**/*
 
 area/github:
   - changed-files:
@@ -13,20 +12,21 @@ area/github:
 area/infra:
   - changed-files:
       - any-glob-to-any-file:
-          - k8s/apps/*/cert-manager/**/*
-          - k8s/apps/*/database/**/*
-          - k8s/apps/*/external-secrets/**/*
-          - k8s/apps/*/flux-system/**/*
-          - k8s/apps/*/kopiur-system/**/*
-          - k8s/apps/*/kube-system/**/*
-          - k8s/apps/*/longhorn-system/**/*
-          - k8s/apps/*/network/**/*
-          - k8s/apps/*/observability/**/*
-          - k8s/apps/*/openebs-system/**/*
-          - k8s/apps/*/rook-ceph/**/*
-          - k8s/apps/*/security/**/*
-          - k8s/apps/*/storage/**/*
-          - k8s/apps/*/kustomization.yaml
+          - k8s/apps/actions-runner-system/**/*
+          - k8s/apps/cert-manager/**/*
+          - k8s/apps/database/**/*
+          - k8s/apps/external-secrets/**/*
+          - k8s/apps/flux-system/**/*
+          - k8s/apps/kopiur-system/**/*
+          - k8s/apps/kube-system/**/*
+          - k8s/apps/longhorn-system/**/*
+          - k8s/apps/network/**/*
+          - k8s/apps/observability/**/*
+          - k8s/apps/openebs-system/**/*
+          - k8s/apps/rook-ceph/**/*
+          - k8s/apps/security/**/*
+          - k8s/apps/storage/**/*
+          - k8s/apps/kustomization.yaml
 
 area/k8s:
   - changed-files:

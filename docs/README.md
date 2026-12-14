@@ -7,7 +7,7 @@
 | 文档 | 用途 |
 | --- | --- |
 | [架构总览](./ARCHITECTURE.md) | 物理部署、网络拓扑、服务分布、入口流量、内网 DNS 归属、监控采集、备份与 Flux 链路 |
-| [架构决策记录（ADR）](./adr/) | `0001`–`0014`：域名分层、DNS、IPv6、备份复制、nix-config 所有权边界、多集群目录约定与单集群远程节点架构 |
+| [架构决策记录（ADR）](./adr/) | `0001`–`0015`：域名分层、DNS、IPv6、备份复制、nix-config 所有权边界、单集群远程节点架构与目录拍平 |
 | [尸检报告](../postmortems/README.md) | 根因不显然、会复发、护栏落不进代码的事故，按症状检索 |
 
 ## 网络与路由（`network/`）
@@ -33,11 +33,11 @@
 
 | 文档 | 用途 |
 | --- | --- |
-| [Cilium 网络与 BGP](../k8s/apps/home/kube-system/cilium/README.md) | Cilium 关键参数取舍与 eBGP 对等入口 |
-| [Multus 附加网络](../k8s/apps/home/network/multus/networks/README.md) | IPv6 直连、IoT / HomeKit 附加网络与 EUI-64 后缀掩码规则 |
-| [Tailscale Operator](../k8s/apps/home/network/tailscale/README.md) | `ts-router` / `ts-node-vps` 代理与跨组件联动 |
-| [CloudNativePG](../k8s/apps/home/database/cloudnative-pg/README.md) | CNPG 目录分工、一次性手动备份与 `barman-cloud` 恢复流程 |
-| [kube-prometheus-stack](../k8s/apps/home/observability/kube-prometheus-stack/README.md) | 外部节点与 k3s 内嵌 etcd 抓取目标说明 |
+| [Cilium 网络与 BGP](../k8s/apps/kube-system/cilium/README.md) | Cilium 关键参数取舍与 eBGP 对等入口 |
+| [Multus 附加网络](../k8s/apps/network/multus/networks/README.md) | IPv6 直连、IoT / HomeKit 附加网络与 EUI-64 后缀掩码规则 |
+| [Tailscale Operator](../k8s/apps/network/tailscale/README.md) | `ts-router` / `ts-node-vps` 代理与跨组件联动 |
+| [CloudNativePG](../k8s/apps/database/cloudnative-pg/README.md) | CNPG 目录分工、一次性手动备份与 `barman-cloud` 恢复流程 |
+| [kube-prometheus-stack](../k8s/apps/observability/kube-prometheus-stack/README.md) | 外部节点与 k3s 内嵌 etcd 抓取目标说明 |
 | [Anubis Component](../k8s/components/anubis/README.md) | Anubis PoW 组件接入契约与策略取舍 |
 | [local-prod 本地离线运行](../local-prod/README.md) | 断网期间把有状态服务（如 `cpa`）切到 Mac 本地运行的流程 |
 

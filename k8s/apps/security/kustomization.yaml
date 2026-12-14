@@ -1,0 +1,23 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: security
+components:
+  - ../../components/common
+  - ../../components/alerts/alertmanager
+resources:
+  - authelia/ks.yaml
+  - crowdsec/ks.yaml
+  - crowdsec-appsec-remote/ks.yaml
+  # pocket-id 是备用 IdP，平时停用；kopia 快照保留，重新启用时 PVC 自动从快照恢复，数据库在 Postgres 里不受影响
+  # - pocket-id/ks.yaml
+
+patches:
+  # crowdsec 官方镜像以 root (UID 0) 运行且持久卷内文件权限为 0:0 (0600)，
+  # 需显式授权 kopiur 启动特权 mover (UID 0) 备份卷，防止权限不足与门禁拦截
+  - target:
+      kind: Namespace
+    patch: |-
+      - op: add
+        path: /metadata/annotations/kopiur.home-operations.com~1privileged-movers
+        value: "true"

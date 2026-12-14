@@ -111,7 +111,7 @@ valid:
     metadata:
       name: echo
     spec:
-      path: ./k8s/apps/common/default/echo/app
+      path: ./k8s/apps/default/echo/app
       retryInterval: 2m
   - |
     ---
@@ -120,7 +120,7 @@ valid:
     metadata:
       name: first
     spec:
-      path: ./k8s/apps/common/default/first/app
+      path: ./k8s/apps/default/first/app
       retryInterval: 2m
     ---
     apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -128,7 +128,7 @@ valid:
     metadata:
       name: second
     spec:
-      path: ./k8s/apps/common/default/second/app
+      path: ./k8s/apps/default/second/app
       retryInterval: 1m
 invalid:
   - |
@@ -138,7 +138,7 @@ invalid:
     metadata:
       name: echo
     spec:
-      path: ./k8s/apps/common/default/echo/app
+      path: ./k8s/apps/default/echo/app
   - |
     ---
     apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -146,7 +146,7 @@ invalid:
     metadata:
       name: first
     spec:
-      path: ./k8s/apps/common/default/first/app
+      path: ./k8s/apps/default/first/app
       retryInterval: 2m
     ---
     apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -154,4 +154,4 @@ invalid:
     metadata:
       name: second
     spec:
-      path: ./k8s/apps/common/default/second/app
+      path: ./k8s/apps/default/second/app

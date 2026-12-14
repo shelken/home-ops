@@ -70,8 +70,7 @@ Homelab GitOps 仓库，声明式管理 Kubernetes 集群、基础设施、应�
 | 路径 | 用途 |
 |------|------|
 | [`k8s/clusters/home/kustomization.yaml`](k8s/clusters/home/kustomization.yaml) | Flux 监控的应用与基础设施入口 |
-| [`k8s/apps/common/`](k8s/apps/common/) | 跨集群共享的零差异应用与基础设施模块 |
-| [`k8s/apps/home/`](k8s/apps/home/) | `home` 集群启用的命名空间清单、专属模块与 overlay |
+| [`k8s/apps/`](k8s/apps/) | 集群启用的命名空间清单、应用与基础设施模块 |
 | [`k8s/components/`](k8s/components/) | 可复用组件模板 |
 | [`bootstrap/`](bootstrap/) | 集群引导资源 |
 | [`local-prod/`](local-prod/) | 集群有状态服务的本地离线运行环境 |

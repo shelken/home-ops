@@ -308,7 +308,7 @@ dig @<ROUTER_IP> <BOOTSTRAP_NAME> A
 决策见 [ADR-0002](adr/0002-internal-domain-layering.md)。
 
 - **域名分层**：内部入口用 `${INTERNAL_DOMAIN}`（`int.<MAIN_DOMAIN>`），公网入口用 `${MAIN_DOMAIN}`
-- **证书**：主域 Certificate 含 `*.${INTERNAL_DOMAIN}`，与主域共用同一 Secret，见 `k8s/apps/home/network/certificates/export/certificate.yaml`
+- **证书**：主域 Certificate 含 `*.${INTERNAL_DOMAIN}`，与主域共用同一 Secret，见 `k8s/apps/network/certificates/export/certificate.yaml`
 - **不发布到公网**：Cloudflare 的 ExternalDNS 只观测 `envoy-external`，公网没有内部域记录。在家用网络内直接 `dig` 会被本机网络拦截而返回内网地址，复核用 DoH：
 
   ```bash
@@ -527,13 +527,13 @@ graph TB
     end
 
     subgraph APPS_LAYER["apps.yml (Flux Kustomization)"]
-        APPS_CFG["path: ./k8s/apps/home<br/>wait: false<br/>patches: sops + subst"]
+        APPS_CFG["path: ./k8s/apps<br/>wait: false<br/>patches: sops + subst"]
     end
 
     subgraph KUSTOMIZE_APPS["kustomize build -> 生成子级 Flux CRD"]
-        AP_ENTRY["k8s/apps/home/kustomization.yaml<br/>12 个基础设施命名空间 + ./default"]
-        AP_NS["k8s/apps/common/{namespace}/kustomization.yaml<br/>(components/common + cluster-settings/home)"]
-        AP_CHILD["k8s/apps/common/{namespace}/{app}/ks.yaml<br/>(跨模块顺序由子级 dependsOn 声明)"]
+        AP_ENTRY["k8s/apps/kustomization.yaml<br/>13 个基础设施命名空间 + ./default"]
+        AP_NS["k8s/apps/{namespace}/kustomization.yaml<br/>(components/common + cluster-settings/home)"]
+        AP_CHILD["k8s/apps/{namespace}/{app}/ks.yaml<br/>(跨模块顺序由子级 dependsOn 声明)"]
         AP_ENTRY --> AP_NS --> AP_CHILD
     end
 
@@ -570,19 +570,19 @@ graph TB
 
 ### 部署顺序
 
-本仓库采用多集群 GitOps 目录结构（目录与命名空间约定见 [ADR-0013](adr/0013-multicluster-gitops-layout.md)），当前仅运行 `home` 集群（含远程节点 `vps-oc-arm`，详见 [ADR-0014](adr/0014-single-cluster-remote-agent-and-gateway.md)）：
+本仓库当前运行 `home` 单集群（含远程节点 `vps-oc-arm`，详见 [ADR-0014](adr/0014-single-cluster-remote-agent-and-gateway.md)），应用声明已拍平为单层目录结构（见 [ADR-0015](adr/0015-flatten-single-cluster-apps-layout.md)）：
 
 | 层 | Kustomization | 入口 | 等待上游 | 说明 |
 |---|-------------|------|---------|------|
 | 0 | `flux-system` GitRepository | 由 bootstrap 创建 | 无 | 监听代码仓库，触发所有同步 |
-| 1 | `flux-repositories` | `repos.yaml` → `k8s/clusters/common/repos/` | 无 | 预注册 Helm chart 源（app-template 等），多集群共享 |
-| 2 | `apps` | `k8s/clusters/<cluster>/apps.yml` → `k8s/apps/<cluster>/` | 无 | 单层平铺纳管各集群启用的命名空间，`wait: false` |
-| 3 | 各子 Kustomization | `k8s/apps/{common,<cluster>}/<namespace>/<app>/ks.yaml` | `apps` 与自身 `dependsOn` | 零差异模块在 `common/` 维护一份 `ks.yaml` 由各集群一行引用；有差异模块在集群目录维护各自 `ks.yaml` 与 overlay |
+| 1 | `flux-repositories` | `repos.yaml` → `k8s/clusters/common/repos/` | 无 | 预注册 Helm chart 源（app-template 等） |
+| 2 | `apps` | `k8s/clusters/home/apps.yml` → `k8s/apps/` | 无 | 单层平铺纳管启用的命名空间，`wait: false` |
+| 3 | 各子 Kustomization | `k8s/apps/<namespace>/<app>/ks.yaml` | `apps` 与自身 `dependsOn` | 各应用独立 `ks.yaml` 与 `app/` 子目录 |
 
 ### 关键机制
 
-- **单集群远程节点与目录冷备**：当前以 `home` 单集群统一治理（Cilium native routing + eBGP + DSR），`vps-oc-arm` 作为远程节点经 WireGuard 与 `bgp-remote` 接入并承接 `caddy-remote` / `envoy-remote` / `crowdsec-appsec-remote` / `coredns-remote`；多集群目录模板保留在仓库中作为冷备，本地 kubeconfig 不设默认 `current-context`
-- **变量注入**：各集群顶层 `k8s/apps/<cluster>/kustomization.yaml` 引入 `components/cluster-settings/<cluster>` 注入标量差异（`CLUSTER_NAME`、`EXTERNAL_DNS_OWNER_ID`、`GATEWAY_EXTERNAL_SUBDOMAIN`）；子 Kustomization 自动获得 `cluster-secrets`（Secret）和 `cluster-settings`（ConfigMap）中的 postBuild 变量，可通过 `substitution.flux/disabled: "true"` 或 `cluster-secrets.flux/disabled: "true"`（自举基座防循环依赖）跳过
+- **单集群远程节点与目录拍平**：当前以 `home` 单集群统一治理（Cilium native routing + eBGP + DSR），`vps-oc-arm` 作为远程节点经 WireGuard 与 `bgp-remote` 接入并承接 `caddy-remote` / `envoy-remote` / `crowdsec-appsec-remote` / `coredns-remote`；历史 `edge` 冷备模板归档于 Git 标签 `archive/edge-multicluster`，本地 kubeconfig 不设默认 `current-context`
+- **变量注入**：顶层 `k8s/apps/kustomization.yaml` 引入 `components/cluster-settings/home` 注入标量配置（`CLUSTER_NAME`、`EXTERNAL_DNS_OWNER_ID`、`GATEWAY_EXTERNAL_SUBDOMAIN`、`ROUTER_IP`、`MIO_IP`）；子 Kustomization 自动获得 `cluster-secrets`（Secret）和 `cluster-settings`（ConfigMap）中的 postBuild 变量，可通过 `substitution.flux/disabled: "true"` 或 `cluster-secrets.flux/disabled: "true"`（自举基座防循环依赖）跳过
 - **SOPS 解密**：所有子 Kustomization 自动获得 SOPS age 解密能力
 - **等待策略**：`apps` 顶层采用 `wait: false`，跨模块顺序由各子 Kustomization 的 `dependsOn` 保证。父级 `wait: true` 会把全部孙级健康递归纳入父级 Ready，单个子级局部失败即被放大为整层冻结，需要顺序时用子级 `dependsOn`
 - **失败重试**：子级须声明 `retryInterval`，由 `.ast-grep/rules/k8s-lint.yml` 中的 `ks-require-retry-interval` 规则巡检

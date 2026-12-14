@@ -11,7 +11,7 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  path: ./k8s/apps/home
+  path: ./k8s/apps
   prune: true
   wait: false
   timeout: 5m0s

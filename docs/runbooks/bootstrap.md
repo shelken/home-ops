@@ -11,10 +11,10 @@ Flux 分层目录结构、依赖顺序与等待策略见 [架构总览](../ARCHI
 
 ```bash
 # 1. 预装 bootstrap 所需 CRD（从 bootstrap/crds.yaml 渲染，server-side apply）
-task init-crd CLUSTER=home
+task init-crd
 
 # 2. 注入自举 Secret（task secret:bootstrap）并按 bootstrap/helmfile.yaml 同步引导组件
-task init CLUSTER=home
+task init
 ```
 
 - `bootstrap/helmfile.yaml` 完整引导 cilium、coredns、cert-manager、external-secrets、flux-operator、flux-instance 等自举组件
