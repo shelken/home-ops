@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import hashlib
 import json
 import os
 import pathlib
@@ -29,9 +30,14 @@ def docker_grype(grype_image: str, cache_dir: str, args: list[str], auto_update:
 def scan_one(grype_image: str, cache_dir: str, image: str, ns: str) -> tuple[str, str, list[dict] | None]:
     res = docker_grype(grype_image, cache_dir, [image, "--only-fixed", "-o", "json"])
     if res.returncode != 0:
-        sys.stderr.write(f"::warning::Failed to scan image {image}\n")
+        detail = next((line.strip() for line in res.stderr.splitlines() if line.strip()), f"exit {res.returncode}")
+        sys.stderr.write(f"::warning::Failed to scan image {image}: {detail}\n")
         return image, ns, None
-    return image, ns, json.loads(res.stdout).get("matches") or []
+    try:
+        return image, ns, json.loads(res.stdout).get("matches") or []
+    except json.JSONDecodeError as exc:
+        sys.stderr.write(f"::warning::Invalid Grype JSON output for {image}: {exc}\n")
+        return image, ns, None
 
 
 def parse_findings(scan_results: list[tuple[str, str, list[dict] | None]]) -> tuple[list[dict], list[str]]:
@@ -122,6 +128,7 @@ def write_sarif(out_path: pathlib.Path, findings: list[dict]) -> None:
         uri = f"k8s/apps/{r['ns']}/kustomization.yaml"
         if not pathlib.Path(uri).is_file():
             uri = "k8s/apps/kustomization.yaml"
+        fingerprint = hashlib.sha256(f"{r['image']}|{r['pkg']}|{r['installed']}|{cve}".encode("utf-8")).hexdigest()
         results.append({
             "ruleId": cve,
             "level": "error" if r["sev"] in SEV_RANK else "warning",
@@ -132,6 +139,7 @@ def write_sarif(out_path: pathlib.Path, findings: list[dict]) -> None:
                 )
             },
             "locations": [{"physicalLocation": {"artifactLocation": {"uri": uri, "uriBaseId": "%SRCROOT%"}, "region": {"startLine": 1}}}],
+            "partialFingerprints": {"grype/v1": fingerprint},
         })
 
     sarif = {
@@ -152,9 +160,10 @@ def main() -> int:
 
     targets = [tuple(line.split("\t", 1)) for line in sys.stdin.read().splitlines() if line.strip()]
     if not targets:
-        sys.stdout.write(f"### {args.title}\n\nNo new or updated container images in rendered manifests.\n")
         if args.sarif:
-            write_sarif(args.sarif, [])
+            sys.stderr.write("::error::No container images extracted; refusing to write empty SARIF.\n")
+            return 1
+        sys.stdout.write(f"### {args.title}\n\nNo new or updated container images in rendered manifests.\n")
         return 0
 
     grype_image = os.environ["GRYPE_IMAGE"]
@@ -174,6 +183,9 @@ def main() -> int:
     findings, failures = parse_findings(scan_results)
     sys.stdout.write(render_markdown(args.title, findings, failures))
     if args.sarif:
+        if failures:
+            sys.stderr.write(f"::error::Refusing to write SARIF because {len(failures)} image(s) failed to scan.\n")
+            return 1
         write_sarif(args.sarif, findings)
 
     kev_count = sum(1 for r in findings if r["kev"])
