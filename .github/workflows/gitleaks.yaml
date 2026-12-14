@@ -41,31 +41,18 @@ jobs:
           AFTER: ${{ github.sha }}
         run: |
           set -euo pipefail
-          ZERO_SHA="0000000000000000000000000000000000000000"
+          args=(dir .)
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            args=(git "--log-opts=${BASE}..${HEAD}")
+          elif [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            args=(git "--log-opts=${BEFORE}..${AFTER}")
+          fi
 
-          run_gitleaks() {
-            docker run --rm \
-              --user "$(id -u):$(id -g)" \
-              -e GIT_CONFIG_COUNT=1 \
-              -e GIT_CONFIG_KEY_0=safe.directory \
-              -e GIT_CONFIG_VALUE_0=/repo \
-              -v "${GITHUB_WORKSPACE}:/repo:ro" \
-              -w /repo \
-              "$GITLEAKS_IMAGE" "$@"
-          }
-
-          case "$EVENT_NAME" in
-            pull_request)
-              run_gitleaks git --config gitleaks.toml --redact --verbose --log-opts="${BASE}..${HEAD}"
-              ;;
-            push)
-              if [ "$BEFORE" != "$ZERO_SHA" ] && [ -n "$BEFORE" ]; then
-                run_gitleaks git --config gitleaks.toml --redact --verbose --log-opts="${BEFORE}..${AFTER}"
-              else
-                run_gitleaks dir --config gitleaks.toml --redact --verbose .
-              fi
-              ;;
-            *)
-              run_gitleaks dir --config gitleaks.toml --redact --verbose .
-              ;;
-          esac
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/repo \
+            -v "${GITHUB_WORKSPACE}:/repo:ro" \
+            -w /repo \
+            "$GITLEAKS_IMAGE" "${args[@]}" --config gitleaks.toml --redact --verbose

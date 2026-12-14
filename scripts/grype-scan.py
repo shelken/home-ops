@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""并行调用 Grype 扫描 stdin 传入的 `image\\tnamespace` 列表，输出 Markdown 摘要并可选生成 SARIF。"""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import json
+import os
+import pathlib
+import subprocess
+import sys
+
+SEV_RANK = {"Critical": 0, "High": 1}
+SEV_SCORE = {"Critical": "9.5", "High": "7.5", "Medium": "5.0", "Low": "3.0"}
+
+
+def docker_grype(grype_image: str, cache_dir: str, args: list[str], auto_update: bool = False) -> subprocess.CompletedProcess[str]:
+    cmd = [
+        "docker", "run", "--rm",
+        "-v", f"{cache_dir}:/cache",
+        "-e", "GRYPE_DB_CACHE_DIR=/cache",
+        "-e", f"GRYPE_DB_AUTO_UPDATE={'true' if auto_update else 'false'}",
+        grype_image, *args,
+    ]
+    return subprocess.run(cmd, capture_output=True, text=True, check=False)
+
+
+def scan_one(grype_image: str, cache_dir: str, image: str, ns: str) -> tuple[str, str, list[dict] | None]:
+    res = docker_grype(grype_image, cache_dir, [image, "--only-fixed", "-o", "json"])
+    if res.returncode != 0:
+        sys.stderr.write(f"::warning::Failed to scan image {image}\n")
+        return image, ns, None
+    return image, ns, json.loads(res.stdout).get("matches") or []
+
+
+def parse_findings(scan_results: list[tuple[str, str, list[dict] | None]]) -> tuple[list[dict], list[str]]:
+    findings: list[dict] = []
+    seen: set[tuple[str, ...]] = set()
+    failures: list[str] = []
+
+    for image, ns, matches in scan_results:
+        if matches is None:
+            failures.append(image)
+            continue
+        for match in matches:
+            vuln = match.get("vulnerability") or {}
+            art = match.get("artifact") or {}
+            sev = vuln.get("severity") or "Unknown"
+            is_kev = bool(vuln.get("knownExploited") or vuln.get("known_exploited"))
+            if sev not in SEV_RANK and not is_kev:
+                continue
+
+            cve = vuln.get("id") or "-"
+            pkg = art.get("name") or "-"
+            installed = art.get("version") or "-"
+            fixed = ", ".join((vuln.get("fix") or {}).get("versions") or []) or "-"
+            key = (image, pkg, installed, fixed, sev, cve)
+            if key in seen:
+                continue
+            seen.add(key)
+
+            epss_list = vuln.get("epss") or []
+            score = epss_list[0].get("epss") if epss_list and isinstance(epss_list[0], dict) else None
+            findings.append({
+                "image": image,
+                "ns": ns,
+                "pkg": pkg,
+                "installed": installed,
+                "fixed": fixed,
+                "sev": sev,
+                "kev": is_kev,
+                "epss": f"{score:.4f}" if isinstance(score, (int, float)) else "-",
+                "cve": cve,
+                "desc": (vuln.get("description") or f"{cve} ({sev})").strip()[:1000],
+                "url": vuln.get("dataSource") or "",
+            })
+
+    findings.sort(key=lambda r: (0 if r["kev"] else 1, SEV_RANK.get(r["sev"], 2), r["image"], r["cve"]))
+    return findings, sorted(failures)
+
+
+def render_markdown(title: str, findings: list[dict], failures: list[str]) -> str:
+    kev_count = sum(1 for r in findings if r["kev"])
+    lines = [f"### {title}", ""]
+    if findings:
+        lines += [
+            f"Found **{len(findings)}** fixed Critical/High/KEV finding(s) (KEV: **{kev_count}**).",
+            "",
+            "| Image | Package | Installed | Fixed | Severity | KEV | EPSS | CVE |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- |",
+            *(
+                f"| `{r['image']}` | `{r['pkg']}` | `{r['installed']}` | `{r['fixed']}` "
+                f"| {r['sev']} | {'YES' if r['kev'] else 'no'} | {r['epss']} | {r['cve']} |"
+                for r in findings
+            ),
+        ]
+    else:
+        lines.append("No fixed Critical, High, or CISA KEV vulnerabilities found.")
+    if failures:
+        lines += ["", f"Skipped **{len(failures)}** image(s): " + ", ".join(f"`{i}`" for i in failures)]
+    return "\n".join(lines) + "\n"
+
+
+def write_sarif(out_path: pathlib.Path, findings: list[dict]) -> None:
+    rules: dict[str, dict] = {}
+    results: list[dict] = []
+    for r in findings:
+        cve = r["cve"]
+        if cve not in rules:
+            rule = {
+                "id": cve,
+                "name": cve,
+                "shortDescription": {"text": f"{cve} ({r['sev']})"},
+                "fullDescription": {"text": r["desc"]},
+                "properties": {"security-severity": SEV_SCORE.get(r["sev"], "5.0"), "tags": ["security", "container-image"]},
+            }
+            if r["url"]:
+                rule["helpUri"] = r["url"]
+            rules[cve] = rule
+
+        uri = f"k8s/apps/{r['ns']}/kustomization.yaml"
+        if not pathlib.Path(uri).is_file():
+            uri = "k8s/apps/kustomization.yaml"
+        results.append({
+            "ruleId": cve,
+            "level": "error" if r["sev"] in SEV_RANK else "warning",
+            "message": {
+                "text": (
+                    f"Image {r['image']} contains {r['pkg']} {r['installed']} affected by {cve} "
+                    f"(severity: {r['sev']}, fixed: {r['fixed']}, KEV: {'yes' if r['kev'] else 'no'}, EPSS: {r['epss']})."
+                )
+            },
+            "locations": [{"physicalLocation": {"artifactLocation": {"uri": uri, "uriBaseId": "%SRCROOT%"}, "region": {"startLine": 1}}}],
+        })
+
+    sarif = {
+        "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{"tool": {"driver": {"name": "Grype", "informationUri": "https://github.com/anchore/grype", "rules": list(rules.values())}}, "results": results}],
+    }
+    out_path.write_text(json.dumps(sarif, indent=2) + "\n", encoding="utf-8")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="并行扫描容器镜像 CVE")
+    parser.add_argument("--title", required=True)
+    parser.add_argument("--sarif", type=pathlib.Path)
+    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--cache-dir", default="/tmp/grype-cache")
+    args = parser.parse_args()
+
+    targets = [tuple(line.split("\t", 1)) for line in sys.stdin.read().splitlines() if line.strip()]
+    if not targets:
+        sys.stdout.write(f"### {args.title}\n\nNo new or updated container images in rendered manifests.\n")
+        if args.sarif:
+            write_sarif(args.sarif, [])
+        return 0
+
+    grype_image = os.environ["GRYPE_IMAGE"]
+    cache_path = pathlib.Path(args.cache_dir)
+    cache_path.mkdir(parents=True, exist_ok=True)
+    cache_path.chmod(0o777)
+
+    upd = docker_grype(grype_image, str(cache_path), ["db", "update"], auto_update=True)
+    if upd.returncode != 0:
+        sys.stderr.write(upd.stderr)
+        return upd.returncode
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
+        futs = [pool.submit(scan_one, grype_image, str(cache_path), img, ns) for img, ns in targets]
+        scan_results = [f.result() for f in futs]
+
+    findings, failures = parse_findings(scan_results)
+    sys.stdout.write(render_markdown(args.title, findings, failures))
+    if args.sarif:
+        write_sarif(args.sarif, findings)
+
+    kev_count = sum(1 for r in findings if r["kev"])
+    if kev_count:
+        sys.stderr.write(f"::warning::Detected {kev_count} CISA KEV vulnerability(ies).\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -6,8 +6,9 @@ on:
   pull_request:
     branches: ["main"]
     paths:
-      - k8s/apps/**
-      - scripts/extract-k8s-images.py
+      - k8s/**
+      - .github/flate/**
+      - scripts/grype-scan.py
       - .github/workflows/grype.yaml
   schedule:
     - cron: "37 3 * * 1"
@@ -23,6 +24,14 @@ permissions:
 env:
   # renovate: datasource=docker depName=ghcr.io/anchore/grype
   GRYPE_IMAGE: "ghcr.io/anchore/grype:v0.122.1@sha256:661583704a253c0448ed63998b5ea2cd9d5a76ee71eedc4aed439b8ce3e93a1c"
+  JQ_IMAGES: >-
+    .[]
+    | select(.kind | IN("Deployment","StatefulSet","DaemonSet","Job","CronJob","Pod"))
+    | (.metadata.namespace // "default") as $ns
+    | (.spec.template.spec // .spec.jobTemplate.spec.template.spec // .spec)
+    | (.containers[]?, .initContainers[]?, .ephemeralContainers[]?)
+    | .image // empty
+    | "\(.)\t\($ns)"
 
 jobs:
   scan-pr:
@@ -33,153 +42,46 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout
+      - name: Checkout PR branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          path: pull
           persist-credentials: false
 
-      - name: Extract changed images
-        id: changed
-        env:
-          BASE_REF: ${{ github.base_ref }}
+      - name: Checkout base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: base
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Setup flate
+        uses: home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
+        with:
+          version: "0.7.3"
+          base: ""
+          cache: "true"
+
+      - name: Scan changed images
         run: |
           set -euo pipefail
-          mapfile -t changed_files < <(git diff --name-only "origin/${BASE_REF}...HEAD" -- k8s/apps/)
-          if [ "${#changed_files[@]}" -eq 0 ]; then
-            echo "has_images=false" >> "$GITHUB_OUTPUT"
-            {
-              echo "### Grype Image Scan (PR)"
-              echo ""
-              echo "No changed files under \`k8s/apps/\`; skipping image CVE scan."
-            } >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-
-          python3 scripts/extract-k8s-images.py --files "${changed_files[@]}" > /tmp/pr-images.txt
-          if [ ! -s /tmp/pr-images.txt ]; then
-            echo "has_images=false" >> "$GITHUB_OUTPUT"
-            {
-              echo "### Grype Image Scan (PR)"
-              echo ""
-              echo "No container image changes detected in enabled apps; skipping scan."
-            } >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-
-          echo "has_images=true" >> "$GITHUB_OUTPUT"
-          echo "Changed images to scan:"
-          cat /tmp/pr-images.txt
-
-      - name: Scan changed images and summarize
-        if: ${{ steps.changed.outputs.has_images == 'true' }}
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/grype-cache /tmp/grype-reports
-          chmod 777 /tmp/grype-cache
-
-          docker run --rm \
-            -v /tmp/grype-cache:/cache \
-            -e GRYPE_DB_CACHE_DIR=/cache \
-            "$GRYPE_IMAGE" db update
-
-          : > /tmp/grype-failures.txt
-          idx=0
-          while IFS= read -r image; do
-            [ -z "$image" ] && continue
-            idx=$((idx + 1))
-            report="/tmp/grype-reports/${idx}.json"
-            if docker run --rm \
-              -v /tmp/grype-cache:/cache \
-              -e GRYPE_DB_CACHE_DIR=/cache \
-              -e GRYPE_DB_AUTO_UPDATE=false \
-              "$GRYPE_IMAGE" "$image" --only-fixed -o json > "$report"; then
-              printf '%s\t%s\n' "$report" "$image" >> /tmp/grype-manifest.tsv
-            else
-              rm -f "$report"
-              echo "::warning::Failed to scan image ${image}"
-              echo "$image" >> /tmp/grype-failures.txt
-            fi
-          done < /tmp/pr-images.txt
-
-          python3 - <<'PY'
-          import json
-          import os
-          import pathlib
-
-          manifest = pathlib.Path("/tmp/grype-manifest.tsv")
-          rows = []
-          kev_count = 0
-          seen = set()
-
-          if manifest.is_file():
-              for line in manifest.read_text(encoding="utf-8").splitlines():
-                  if not line.strip():
-                      continue
-                  report_path, image = line.split("\t", 1)
-                  data = json.loads(pathlib.Path(report_path).read_text(encoding="utf-8"))
-                  for match in data.get("matches") or []:
-                      vuln = match.get("vulnerability") or {}
-                      art = match.get("artifact") or {}
-                      sev = vuln.get("severity") or "Unknown"
-                      kev_list = vuln.get("knownExploited") or vuln.get("known_exploited") or []
-                      is_kev = bool(kev_list)
-                      if sev not in ("Critical", "High") and not is_kev:
-                          continue
-                      cve = vuln.get("id") or "-"
-                      pkg = art.get("name") or "-"
-                      installed = art.get("version") or "-"
-                      fixed = ", ".join((vuln.get("fix") or {}).get("versions") or []) or "-"
-                      epss_list = vuln.get("epss") or []
-                      epss_val = "-"
-                      if isinstance(epss_list, list) and epss_list and isinstance(epss_list[0], dict):
-                          score = epss_list[0].get("epss")
-                          if isinstance(score, (int, float)):
-                              epss_val = f"{score:.4f}"
-                      key = (image, pkg, installed, fixed, sev, cve)
-                      if key in seen:
-                          continue
-                      seen.add(key)
-                      if is_kev:
-                          kev_count += 1
-                      rows.append((
-                          0 if is_kev else 1,
-                          0 if sev == "Critical" else (1 if sev == "High" else 2),
-                          image, pkg, installed, fixed, sev,
-                          "YES" if is_kev else "no",
-                          epss_val, cve,
-                      ))
-
-          rows.sort()
-          summary = ["### Grype Image Scan (PR)", ""]
-          if rows:
-              summary.append(f"Found **{len(rows)}** fixed Critical/High/KEV finding(s) (KEV: **{kev_count}**).")
-              summary.append("")
-              summary.append("| Image | Package | Installed | Fixed | Severity | KEV | EPSS | CVE |")
-              summary.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
-              for _, _, image, pkg, installed, fixed, sev, kev, epss, cve in rows:
-                  summary.append(f"| `{image}` | `{pkg}` | `{installed}` | `{fixed}` | {sev} | {kev} | {epss} | {cve} |")
-          else:
-              summary.append("No fixed Critical, High, or CISA KEV vulnerabilities found.")
-
-          failures_file = pathlib.Path("/tmp/grype-failures.txt")
-          failures = [f for f in failures_file.read_text(encoding="utf-8").splitlines() if f.strip()] if failures_file.is_file() else []
-          if failures:
-              summary.append("")
-              summary.append(f"Skipped **{len(failures)}** image(s) due to scan errors: " + ", ".join(f"`{i}`" for i in failures))
-
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
-              fh.write("\n".join(summary) + "\n")
-
-          if kev_count:
-              print(f"::warning::Detected {kev_count} CISA KEV vulnerability(ies) in PR image(s).")
-          PY
+          extract() {
+            flate build --no-progress -o json \
+              --path "$1/k8s/clusters/home" \
+              --supply "$1/.github/flate/inputs.yaml" \
+              --skip-kinds Secret \
+              | jq -r "$JQ_IMAGES" | sort -u -t$'\t' -k1,1
+          }
+          extract base | cut -f1 > /tmp/base-imgs.txt
+          extract pull > /tmp/pull-imgs.tsv
+          awk -F'\t' 'NR==FNR{seen[$1]=1; next} !($1 in seen)' /tmp/base-imgs.txt /tmp/pull-imgs.tsv \
+            | python3 pull/scripts/grype-scan.py --title "Grype Image Scan (PR)" >> "$GITHUB_STEP_SUMMARY"
 
   scan-scheduled:
     if: ${{ github.event_name != 'pull_request' }}
     name: Grype (All Enabled Images)
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     permissions:
       contents: read
       # https://github.com/github/codeql-action/tree/main/upload-sarif
@@ -190,181 +92,23 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup flate
+        uses: home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
+        with:
+          version: "0.7.3"
+          base: ""
+          cache: "true"
+
       - name: Scan all enabled images and generate SARIF
         run: |
           set -euo pipefail
-          python3 scripts/extract-k8s-images.py --all > /tmp/all-images.txt
-          mkdir -p /tmp/grype-cache /tmp/grype-reports
-          chmod 777 /tmp/grype-cache
-
-          docker run --rm \
-            -v /tmp/grype-cache:/cache \
-            -e GRYPE_DB_CACHE_DIR=/cache \
-            "$GRYPE_IMAGE" db update
-
-          : > /tmp/grype-manifest.tsv
-          : > /tmp/grype-failures.txt
-          idx=0
-          while IFS= read -r image; do
-            [ -z "$image" ] && continue
-            idx=$((idx + 1))
-            report="/tmp/grype-reports/${idx}.json"
-            if docker run --rm \
-              -v /tmp/grype-cache:/cache \
-              -e GRYPE_DB_CACHE_DIR=/cache \
-              -e GRYPE_DB_AUTO_UPDATE=false \
-              "$GRYPE_IMAGE" "$image" --only-fixed -o json > "$report"; then
-              printf '%s\t%s\n' "$report" "$image" >> /tmp/grype-manifest.tsv
-            else
-              rm -f "$report"
-              echo "::warning::Failed to scan image ${image}"
-              echo "$image" >> /tmp/grype-failures.txt
-            fi
-          done < /tmp/all-images.txt
-
-          python3 - <<'PY'
-          import importlib.util
-          import json
-          import os
-          import pathlib
-
-          root = pathlib.Path.cwd().resolve()
-          spec = importlib.util.spec_from_file_location("extract_k8s_images", root / "scripts/extract-k8s-images.py")
-          mod = importlib.util.module_from_spec(spec)
-          spec.loader.exec_module(mod)
-
-          enabled_files, _ = mod.build_enabled_index()
-          image_to_loc = {}
-          for path in sorted(enabled_files):
-              rel = path.relative_to(root).as_posix()
-              for img in mod.extract_images_from_file(path):
-                  image_to_loc.setdefault(img, rel)
-
-          sev_score = {"Critical": "9.5", "High": "7.5", "Medium": "5.0", "Low": "3.0"}
-          manifest = pathlib.Path("/tmp/grype-manifest.tsv")
-          rows = []
-          kev_count = 0
-          seen = set()
-          rules = {}
-          results = []
-
-          if manifest.is_file():
-              for line in manifest.read_text(encoding="utf-8").splitlines():
-                  if not line.strip():
-                      continue
-                  report_path, image = line.split("\t", 1)
-                  data = json.loads(pathlib.Path(report_path).read_text(encoding="utf-8"))
-                  uri = image_to_loc.get(image, "k8s/apps/kustomization.yaml")
-                  for match in data.get("matches") or []:
-                      vuln = match.get("vulnerability") or {}
-                      art = match.get("artifact") or {}
-                      sev = vuln.get("severity") or "Unknown"
-                      kev_list = vuln.get("knownExploited") or vuln.get("known_exploited") or []
-                      is_kev = bool(kev_list)
-                      if sev not in ("Critical", "High") and not is_kev:
-                          continue
-                      cve = vuln.get("id") or "-"
-                      pkg = art.get("name") or "-"
-                      installed = art.get("version") or "-"
-                      fixed = ", ".join((vuln.get("fix") or {}).get("versions") or []) or "-"
-                      epss_list = vuln.get("epss") or []
-                      epss_val = "-"
-                      if isinstance(epss_list, list) and epss_list and isinstance(epss_list[0], dict):
-                          score = epss_list[0].get("epss")
-                          if isinstance(score, (int, float)):
-                              epss_val = f"{score:.4f}"
-                      key = (image, pkg, installed, fixed, sev, cve)
-                      if key in seen:
-                          continue
-                      seen.add(key)
-                      if is_kev:
-                          kev_count += 1
-                      rows.append((
-                          0 if is_kev else 1,
-                          0 if sev == "Critical" else (1 if sev == "High" else 2),
-                          image, pkg, installed, fixed, sev,
-                          "YES" if is_kev else "no",
-                          epss_val, cve,
-                      ))
-
-                      if cve not in rules:
-                          desc = (vuln.get("description") or f"{cve} ({sev})").strip()
-                          rule = {
-                              "id": cve,
-                              "name": cve,
-                              "shortDescription": {"text": f"{cve} ({sev})"},
-                              "fullDescription": {"text": desc[:1000]},
-                              "properties": {
-                                  "security-severity": sev_score.get(sev, "5.0"),
-                                  "tags": ["security", "container-image"],
-                              },
-                          }
-                          if vuln.get("dataSource"):
-                              rule["helpUri"] = vuln["dataSource"]
-                          rules[cve] = rule
-
-                      results.append({
-                          "ruleId": cve,
-                          "level": "error" if sev in ("Critical", "High") else "warning",
-                          "message": {
-                              "text": (
-                                  f"Image {image} contains {pkg} {installed} affected by {cve} "
-                                  f"(severity: {sev}, fixed: {fixed}, KEV: {'yes' if is_kev else 'no'}, EPSS: {epss_val})."
-                              )
-                          },
-                          "locations": [
-                              {
-                                  "physicalLocation": {
-                                      "artifactLocation": {"uri": uri, "uriBaseId": "%SRCROOT%"},
-                                      "region": {"startLine": 1},
-                                  }
-                              }
-                          ],
-                      })
-
-          rows.sort()
-          summary = ["### Grype Image Scan (All Enabled Images)", ""]
-          if rows:
-              summary.append(f"Found **{len(rows)}** fixed Critical/High/KEV finding(s) (KEV: **{kev_count}**).")
-              summary.append("")
-              summary.append("| Image | Package | Installed | Fixed | Severity | KEV | EPSS | CVE |")
-              summary.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
-              for _, _, image, pkg, installed, fixed, sev, kev, epss, cve in rows:
-                  summary.append(f"| `{image}` | `{pkg}` | `{installed}` | `{fixed}` | {sev} | {kev} | {epss} | {cve} |")
-          else:
-              summary.append("No fixed Critical, High, or CISA KEV vulnerabilities found across enabled images.")
-
-          failures_file = pathlib.Path("/tmp/grype-failures.txt")
-          failures = [f for f in failures_file.read_text(encoding="utf-8").splitlines() if f.strip()] if failures_file.is_file() else []
-          if failures:
-              summary.append("")
-              summary.append(f"Skipped **{len(failures)}** image(s) due to scan errors: " + ", ".join(f"`{i}`" for i in failures))
-
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
-              fh.write("\n".join(summary) + "\n")
-
-          sarif = {
-              "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
-              "version": "2.1.0",
-              "runs": [
-                  {
-                      "tool": {
-                          "driver": {
-                              "name": "Grype",
-                              "informationUri": "https://github.com/anchore/grype",
-                              "rules": list(rules.values()),
-                          }
-                      },
-                      "results": results,
-                  }
-              ],
-          }
-          pathlib.Path("grype.sarif").write_text(json.dumps(sarif, indent=2) + "\n", encoding="utf-8")
-          if kev_count:
-              print(f"::warning::Detected {kev_count} CISA KEV vulnerability(ies) across enabled images.")
-          PY
-
-          jq -e '.version == "2.1.0" and (.runs | type == "array") and (.runs[0].results | type == "array")' grype.sarif >/dev/null
+          flate build --no-progress -o json \
+            --path k8s/clusters/home \
+            --supply .github/flate/inputs.yaml \
+            --skip-kinds Secret \
+            | jq -r "$JQ_IMAGES" | sort -u -t$'\t' -k1,1 \
+            | python3 scripts/grype-scan.py --title "Grype Image Scan (All Enabled Images)" --sarif grype.sarif >> "$GITHUB_STEP_SUMMARY"
+          jq -e '.version == "2.1.0" and (.runs[0].results | type == "array")' grype.sarif >/dev/null
 
       - name: Upload to GitHub Security
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
