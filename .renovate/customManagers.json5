@@ -21,10 +21,10 @@
         // # renovate: datasource=docker depName=ghcr.io/controlplaneio-fluxcd/flux-operator-manifests
         // value: oci://ghcr.io/controlplaneio-fluxcd/flux-operator-manifests:v0.64.0
         // versioning / extractVersion 与 repository 一样是可选的注解字段, 值可带引号。
-        "datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( versioning=(?<versioning>\\S+))?( extractVersion=(?<extractVersion>\\S+))?( repository=(?<registryUrl>\\S+))?\\n.+(:\\s|=)(&\\S+\\s)?\"?(?:oci://[^:\\s]+:)?(?<currentValue>[^/\"\\s]+)\"?(?:\\s.*)?$",
+        "datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( versioning=(?<versioning>\\S+))?( extractVersion=(?<extractVersion>\\S+))?( repository=(?<registryUrl>\\S+))?\\n.+(:\\s|=)(&\\S+\\s)?\"?(?:oci://[^:\\s]+:)?(?<currentValue>[^/\"\\s]+)\"?(?:[ \\t]+[^\\r\\n]*)?(?:\\r?\\n|$)",
         // # renovate: datasource=docker depName=docker.io/utkuozdemir/pv-migrate-rsync
         // IMAGE: "docker.io/utkuozdemir/pv-migrate-rsync:v3.9.0@sha256:4fd8f5c7..."
-        "datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( versioning=(?<versioning>\\S+))?( extractVersion=(?<extractVersion>\\S+))?( repository=(?<registryUrl>\\S+))?\\n.+(:\\s|=)(&\\S+\\s)?\"?(?:oci://)?[^/\\s\":]+/[^:\\s]+:(?<currentValue>[^@\"\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)\"?(?:\\s.*)?$",
+        "datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( versioning=(?<versioning>\\S+))?( extractVersion=(?<extractVersion>\\S+))?( repository=(?<registryUrl>\\S+))?\\n.+(:\\s|=)(&\\S+\\s)?\"?(?:oci://)?[^/\\s\":]+/[^:\\s]+:(?<currentValue>[^@\"\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)\"?(?:[ \\t]+[^\\r\\n]*)?(?:\\r?\\n|$)",
         // # renovate: datasource=docker depName=ghcr.io/prometheus-operator/prometheus-operator
         // https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.80.0/example/prometheus-operator-crd/monitoring.coreos.com_alertmanagerconfigs.yaml
         "datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n.+/(?<currentValue>(v|\\d)[^/]+)"
