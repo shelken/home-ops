@@ -28,15 +28,13 @@ jobs:
         with:
           persist-credentials: false
 
-      # 四个工具都从 PyPI 装，版本取自 mise.toml（本地与 CI 同一来源）。
+      # 三个工具从 PyPI 装，shellcheck 直接用官方容器镜像，版本统一取自 mise.toml。
       # 不用 mise：它的二进制与签名文件只能匿名下载 github.com/releases，
-      # GitHub 匿名流量故障（504）时整个 job 会挂；runner 镜像里的版本又随镜像漂移
-      # （ubuntu-24.04 的 shellcheck 是 0.9.0）。shellcheck-py 的版本号是 <上游版本>.<打包修订>。
+      # GitHub 匿名流量故障（504）时整个 job 会挂；runner 镜像里的版本又随镜像漂移。
       - name: Install lint tools
         run: |
           pipx install "yamllint==$(scripts/mise-version.sh yamllint)"
           pipx install "ruff==$(scripts/mise-version.sh ruff)"
-          pipx install "shellcheck-py==$(scripts/mise-version.sh shellcheck).*"
           pipx install "ast-grep-cli==$(scripts/mise-version.sh ast-grep)"
 
       - name: yamllint
@@ -46,7 +44,11 @@ jobs:
         run: ruff check $(git ls-files '*.py')
 
       - name: shellcheck
-        run: shellcheck $(git ls-files '*.sh')
+        run: |
+          version=$(scripts/mise-version.sh shellcheck)
+          mapfile -t files < <(git ls-files '*.sh')
+          docker run --rm -v "${PWD}:/mnt:ro" -w /mnt \
+            "docker.io/koalaman/shellcheck:v${version}" "${files[@]}"
 
       - name: markdown relative links
         run: git ls-files -z '*.md' | xargs -0 python3 scripts/check-markdown-links.py
