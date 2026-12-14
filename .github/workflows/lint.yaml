@@ -55,6 +55,9 @@ jobs:
       - name: registry mirror probes
         run: python3 scripts/check-registry-mirror-probes.py
 
+      - name: renovate disabled apps sync
+        run: python3 scripts/check-renovate-disabled.py
+
       - name: ast-grep
         run: |
           ast-grep test --skip-snapshot-tests
