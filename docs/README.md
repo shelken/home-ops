@@ -24,7 +24,7 @@
 | --- | --- |
 | [运维笔记](./runbooks/operations-notes.md) | Flux、Longhorn、Cilium、Lima、SMB、Multus、F50、节点升级与 Envoy Gateway 排障 |
 | [集群冷启动与 Flux 引导](./runbooks/bootstrap.md) | `task init-crd` / `task init` 冷启动引导与同步命令 |
-| [密钥管理](./runbooks/secrets.md) | SOPS、Bitwarden Secrets Manager、ESO 约束与密钥轮换 |
+| [密钥管理](./runbooks/secrets.md) | Bitwarden Secrets Manager、ESO 约束与密钥轮换 |
 | [Kopiur 备份与恢复](./runbooks/kopiur.md) | PVC 本地每小时与云端每日副本、故障切换恢复与控制台入口 |
 | [CrowdSec 运维](./runbooks/crowdsec.md) | CrowdSec LAPI、VPS agent、firewall bouncer 与 AppSec 排障 |
 | [VPS IP 变更清单](./runbooks/vps-ip-change.md) | VPS 地址变化后的跨仓与外部检查清单 |

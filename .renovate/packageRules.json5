@@ -75,5 +75,23 @@
       matchDatasources: ["docker"],
       pinDigests: true,
     },
+    {
+      description: "mise 工具发布冷却期",
+      matchManagers: ["mise"],
+      minimumReleaseAge: "3 days",
+    },
+    {
+      description: "bitwarden/sdk-sm 使用 bws-v 前缀提取版本",
+      matchManagers: ["mise"],
+      matchPackageNames: ["/bitwarden/sdk-sm/"],
+      extractVersion: "^bws-v(?<version>.+)$",
+    },
+    {
+      // 集群核心 CLI 需与集群控制面 / Flux / Cilium 服务端版本保持兼容，避免版本跨度过大导致行为差异
+      description: "禁止自动合并集群核心 CLI",
+      matchManagers: ["mise"],
+      matchPackageNames: ["kubectl", "flux2", "helm", "cilium-cli"],
+      automerge: false,
+    },
   ],
 }

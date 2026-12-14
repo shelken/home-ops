@@ -34,6 +34,7 @@ tasks:
     vars:
       NS: '{{.NS | default "default"}}'
       DEST: '{{.DEST | default "."}}'
+      # renovate: datasource=docker depName=docker.io/utkuozdemir/pv-migrate-rsync
       IMAGE: "docker.io/utkuozdemir/pv-migrate-rsync:v3.9.0@sha256:4fd8f5c7d31c255af3d62068481ced465292fa12784ff46939dd286bbda93b94"
     cmd: |
       set -euo pipefail

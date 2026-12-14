@@ -404,7 +404,7 @@
       <rect width="660" height="26" rx="4" fill="#181926" stroke="#363a4f" stroke-width="1" />
       <circle cx="14" cy="13" r="3" fill="#a6da95" />
       <text x="26" y="17.5" font-size="10" font-weight="600" fill="#cad3f5">集群级组件</text>
-      <text x="106" y="17.5" class="font-mono" font-size="9" fill="#8087a2">Flux / SOPS / ESO · Longhorn · CNPG ×2 · Dragonfly (2 replicas) · VictoriaLogs · OpenList · Kopiur</text>
+      <text x="106" y="17.5" class="font-mono" font-size="9" fill="#8087a2">Flux / ESO · Longhorn · CNPG ×2 · Dragonfly (2 replicas) · VictoriaLogs · OpenList · Kopiur</text>
     </g>
   </g>
 

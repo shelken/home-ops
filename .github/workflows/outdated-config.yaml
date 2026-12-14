@@ -27,10 +27,21 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Read tool versions
+        id: versions
+        run: |
+          flate=$(sed -n 's/^"github:home-operations\/flate" = "\([^"]*\)".*/\1/p' mise.toml)
+          ast_grep=$(sed -n 's/^ast-grep = "\([^"]*\)".*/\1/p' mise.toml)
+          test -n "$flate" && test -n "$ast_grep"
+          {
+            echo "flate=$flate"
+            echo "ast_grep=$ast_grep"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Setup flate
         uses: home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
         with:
-          version: "0.7.3"
+          version: "${{ steps.versions.outputs.flate }}"
           base: ""
 
       # 诊断信息（未使用的 values、冲突的产出方）只写在 stderr
@@ -42,7 +53,9 @@ jobs:
             --skip-kinds Secret > rendered.yaml 2> flate.log
 
       - name: Install ast-grep
-        run: pipx install "ast-grep-cli==0.51.3"
+        env:
+          AST_GREP_VERSION: ${{ steps.versions.outputs.ast_grep }}
+        run: pipx install "ast-grep-cli==${AST_GREP_VERSION}"
 
       - name: Collect findings
         run: |

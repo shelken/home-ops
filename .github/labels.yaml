@@ -29,6 +29,9 @@
 - name: renovate/helm
   color: "94e2d5"
   description: "Pull requests that update Helm charts"
+- name: renovate/mise
+  color: "94e2d5"
+  description: "Pull requests that update mise tools"
 
 # Semantic Types
 - name: type/digest

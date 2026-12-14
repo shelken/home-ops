@@ -38,10 +38,17 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Read zizmor version
+        id: zizmor-version
+        run: |
+          version=$(sed -n 's/^zizmor = "\([^"]*\)".*/\1/p' mise.toml)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Run zizmor
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
-          version: "1.33.1"
+          version: "${{ steps.zizmor-version.outputs.version }}"
           advanced-security: false
           annotations: true
 
@@ -60,8 +67,15 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Read zizmor version
+        id: zizmor-version
+        run: |
+          version=$(sed -n 's/^zizmor = "\([^"]*\)".*/\1/p' mise.toml)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Run zizmor
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
-          version: "1.33.1"
+          version: "${{ steps.zizmor-version.outputs.version }}"
           advanced-security: true

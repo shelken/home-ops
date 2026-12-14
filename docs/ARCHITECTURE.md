@@ -14,7 +14,7 @@
 
 - 编排与 GitOps：k3s、Flux CD v2
 - 网络：Cilium、Multus、Envoy Gateway、External-DNS、Tailscale
-- 密钥：SOPS、External Secrets、Bitwarden Secrets Manager
+- 密钥：External Secrets、Bitwarden Secrets Manager
 - 数据与存储：CloudNativePG、Dragonfly、Longhorn、OpenEBS、SMB CSI
 - 备份：kopiur（VolumeSnapshot + Kopia mover）每小时写入集群外 RustFS；再由 SnapshotReplication 每天将最新快照复制到 139 网盘 WebDAV（`yun139`）
 - 可观测性：Prometheus、Grafana、Gatus、VictoriaLogs、Fluent Bit
@@ -527,7 +527,7 @@ graph TB
     end
 
     subgraph APPS_LAYER["apps.yml (Flux Kustomization)"]
-        APPS_CFG["path: ./k8s/apps<br/>wait: false<br/>patches: sops + subst"]
+        APPS_CFG["path: ./k8s/apps<br/>wait: false<br/>patches: subst"]
     end
 
     subgraph KUSTOMIZE_APPS["kustomize build -> 生成子级 Flux CRD"]
@@ -583,7 +583,6 @@ graph TB
 
 - **单集群远程节点与目录拍平**：当前以 `home` 单集群统一治理（Cilium native routing + eBGP + DSR），`vps-oc-arm` 作为远程节点经 WireGuard 与 `bgp-remote` 接入并承接 `caddy-remote` / `envoy-remote` / `crowdsec-appsec-remote` / `coredns-remote`；历史 `edge` 冷备模板归档于 Git 标签 `archive/edge-multicluster`，本地 kubeconfig 不设默认 `current-context`
 - **变量注入**：顶层 `k8s/apps/kustomization.yaml` 引入 `components/cluster-settings/home` 注入标量配置（`CLUSTER_NAME`、`EXTERNAL_DNS_OWNER_ID`、`GATEWAY_EXTERNAL_SUBDOMAIN`、`ROUTER_IP`、`MIO_IP`）；子 Kustomization 自动获得 `cluster-secrets`（Secret）和 `cluster-settings`（ConfigMap）中的 postBuild 变量，可通过 `substitution.flux/disabled: "true"` 或 `cluster-secrets.flux/disabled: "true"`（自举基座防循环依赖）跳过
-- **SOPS 解密**：所有子 Kustomization 自动获得 SOPS age 解密能力
 - **等待策略**：`apps` 顶层采用 `wait: false`，跨模块顺序由各子 Kustomization 的 `dependsOn` 保证。父级 `wait: true` 会把全部孙级健康递归纳入父级 Ready，单个子级局部失败即被放大为整层冻结，需要顺序时用子级 `dependsOn`
 - **失败重试**：子级须声明 `retryInterval`，由 `.ast-grep/rules/k8s-lint.yml` 中的 `ks-require-retry-interval` 规则巡检
 - **HelmRelease 重试**：每个 HelmRelease 显式声明 `install.remediation.retries: -1`（upgrade 另配 `cleanupOnFail`）；默认值 `0` 会让一次 install/upgrade 失败永久停在 `Stalled: True` 终态，并被上层 healthCheck 短路成整链阻塞

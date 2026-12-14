@@ -147,5 +147,13 @@
         commitMessageTopic: "{{{groupName}}} group",
       },
     },
+    {
+      description: "Mise Toolchain Group",
+      groupName: "Mise Toolchain",
+      matchManagers: ["mise"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
   ],
 }

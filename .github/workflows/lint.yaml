@@ -28,7 +28,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # 三个工具都从 PyPI 装，版本取自 mise.toml（本地与 CI 同一来源）。
+      # 四个工具都从 PyPI 装，版本取自 mise.toml（本地与 CI 同一来源）。
       # 不用 mise：它的二进制与签名文件只能匿名下载 github.com/releases，
       # GitHub 匿名流量故障（504）时整个 job 会挂；runner 镜像里的版本又随镜像漂移
       # （ubuntu-24.04 的 shellcheck 是 0.9.0）。shellcheck-py 的版本号是 <上游版本>.<打包修订>。
@@ -38,7 +38,7 @@ jobs:
           pipx install "yamllint==$(pin yamllint)"
           pipx install "ruff==$(pin ruff)"
           pipx install "shellcheck-py==$(pin shellcheck).*"
-          pipx install "ast-grep-cli==0.51.3"
+          pipx install "ast-grep-cli==$(pin ast-grep)"
 
       - name: yamllint
         run: yamllint --config-file .yamllint $(git ls-files '*.yaml' '*.yml')
