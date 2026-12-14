@@ -13,7 +13,7 @@ spec:
       storage: 15Gi
 ---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/batch/cronjob_v1.json
-# openebs-hostpath 未启用 ext4 prjquota，每周按目录类型分类清理缓存（纯缓存 14 天，工具树 30 天，超 12Gi 水位兜底）防止占满磁盘触发 kubelet 驱逐
+# openebs-hostpath 未启用 ext4 prjquota，每周检查磁盘使用率，达 80% 时整体清空缓存重建，避免拆散工具树或占满磁盘触发 kubelet 驱逐
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -61,43 +61,13 @@ spec:
                 - -eu
                 - -c
                 - |
-                  du -sh /cache /cache/* 2>/dev/null || true
-
-                  prune_files() {
-                    [ -d "$1" ] || return 0
-                    find "$1" -type f -mtime "+$2" -delete
-                    find "$1" -mindepth 1 -type d -empty -delete
-                  }
-
-                  # 1. 纯缓存（14 天）与 cargo registry 缓存（30 天，保留 cargo/bin）
-                  for d in /cache/uv /cache/pip /cache/gobuild /cache/bun /cache/mise/cache /cache/xdg; do
-                    prune_files "$d" 14
-                  done
-                  for d in /cache/cargo/registry/cache /cache/cargo/registry/src; do
-                    prune_files "$d" 30
-                  done
-
-                  # 2. 工具链版本树：按 <tool>/<version> 整体判断 30 天未动才删除，避免拆散工具文件与符号链接
-                  for base in /cache/toolcache /cache/mise/data/installs; do
-                    [ -d "$base" ] || continue
-                    for tool_dir in "$base"/*; do
-                      [ -d "$tool_dir" ] && [ ! -L "$tool_dir" ] || continue
-                      for ver_dir in "$tool_dir"/*; do
-                        [ -d "$ver_dir" ] && [ ! -L "$ver_dir" ] || continue
-                        [ -n "$(find "$ver_dir" -type f -mtime -30 2>/dev/null | head -n 1)" ] || rm -rf "$ver_dir"
-                      done
-                      for item in "$tool_dir"/*; do
-                        [ -L "$item" ] && [ ! -e "$item" ] && rm -f "$item"
-                      done
-                      rmdir "$tool_dir" 2>/dev/null || true
-                    done
-                  done
-
-                  # 3. 水位兜底：总占用超 12Gi (12582912 KiB) 时整体清理只读模块树
-                  cache_kb=$(du -sk /cache | awk 'NR==1 {n=$1} END {print n+0}')
-                  [ "$cache_kb" -le 12582912 ] || rm -rf /cache/gomod /cache/cargo/registry
-
-                  du -sh /cache /cache/* 2>/dev/null || true
+                  df -h /cache
+                  used=$(df -P /cache | awk 'NR==2 {gsub(/%/, "", $5); print $5+0}')
+                  if [ "$used" -ge 80 ]; then
+                    chmod -R u+w /cache 2>/dev/null || true
+                    find /cache -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+                    df -h /cache
+                  fi
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true

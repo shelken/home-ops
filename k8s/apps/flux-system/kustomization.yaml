@@ -6,7 +6,6 @@ namespace: flux-system
 components:
   - ../../components/common
   - ../../components/alerts/alertmanager
-  - ../../components/psa/restricted
 resources:
   - ./flux-instance/ks.yaml
   - ./flux-operator/ks.yaml

@@ -5,7 +5,6 @@ namespace: security
 components:
   - ../../components/common
   - ../../components/alerts/alertmanager
-  - ../../components/psa/baseline
 resources:
   - authelia/ks.yaml
   - crowdsec/ks.yaml

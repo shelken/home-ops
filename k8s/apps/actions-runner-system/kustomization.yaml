@@ -6,6 +6,5 @@ namespace: actions-runner-system
 components:
   - ../../components/common
   - ../../components/alerts/alertmanager
-  - ../../components/psa/restricted
 resources:
   - ./actions-runner-controller/ks.yaml

@@ -6,6 +6,5 @@ namespace: cert-manager
 components:
   - ../../components/common
   - ../../components/alerts/alertmanager
-  - ../../components/psa/restricted
 resources:
   - ./cert-manager/ks.yaml

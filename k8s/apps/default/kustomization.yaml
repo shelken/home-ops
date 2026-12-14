@@ -4,7 +4,6 @@ namespace: default
 components:
   - ../../components/common
   - ../../components/alerts/alertmanager
-  - ../../components/psa/baseline
 resources:
   # - ./affine/ks.yaml
   - ./caches/ks.yaml

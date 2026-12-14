@@ -6,7 +6,6 @@ namespace: external-secrets
 components:
   - ../../components/common
   - ../../components/alerts/alertmanager
-  - ../../components/psa/restricted
 resources:
   - ./external-secrets/ks.yaml
   - ./bitwarden/ks.yaml
