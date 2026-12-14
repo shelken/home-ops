@@ -3,7 +3,7 @@
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
 metadata:
-  name: envoy
+  name: envoy-external
 spec:
   clientIPDetection:
     xForwardedFor:
@@ -19,11 +19,49 @@ spec:
   targetSelectors:
     - group: gateway.networking.k8s.io
       kind: Gateway
+      matchLabels:
+        app.ooooo.space/gateway-type: external
   tcpKeepalive: {}
   timeout:
     http:
       requestReceivedTimeout: 0s
   tls:
+    minVersion: "1.3"
+    alpnProtocols:
+      - h2
+      - http/1.1
+  headers:
+    enableEnvoyHeaders: true
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/envoyproxy/gateway/refs/heads/main/charts/gateway-helm/crds/generated/gateway.envoyproxy.io_clienttrafficpolicies.yaml
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: envoy-internal
+spec:
+  clientIPDetection:
+    xForwardedFor:
+      numTrustedHops: 1
+  connection:
+    bufferLimit: 4Mi
+    maxAcceptPerSocketEvent: 0
+  http2:
+    initialStreamWindowSize: 512Ki
+    initialConnectionWindowSize: 8Mi
+    onInvalidMessage: TerminateStream
+  http3: {}
+  targetSelectors:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      matchExpressions:
+        - key: app.ooooo.space/gateway-type
+          operator: DoesNotExist
+  tcpKeepalive: {}
+  timeout:
+    http:
+      requestReceivedTimeout: 0s
+  tls:
+    # 临时保留 1.2 等待 NixOS/nixpkgs#597104 / #599762 合入 mise 2026.12.2+，见 #2016
     minVersion: "1.2"
     alpnProtocols:
       - h2

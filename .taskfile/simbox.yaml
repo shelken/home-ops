@@ -21,10 +21,14 @@ tasks:
     desc: "按需启动 simbox 并等待 Ready"
     cmd: |
       set -euo pipefail
+      suspended=$(kubectl --context home get hr simbox -n default -o jsonpath='{.spec.suspend}')
+      if [ "${suspended}" != "true" ]; then
+        flux --context home suspend hr simbox -n default
+      fi
       replicas=$(kubectl --context home get sts simbox -n default -o jsonpath='{.spec.replicas}')
       ready=$(kubectl --context home get sts simbox -n default -o jsonpath='{.status.readyReplicas}')
       if [ "${replicas:-0}" -ge 1 ] && [ "${ready:-0}" -ge 1 ]; then
-        echo "simbox 已在运行（replicas=${replicas}, ready=${ready}）"
+        echo "simbox 已在运行（replicas=${replicas}, ready=${ready}，flux-hr-suspended=true）"
         exit 0
       fi
       kubectl --context home scale sts/simbox -n default --replicas=1
@@ -38,15 +42,23 @@ tasks:
       replicas=$(kubectl --context home get sts simbox -n default -o jsonpath='{.spec.replicas}')
       if [ "${replicas:-0}" -eq 0 ] && ! kubectl --context home get pod simbox-0 -n default >/dev/null 2>&1; then
         echo "simbox 已处于停止状态"
-        exit 0
+      else
+        kubectl --context home scale sts/simbox -n default --replicas=0
+        kubectl --context home wait --for=delete pod/simbox-0 -n default --timeout=120s 2>/dev/null || true
       fi
-      kubectl --context home scale sts/simbox -n default --replicas=0
-      kubectl --context home wait --for=delete pod/simbox-0 -n default --timeout=120s 2>/dev/null || true
+      suspended=$(kubectl --context home get hr simbox -n default -o jsonpath='{.spec.suspend}')
+      if [ "${suspended}" = "true" ]; then
+        flux --context home resume hr simbox -n default
+      fi
 
   status:
     silent: true
     desc: "查看 simbox Web 控制台访问链接（含 token）与 GPU 状态"
     cmds:
+      - |
+        set -euo pipefail
+        suspended=$(kubectl --context home get hr simbox -n default -o jsonpath='{.spec.suspend}')
+        echo "flux-hr-suspended: ${suspended:-false}"
       - task: ensure-running
       - |
         set -euo pipefail
