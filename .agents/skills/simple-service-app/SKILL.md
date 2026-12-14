@@ -88,7 +88,7 @@ k8s/apps/default/simple-service/simple-<service-name>/
 - **安全上下文**：`components/common` 不注入 securityContext，须在 `helmrelease.yaml` 显式声明 Pod 级（`runAsNonRoot: true`、`runAsUser/runAsGroup/fsGroup: 1000`、`fsGroupChangePolicy: OnRootMismatch`、`seccompProfile: { type: RuntimeDefault }`）与容器级（`allowPrivilegeEscalation: false`、`capabilities: { drop: ["ALL"] }`）
 - **路由与域名分层**：公网暴露挂 `envoy-external`（`namespace: network`）并用 `simple-<service-name>.${MAIN_DOMAIN}`；仅内网访问挂 `envoy-internal` 并用 `simple-<service-name>.${INTERNAL_DOMAIN}`
 - **Gatus 监控**：`gatus-sidecar` 启用了 `--auto-httproute`，挂到 `envoy-external` 的 `HTTPRoute` 会自动纳入监控；如需探测 `/healthz` 或排除监控，显式加 `gatus.home-operations.com/endpoint` 或 `gatus.home-operations.com/enabled: "false"`
-- **精简与 Renovate 联动**：无后端、密钥或 PVC 需求时不建多余资源；若后续禁用应用，按 `CODING_STANDARDS.md` 同步更新 `.renovate/packageRules.json5` 的 `Disabled Packages`
+- **精简与 Renovate 联动**：无后端、密钥或 PVC 需求时不建多余资源；若后续禁用应用，按 `CODING_STANDARDS.md` 同步更新 `.renovaterc.json5` 的 `ignorePaths`
 
 ## 5. 验证
 

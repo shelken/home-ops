@@ -37,7 +37,7 @@ Task 目录约定与检查清单见 [.taskfile/AGENTS.md](.taskfile/AGENTS.md)
 ## 镜像与依赖
 
 - 需要新镜像或 Flux chart 源时用 crane 查询 digest：镜像固定为 semver@digest，chart 的 `spec.ref` 同时写 `tag` 和 `digest`；升级交给 Renovate
-- 在 `k8s/apps/` 启用或禁用应用时，同步更新 `.renovaterc.json5` 的 `ignorePaths`（由 CI `scripts/check-renovate-disabled.py` 校验）：禁用时加入该应用目录（`<dir>/**`），启用或删除时移除
+- 在 `k8s/apps/` 启用或禁用应用时，同步更新 `.renovaterc.json5` 的 `ignorePaths`（由 CI `scripts/check-renovate.py` 校验）：禁用时加入该应用目录（`<dir>/**`），启用或删除时移除
 
 ## 密钥与安全
 

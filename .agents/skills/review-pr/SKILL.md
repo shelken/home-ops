@@ -29,7 +29,7 @@ gh pr view <NUMBER> --json title,body,comments,files,statusCheckRollup
 
 按维度检查：
 
-- **已禁用服务**：若对应服务已在 `kustomization.yaml` 注释停用，核对 `.renovate/packageRules.json5` 的 `Disabled Packages`（正则写法）与 `.renovate/automerge.json5`（避免已禁用包继续触发 PR 或自动合并），直接给出关闭 PR 与补禁用建议
+- **已禁用服务**：若对应服务已在 `kustomization.yaml` 注释停用，核对 `.renovaterc.json5` 的 `ignorePaths`（由 `scripts/check-renovate.py` 校验）与 `.renovate/automerge.json5`（避免已禁用包继续触发 PR 或自动合并），直接给出关闭 PR 与补禁用建议
 - **配置与 API**：字段改名、默认值变化、废弃字段删除、新增必填项、CRD / `apiVersion` 变更（及 `$schema` 注释是否同步）、`OCIRepository` 是否同时固定 `tag` + `digest`、容器镜像是否固定 `semver@digest`
 - **权限与安全**：新增权限、root / privileged / capabilities、容器用户或 `readOnlyRootFilesystem` 变化；本项目遵循最小权限，凡涉及权限提升或安全敏感项必须单独指出并核对官方文档或发布日志来源
 - **存储与状态**：数据迁移、schema 升级、卷路径变更、不可逆升级（如数据库大版本、Longhorn 不可降级）与备份回滚限制
