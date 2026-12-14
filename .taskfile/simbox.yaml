@@ -22,11 +22,8 @@ tasks:
     cmd: |
       set -euo pipefail
       suspended=$(kubectl --context home get hr simbox -n default -o jsonpath='{.spec.suspend}')
-      if [ "${suspended}" != "true" ]; then
-        flux --context home suspend hr simbox -n default
-      fi
-      replicas=$(kubectl --context home get sts simbox -n default -o jsonpath='{.spec.replicas}')
-      ready=$(kubectl --context home get sts simbox -n default -o jsonpath='{.status.readyReplicas}')
+      [ "${suspended}" = "true" ] || flux --context home suspend hr simbox -n default
+      read -r replicas ready <<< "$(kubectl --context home get sts simbox -n default -o jsonpath='{.spec.replicas} {.status.readyReplicas}')"
       if [ "${replicas:-0}" -ge 1 ] && [ "${ready:-0}" -ge 1 ]; then
         echo "simbox 已在运行（replicas=${replicas}, ready=${ready}，flux-hr-suspended=true）"
         exit 0
