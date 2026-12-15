@@ -16,6 +16,27 @@ servers:
         use_tcp: true
     port: 53
     plugins:
+      - name: view
+        parameters: ipv6-direct
+        configBlock: |-
+          expr type() == 'AAAA' && !(name() matches '(^|\\.)cluster\\.local\\.$')
+      - name: errors
+      - name: forward
+        parameters: . 192.168.6.1
+      - name: cache
+        configBlock: |-
+          prefetch 20
+          serve_stale
+      - name: loadbalance
+      - name: log
+        configBlock: |-
+          class error
+  - zones:
+      - zone: .
+        scheme: dns://
+        use_tcp: true
+    port: 53
+    plugins:
       - name: errors
       - name: health
         configBlock: |-
