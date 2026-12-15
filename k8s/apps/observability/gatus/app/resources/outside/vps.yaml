@@ -19,23 +19,6 @@ endpoints:
     conditions:
       - "[CONNECTED] == true"
     ui: {}
-  - name: mosdns
-    group: vps
-    url: ts-node-vps.network.svc:5054
-    interval: 2m
-    dns:
-      query-name: openai.com
-      query-type: A
-    ui:
-      hide-hostname: true
-      hide-url: true
-      hide-conditions: true
-    conditions:
-      - "[CONNECTED] == true"
-      - "[DNS_RCODE] == NOERROR"
-      - "[BODY] == pat(*.*.*.*)"
-    alerts:
-      - type: custom
   - <<: *common
     name: openlist
     url: http://ts-node-vps.network.svc:5244/api/public/settings

@@ -37,7 +37,7 @@ Gatus 只负责探活（指标采集交给 Prometheus，避免抓 `/metrics`）�
 
 ## 3. 集群内连通性实测
 
-- 访问 VPS 服务通过 Tailscale proxy Service `ts-node-vps.network.svc`（声明见 `k8s/apps/network/tailscale/proxy/node-vps.yaml`）。注意：Tailscale 官方 Egress 契约要求在 `spec.ports` 显式列出全部端口；当前旧式 ProxyClass 虽仍可直连未登记端口（如 `5054`/`5244`/`51515`/`5444`/`5353`），但升级 operator 时存在行为变更风险，新增依赖端口时应优先登记或在汇报中标明风险
+- 访问 VPS 服务通过 Tailscale proxy Service `ts-node-vps.network.svc`（声明见 `k8s/apps/network/tailscale/proxy/node-vps.yaml`）。注意：Tailscale 官方 Egress 契约要求在 `spec.ports` 显式列出全部端口；当前旧式 ProxyClass 虽仍可直连未登记端口（如 `5244`/`51515`/`5444`/`5353`），但升级 operator 时存在行为变更风险，新增依赖端口时应优先登记或在汇报中标明风险
 - 务必从集群内已有工具（`wget`/`nc`/`nslookup`）的 Running Pod 实测，以集群实际视角为准：
 
 ```bash

@@ -151,7 +151,7 @@ dockerproxy (docker-socket-proxy :2575)"]
     subgraph NIXOS_VPS["VPS · NixOS 声明（oci-containers）"]
         CD_VPS["Caddy (公网入口 + TLS)
 CrowdSec (WAF + AppSec)
-dnsmasq (本机 DNS) / mosdns (DNS)
+dnsmasq (本机 DNS)
 hysteria2 (供旁路由)
 anytls (sing-box :5444)
 DERP (中继，宿主机 :8666)
@@ -354,7 +354,6 @@ graph TB
         Caddy["VPS Caddy（443）"]
 
         subgraph LOCAL["Docker 本地服务<br/>172.20.0.0/16"]
-            mosdns["vdns → mosdns:9053"]
             dhp["dhp → dhp:5000"]
         end
 
@@ -370,7 +369,6 @@ graph TB
     end
 
     Caddy -->|"*（默认）"| Envoy
-    Caddy --> mosdns
     Caddy --> dhp
     Caddy -->|"to_host"| derp
 
@@ -381,7 +379,6 @@ graph TB
 | `*`（默认） | → Tailscale → envoy-external | 大部分服务 |
 | `derp` | → 宿主机 :8666（Caddy 经 172.20.0.1 回打） | Tailscale 中继 |
 | `dhp` | → 本地 dhp:5000 | Docker 镜像 pull-through 代理 |
-| `vdns` | → 本地 mosdns:9053 | DNS 服务 |
 
 > `subs`（sbtools-server）已迁入集群：由远程节点 `envoy-remote` 网关承接，公网 DNS CNAME 到 `edge-external`.${MAIN_DOMAIN}（远程节点 `vps-oc-arm` 的 `caddy-remote` 入口），不再是 VPS 上的 Docker 服务
 >

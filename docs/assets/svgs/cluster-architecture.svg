@@ -188,8 +188,8 @@
       <!-- 本地 Docker 服务（172.20.0.0/16） -->
       <g transform="translate(14, 110)">
         <rect width="244" height="52" rx="4" fill="#181926" stroke="#363a4f" stroke-width="0.8" />
-        <text x="10" y="20" font-size="9.5" font-weight="600" fill="#cad3f5">mosdns · dnsmasq</text>
-        <text x="10" y="36" class="font-mono" font-size="9" fill="#a5adcb">DNS :9053 / :5353</text>
+        <text x="10" y="20" font-size="9.5" font-weight="600" fill="#cad3f5">dnsmasq</text>
+        <text x="10" y="36" class="font-mono" font-size="9" fill="#a5adcb">DNS :5353</text>
       </g>
       <g transform="translate(14, 170)">
         <g transform="translate(0, 0)">
