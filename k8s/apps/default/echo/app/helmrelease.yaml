@@ -25,14 +25,14 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/mendhak/http-https-echo
-              tag: 43@sha256:c4a81744e620ad3cfbffa97374c9c0e545bb3d132b07ebc7745cce6ddee745a1
+              repository: ghcr.io/home-operations/echo
+              tag: 0.2.7@sha256:b7742b1bfcf61d4f8ee47d91fbb299f11f71a6e316f8d4957cb1e8659a860a9c
             env:
               TZ: ${TIMEZONE}
-              HTTP_PORT: &port 80
-              LOG_WITHOUT_NEWLINE: true
-              LOG_IGNORE_PATH: /healthz
-              PROMETHEUS_ENABLED: true
+              ECHO_HTTP_PORT: &port 80
+              ECHO_METRICS_ENABLED: "true"
+              ECHO_METRICS_PORT: &metricsPort 8081
+              ECHO_TRUSTED_PROXIES: 10.42.0.0/16
             probes:
               liveness: &probes
                 enabled: true
@@ -45,7 +45,17 @@ spec:
                   periodSeconds: 10
                   timeoutSeconds: 1
                   failureThreshold: 10
-              readiness: *probes
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: *port
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 1
+                  failureThreshold: 10
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -75,10 +85,12 @@ spec:
         ports:
           http:
             port: *port
+          metrics:
+            port: *metricsPort
     serviceMonitor:
       app:
         endpoints:
-          - port: http
+          - port: metrics
     route:
       app:
         annotations:
