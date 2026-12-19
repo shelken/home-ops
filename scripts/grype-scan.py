@@ -150,13 +150,29 @@ def write_sarif(out_path: pathlib.Path, findings: list[dict]) -> None:
     out_path.write_text(json.dumps(sarif, indent=2) + "\n", encoding="utf-8")
 
 
+def update_db(grype_image: str, cache_dir: pathlib.Path) -> int:
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    cache_dir.chmod(0o777)
+    upd = docker_grype(grype_image, str(cache_dir), ["db", "update"], auto_update=True)
+    if upd.returncode != 0:
+        sys.stderr.write(upd.stderr)
+    return upd.returncode
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="并行扫描容器镜像 CVE")
-    parser.add_argument("--title", required=True)
+    parser.add_argument("--title")
     parser.add_argument("--sarif", type=pathlib.Path)
     parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--cache-dir", default="/tmp/grype-cache")
+    parser.add_argument("--cache-dir", type=pathlib.Path, default=pathlib.Path.home() / ".cache" / "grype")
+    parser.add_argument("--update-db-only", action="store_true", help="只更新漏洞库，不扫描镜像")
     args = parser.parse_args()
+
+    grype_image = os.environ["GRYPE_IMAGE"]
+    if args.update_db_only:
+        return update_db(grype_image, args.cache_dir)
+    if not args.title:
+        parser.error("--title is required unless --update-db-only")
 
     targets = [tuple(line.split("\t", 1)) for line in sys.stdin.read().splitlines() if line.strip()]
     if not targets:
@@ -166,18 +182,11 @@ def main() -> int:
         sys.stdout.write(f"### {args.title}\n\nNo new or updated container images in rendered manifests.\n")
         return 0
 
-    grype_image = os.environ["GRYPE_IMAGE"]
-    cache_path = pathlib.Path(args.cache_dir)
-    cache_path.mkdir(parents=True, exist_ok=True)
-    cache_path.chmod(0o777)
-
-    upd = docker_grype(grype_image, str(cache_path), ["db", "update"], auto_update=True)
-    if upd.returncode != 0:
-        sys.stderr.write(upd.stderr)
-        return upd.returncode
+    if rc := update_db(grype_image, args.cache_dir):
+        return rc
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futs = [pool.submit(scan_one, grype_image, str(cache_path), img, ns) for img, ns in targets]
+        futs = [pool.submit(scan_one, grype_image, str(args.cache_dir), img, ns) for img, ns in targets]
         scan_results = [f.result() for f in futs]
 
     findings, failures = parse_findings(scan_results)

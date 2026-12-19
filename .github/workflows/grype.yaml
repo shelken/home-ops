@@ -11,6 +11,7 @@ on:
       - scripts/grype-scan.py
       - .github/workflows/grype.yaml
   schedule:
+    # 两个 cron 表达式同时出现在下方 job 的 if 中，改这里必须同步改 if
     # 全量扫描：每周一 03:37 UTC
     - cron: "37 3 * * 1"
     # 预热 Grype DB 缓存：上游 DB 每日约 01:31 UTC 发布
@@ -69,15 +70,11 @@ jobs:
           base: ""
           cache: "true"
 
-      - name: Resolve Grype DB cache key date
-        id: grype-db-date
-        run: echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
-
       - name: Restore Grype DB cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/grype
-          key: grype-db-${{ runner.os }}-${{ steps.grype-db-date.outputs.date }}
+          key: grype-db-${{ runner.os }}-${{ github.run_id }}
           restore-keys: grype-db-${{ runner.os }}-
 
       - name: Scan changed images
@@ -93,7 +90,7 @@ jobs:
           extract base | cut -f1 > /tmp/base-imgs.txt
           extract pull > /tmp/pull-imgs.tsv
           awk -F'\t' 'NR==FNR{seen[$1]=1; next} !($1 in seen)' /tmp/base-imgs.txt /tmp/pull-imgs.tsv \
-            | python3 pull/scripts/grype-scan.py --cache-dir "$HOME/.cache/grype" --title "Grype Image Scan (PR)" >> "$GITHUB_STEP_SUMMARY"
+            | python3 pull/scripts/grype-scan.py --title "Grype Image Scan (PR)" >> "$GITHUB_STEP_SUMMARY"
 
   warm-db-cache:
     if: ${{ github.event_name == 'schedule' && github.event.schedule == '23 4 * * *' }}
@@ -103,34 +100,26 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Resolve Grype DB cache key date
-        id: grype-db-date
-        run: echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Restore Grype DB cache
-        id: grype-db-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/grype
-          key: grype-db-${{ runner.os }}-${{ steps.grype-db-date.outputs.date }}
+          key: grype-db-${{ runner.os }}-${{ github.run_id }}
           restore-keys: grype-db-${{ runner.os }}-
 
       - name: Update Grype DB
-        run: |
-          set -euo pipefail
-          cache_dir="$HOME/.cache/grype"
-          mkdir -p "$cache_dir"
-          chmod 777 "$cache_dir"
-          docker run --rm -v "$cache_dir:/cache" \
-            -e GRYPE_DB_CACHE_DIR=/cache -e GRYPE_DB_AUTO_UPDATE=true \
-            "$GRYPE_IMAGE" db update
+        run: python3 scripts/grype-scan.py --update-db-only
 
       - name: Save Grype DB cache
-        if: steps.grype-db-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/grype
-          key: grype-db-${{ runner.os }}-${{ steps.grype-db-date.outputs.date }}
+          key: grype-db-${{ runner.os }}-${{ github.run_id }}
 
   scan-scheduled:
     if: ${{ github.event_name != 'pull_request' && (github.event_name != 'schedule' || github.event.schedule == '37 3 * * 1') }}
@@ -157,6 +146,13 @@ jobs:
           version: "${{ steps.flate-version.outputs.version }}"
           base: ""
           cache: "true"
+
+      - name: Restore Grype DB cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/grype
+          key: grype-db-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: grype-db-${{ runner.os }}-
 
       - name: Scan all enabled images and generate SARIF
         run: |
