@@ -26,7 +26,7 @@ spec:
           copy-config:
             image: &image
               repository: eceasy/cli-proxy-api
-              tag: v8.1.27@sha256:e3f99bc030c78a8300dfa2ec0e408a3c7afd8e4d94ab8c0ee7f0012802089663
+              tag: v8.1.33@sha256:7e521c1d92b2977c890dc073d81cdeff568d739ea65d89eaec64e9e121b9062e
             command: ["sh", "-c", "cp /secret-config/config.yaml /config/config.yaml"]
             securityContext:
               runAsUser: 1000
@@ -41,7 +41,7 @@ spec:
               - sh
               - -c
               # renovate: datasource=github-releases depName=router-for-me/Cli-Proxy-API-Management-Center
-              - curl -fsSL --retry 3 -o /CLIProxyAPI/management/management.html https://github.com/router-for-me/Cli-Proxy-API-Management-Center/releases/download/v1.29.7/management.html || echo 'seed-panel download failed, panel falls back to latest on first access'
+              - curl -fsSL --retry 3 -o /CLIProxyAPI/management/management.html https://github.com/router-for-me/Cli-Proxy-API-Management-Center/releases/download/v1.29.8/management.html || echo 'seed-panel download failed, panel falls back to latest on first access'
             securityContext:
               runAsUser: 1000
               runAsGroup: 1000
