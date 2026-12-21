@@ -36,8 +36,7 @@ spec:
               GATEWAY_HTTPS_PORT: "0"
               # Web 桌面与 /pelorus/* 由前置 Authelia extAuth 保护；/mcp 仍由网关强制 Bearer Token 鉴权
               GATEWAY_DISABLE_BASIC_AUTH: "true"
-              # 回移内网并切换为 INTERNAL_DOMAIN 时同步更新此 Origin
-              SELKIES_ALLOWED_ORIGINS: "https://weixin.${MAIN_DOMAIN}"
+              SELKIES_ALLOWED_ORIGINS: "https://weixin.${INTERNAL_DOMAIN}"
               # 远程节点（vps-oc-arm）低带宽参数；回移内网时可按需调高分辨率/帧率/码率
               DISPLAY_SIZEW: "1280"
               DISPLAY_SIZEH: "720"
@@ -82,10 +81,9 @@ spec:
               limits:
                 memory: 4Gi
     defaultPodOptions:
-      # 当前以 remote 模式部署到 vps-oc-arm；未来回移内网节点时：
+      # 当前以 remote 模式部署到 vps-oc-arm（入口默认仅走内网 envoy-internal + INTERNAL_DOMAIN）；未来回移内网节点时：
       # 1. 删除下方 nodeSelector 与 tolerations
       # 2. 将 persistence.config.storageClass 改为内网存储类（如 longhorn）
-      # 3. 将 route.app / route.mcp 的 parentRefs 改为 envoy-internal（或 envoy-external）并按需更新域名与 SELKIES_ALLOWED_ORIGINS
       nodeSelector:
         node-type: remote
       tolerations:
@@ -127,10 +125,10 @@ spec:
       # 主 Route：显式命名为 weixin-runtime，匹配 components/authelia 的 SecurityPolicy，保护 Web 桌面、WebSocket 与 /pelorus/*
       app:
         forceRename: *app
-        hostnames: ["weixin.${MAIN_DOMAIN}"]
+        hostnames: ["weixin.${INTERNAL_DOMAIN}"]
         parentRefs:
-          # 回移内网节点时改为 envoy-internal（或 envoy-external）
-          - name: envoy-remote
+          # 若需公网直连 vps-oc-arm 绕开家庭 WireGuard，改为 envoy-remote 并同步将域名与 SELKIES_ALLOWED_ORIGINS 切为 MAIN_DOMAIN
+          - name: envoy-internal
             namespace: network
         rules:
           - backendRefs:
@@ -138,10 +136,9 @@ spec:
                 port: *port
       # MCP Route：命名为 weixin-runtime-mcp，不挂 Authelia，按最长前缀优先命中 /mcp（网关 Bearer Token 鉴权）与 /skill（免鉴权文档）
       mcp:
-        hostnames: ["weixin.${MAIN_DOMAIN}"]
+        hostnames: ["weixin.${INTERNAL_DOMAIN}"]
         parentRefs:
-          # 回移内网节点时改为 envoy-internal（或 envoy-external）
-          - name: envoy-remote
+          - name: envoy-internal
             namespace: network
         rules:
           - matches:
