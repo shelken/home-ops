@@ -52,9 +52,23 @@ jobs:
         run: |
           scripts/check-deprecated-apis.sh rendered.yaml > api.txt || true
           ast-grep scan --filter schema-comment-version-mismatch > schema.txt || true
-          # flate 看不到 fluent-bit 配置里 tpl 对 .Values.logLevel 的引用，该条 StaleValues 是误报
+          # 忽略两类已知 flate 误报：
+          # 1. fluent-bit 配置里 tpl 对 .Values.logLevel 的引用 flate 看不到
+          # 2. flate 0.8.2 在存在 k8s/clusters/home/kustomization.yaml 且 sync.path 含变量时，
+          #    会把静态扫描入口与 flux-system/flux-system 渲染结果误判为冲突（移除该文件会导致 flate diff 静默漏报）
           grep -A1 -E '\[(StaleValues|ConflictingProducers)\]' flate.log | grep -v '^--$' |
-            awk '/StaleValues\] HelmRelease observability\/fluent-bit:/ {skip=1; next} skip {skip=0; next} {print}' > diagnostics.txt || true
+            awk '
+              /StaleValues\] HelmRelease observability\/fluent-bit:/ {skip=1; next}
+              skip {skip=0; next}
+              /ConflictingProducers\] Kustomization flux-system\/(apps|flux-repositories): conflicting producers; using Kustomization\.kustomize\.toolkit\.fluxcd\.io\/flux-system\/flux-system$/ {
+                line=$0; nextline=""
+                if ((getline nextline) > 0 && nextline ~ /^[[:space:]]*entry path "k8s\/clusters\/home", Kustomization\.kustomize\.toolkit\.fluxcd\.io\/flux-system\/flux-system$/) next
+                print line
+                if (nextline != "") print nextline
+                next
+              }
+              {print}
+            ' > diagnostics.txt || true
 
           section() {
             if [[ -s $2 ]]; then
