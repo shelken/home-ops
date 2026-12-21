@@ -107,7 +107,14 @@ def check_custom_managers(root: pathlib.Path) -> list[str]:
         expected = len(RENOVATE_HINT.findall(content))
         if expected == 0:
             continue
-        matched = sum(len(rx.findall(content)) for rx in compiled)
+        matched = 0
+        for rx in compiled:
+            for m in rx.finditer(content):
+                matched += 1
+                groups = m.groupdict()
+                cur_val = groups.get("currentValue") or ""
+                if "@sha256:" in cur_val and not groups.get("currentDigest"):
+                    errors.append(f"{rel}: customManagers 捕获的 currentValue 误含 digest（{cur_val}）")
         if matched < expected:
             errors.append(f"{rel}: 存在 {expected} 处 `# renovate:` 注解，但 customManagers 仅命中 {matched} 处")
     return errors

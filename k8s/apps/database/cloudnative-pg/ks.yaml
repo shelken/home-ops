@@ -99,7 +99,7 @@ spec:
   targetNamespace: *namespace
   postBuild:
     substitute:
-      # renovate: datasource=docker depName=ghcr.io/tensorchord/cloudnative-vectorchord versioning=redhat
+      # renovate: datasource=docker depName=ghcr.io/tensorchord/cloudnative-vectorchord
       POSTGRESQL_VERSION: 18.0-0.5.3
   dependsOn:
     - name: cloudnative-pg

@@ -93,5 +93,12 @@
       matchPackageNames: ["kubectl", "flux2", "helm", "cilium-cli"],
       automerge: false,
     },
+    {
+      // tag 格式为 <pg_major>.<pg_minor>-<vc_major>.<vc_minor>.<vc_patch>；
+      // 仅锁定 PG 主版本以跟随上游新 PG 小版本构建，同时避免自动跨 PG 大版本
+      description: "cloudnative-vectorchord 版本解析规则",
+      matchPackageNames: ["ghcr.io/tensorchord/cloudnative-vectorchord"],
+      versioning: "regex:^(?<compatibility>\\d+)\\.(?<build>\\d+)-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$",
+    },
   ],
 }

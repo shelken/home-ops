@@ -29,15 +29,6 @@
       },
     },
     {
-      description: "Spegel Group",
-      groupName: "Spegel",
-      matchDatasources: ["docker"],
-      matchPackageNames: ["/spegel/"],
-      group: {
-        commitMessageTopic: "{{{groupName}}} group",
-      },
-    },
-    {
       description: "Immich Group",
       groupName: "Immich",
       matchDatasources: ["docker"],
@@ -51,15 +42,6 @@
       groupName: "Dragonfly",
       matchDatasources: ["docker"],
       matchPackageNames: ["/dragonflydb/"],
-      group: {
-        commitMessageTopic: "{{{groupName}}} group",
-      },
-    },
-    {
-      description: "DockerProxy Group",
-      groupName: "DockerProxy",
-      matchDatasources: ["docker"],
-      matchPackageNames: ["/tecnativa/docker-socket-proxy/"],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
