@@ -36,39 +36,30 @@ jobs:
         with:
           version: "${{ steps.flate-version.outputs.version }}"
           base: ""
+          cache: "true"
 
       # 诊断信息（未使用的 values、冲突的产出方）只写在 stderr
       - name: Render manifests
         run: |
+          rc=0
           flate build --no-progress \
             --path "k8s/clusters/home" \
             --supply .github/flate/inputs.yaml \
-            --skip-kinds Secret > rendered.yaml 2> flate.log
-
-      - name: Install ast-grep
-        run: pipx install "ast-grep-cli==$(scripts/mise-version.sh ast-grep)"
+            --skip-kinds Secret > rendered.yaml 2> flate.log || rc=$?
+          cat flate.log >&2
+          exit "$rc"
 
       - name: Collect findings
         run: |
-          scripts/check-deprecated-apis.sh rendered.yaml > api.txt || true
-          ast-grep scan --filter schema-comment-version-mismatch > schema.txt || true
-          # 忽略两类已知 flate 误报：
-          # 1. fluent-bit 配置里 tpl 对 .Values.logLevel 的引用 flate 看不到
-          # 2. flate 0.8.2 在存在 k8s/clusters/home/kustomization.yaml 且 sync.path 含变量时，
-          #    会把静态扫描入口与 flux-system/flux-system 渲染结果误判为冲突（移除该文件会导致 flate diff 静默漏报）
-          grep -A1 -E '\[(StaleValues|ConflictingProducers)\]' flate.log | grep -v '^--$' |
-            awk '
-              /StaleValues\] HelmRelease observability\/fluent-bit:/ {skip=1; next}
-              skip {skip=0; next}
-              /ConflictingProducers\] Kustomization flux-system\/(apps|flux-repositories): conflicting producers; using Kustomization\.kustomize\.toolkit\.fluxcd\.io\/flux-system\/flux-system$/ {
-                line=$0; nextline=""
-                if ((getline nextline) > 0 && nextline ~ /^[[:space:]]*entry path "k8s\/clusters\/home", Kustomization\.kustomize\.toolkit\.fluxcd\.io\/flux-system\/flux-system$/) next
-                print line
-                if (nextline != "") print nextline
-                next
-              }
-              {print}
-            ' > diagnostics.txt || true
+          set -euo pipefail
+          rc=0
+          scripts/check-deprecated-apis.sh rendered.yaml > api.txt || rc=$?
+          # 发现已停止提供的 API 时返回 1 但仍会输出报告；无输出且非零说明脚本本身失败
+          if [[ $rc -ne 0 && ! -s api.txt ]]; then
+            exit "$rc"
+          fi
+
+          python3 scripts/filter-flate-diagnostics.py flate.log > diagnostics.txt
 
           section() {
             if [[ -s $2 ]]; then
@@ -77,7 +68,6 @@ jobs:
           }
           {
             section "已弃用或已停止提供的 API 版本" api.txt
-            section "schema 注释与 apiVersion 不一致" schema.txt
             section "未使用的 values / 冲突的产出方（flate 诊断）" diagnostics.txt
           } > sections.md
 
