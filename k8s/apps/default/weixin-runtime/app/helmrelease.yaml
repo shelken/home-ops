@@ -28,7 +28,7 @@ spec:
           app:
             image:
               repository: ghcr.io/shelken/weixin-runtime
-              tag: sha-541ac75@sha256:1478b594e63562c5c63a1fc723508d4e0ec2fde0f3e61f900483d2846ae61c9c
+              tag: sha-83bbf4c@sha256:4ca3a9ac789bce5aa377fefbc25d80b1daf97acc0de338ca5a44600a16307640
             env:
               TZ: ${TIMEZONE}
               GATEWAY_HTTP_PORT: "3000"
@@ -74,6 +74,7 @@ spec:
               allowPrivilegeEscalation: false
               # s6-svscan 需写 /etc/service，Xvfb/WeChat 运行期需写容器内状态目录
               readOnlyRootFilesystem: false
+              capabilities: { drop: ["ALL"] }
             resources:
               requests:
                 cpu: 100m
@@ -121,6 +122,11 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /tmp
+      # 供 Selkies entrypoint 跳过 mkdir /dev/input 触发的非致命 sudo 告警
+      dev-input:
+        type: emptyDir
+        globalMounts:
+          - path: /dev/input
     route:
       # 主 Route：显式命名为 weixin-runtime，匹配 components/authelia 的 SecurityPolicy，保护 Web 桌面、WebSocket 与 /pelorus/*
       app:
