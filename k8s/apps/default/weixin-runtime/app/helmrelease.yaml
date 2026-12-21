@@ -28,8 +28,7 @@ spec:
           app:
             image:
               repository: ghcr.io/shelken/weixin-runtime
-              # 待 shelken/weixin-runtime 首个 fork PR 合并并构建多架构镜像后替换为具体 tag@sha256 digest，后续由 Renovate 维护
-              tag: latest
+              tag: sha-541ac75@sha256:1478b594e63562c5c63a1fc723508d4e0ec2fde0f3e61f900483d2846ae61c9c
             env:
               TZ: ${TIMEZONE}
               GATEWAY_HTTP_PORT: "3000"
