@@ -1,0 +1,31 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app weixin-runtime
+  namespace: &namespace default
+spec:
+  targetNamespace: *namespace
+  components:
+    - ../../../../components/authelia
+  dependsOn:
+    - name: bitwarden-store
+      namespace: external-secrets
+    - name: envoy-gateway
+      namespace: network
+    - name: openebs
+      namespace: openebs-system
+  postBuild:
+    substitute:
+      APP: *app
+  interval: 1h
+  path: ./k8s/apps/default/weixin-runtime/app
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 5m
+  wait: false

@@ -1,0 +1,157 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app weixin-runtime
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      weixin-runtime:
+        replicas: 1
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/shelken/weixin-runtime
+              # 待 shelken/weixin-runtime 首个 fork PR 合并并构建多架构镜像后替换为具体 tag@sha256 digest，后续由 Renovate 维护
+              tag: latest
+            env:
+              TZ: ${TIMEZONE}
+              GATEWAY_HTTP_PORT: "3000"
+              # TLS 由 envoy-remote 终结，关闭容器内自签 HTTPS 监听
+              GATEWAY_HTTPS_PORT: "0"
+              # Web 桌面与 /pelorus/* 由前置 Authelia extAuth 保护；/mcp 仍由网关强制 Bearer Token 鉴权
+              GATEWAY_DISABLE_BASIC_AUTH: "true"
+              # 回移内网并切换为 INTERNAL_DOMAIN 时同步更新此 Origin
+              SELKIES_ALLOWED_ORIGINS: "https://weixin.${MAIN_DOMAIN}"
+              # 远程节点（vps-oc-arm）低带宽参数；回移内网时可按需调高分辨率/帧率/码率
+              DISPLAY_SIZEW: "1280"
+              DISPLAY_SIZEH: "720"
+              SELKIES_FRAMERATE: "24"
+              SELKIES_VIDEO_BITRATE: "2000"
+              PUID: "1000"
+              PGID: "1000"
+            envFrom:
+              - secretRef:
+                  name: weixin-runtime-secret
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /skill
+                    port: &port 3000
+                  initialDelaySeconds: 0
+                  periodSeconds: 15
+                  timeoutSeconds: 3
+                  failureThreshold: 6
+              readiness: *probes
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /skill
+                    port: *port
+                  periodSeconds: 5
+                  timeoutSeconds: 3
+                  failureThreshold: 36
+            securityContext:
+              allowPrivilegeEscalation: false
+              # s6-svscan 需写 /etc/service，Xvfb/WeChat 运行期需写容器内状态目录
+              readOnlyRootFilesystem: false
+            resources:
+              requests:
+                cpu: 100m
+                memory: 1Gi
+              limits:
+                memory: 4Gi
+    defaultPodOptions:
+      # 当前以 remote 模式部署到 vps-oc-arm；未来回移内网节点时：
+      # 1. 删除下方 nodeSelector 与 tolerations
+      # 2. 将 persistence.config.storageClass 改为内网存储类（如 longhorn）
+      # 3. 将 route.app / route.mcp 的 parentRefs 改为 envoy-internal（或 envoy-external）并按需更新域名与 SELKIES_ALLOWED_ORIGINS
+      nodeSelector:
+        node-type: remote
+      tolerations:
+        - key: node-type
+          operator: Equal
+          value: remote
+          effect: NoSchedule
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    persistence:
+      config:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        # 回移内网节点时切换为内网存储类（如 longhorn）
+        storageClass: openebs-hostpath
+        size: 10Gi
+        globalMounts:
+          - path: /config
+      dshm:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 1Gi
+        globalMounts:
+          - path: /dev/shm
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+    route:
+      # 主 Route：显式命名为 weixin-runtime，匹配 components/authelia 的 SecurityPolicy，保护 Web 桌面、WebSocket 与 /pelorus/*
+      app:
+        forceRename: *app
+        hostnames: ["weixin.${MAIN_DOMAIN}"]
+        parentRefs:
+          # 回移内网节点时改为 envoy-internal（或 envoy-external）
+          - name: envoy-remote
+            namespace: network
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+      # MCP Route：命名为 weixin-runtime-mcp，不挂 Authelia，按最长前缀优先命中 /mcp（网关 Bearer Token 鉴权）与 /skill（免鉴权文档）
+      mcp:
+        hostnames: ["weixin.${MAIN_DOMAIN}"]
+        parentRefs:
+          # 回移内网节点时改为 envoy-internal（或 envoy-external）
+          - name: envoy-remote
+            namespace: network
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /mcp
+              - path:
+                  type: PathPrefix
+                  value: /skill
+            backendRefs:
+              - identifier: app
+                port: *port

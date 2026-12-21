@@ -45,4 +45,5 @@ resources:
   # - ./simple-service/ks.yaml
   - ./smb-volumes/ks.yaml
   # - ./vaultwarden/ks.yaml
+  - ./weixin-runtime/ks.yaml
   - ./zte-mifi-exporter/ks.yaml
