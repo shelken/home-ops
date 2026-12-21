@@ -28,18 +28,20 @@ spec:
           app:
             image:
               repository: ghcr.io/shelken/weixin-runtime
-              tag: sha-83bbf4c@sha256:4ca3a9ac789bce5aa377fefbc25d80b1daf97acc0de338ca5a44600a16307640
+              tag: sha-ca0506d@sha256:648d2c2cf26892c3e291884f95ef4856849e505005b516903cb7b157ecdfbde4
             env:
               TZ: ${TIMEZONE}
               GATEWAY_HTTP_PORT: "3000"
-              # TLS 由 envoy-remote 终结，关闭容器内自签 HTTPS 监听
+              # TLS 由 envoy-internal 终结，关闭容器内自签 HTTPS 监听
               GATEWAY_HTTPS_PORT: "0"
               # Web 桌面与 /pelorus/* 由前置 Authelia extAuth 保护；/mcp 仍由网关强制 Bearer Token 鉴权
               GATEWAY_DISABLE_BASIC_AUTH: "true"
               SELKIES_ALLOWED_ORIGINS: "https://weixin.${INTERNAL_DOMAIN}"
-              # 远程节点（vps-oc-arm）低带宽参数；回移内网时可按需调高分辨率/帧率/码率
+              # 远程节点（vps-oc-arm）低带宽参数；锁定 1280x720 + 96 DPI 防止 Retina 客户端拉爆至 2x，自动铺满窗口
               DISPLAY_SIZEW: "1280"
               DISPLAY_SIZEH: "720"
+              SELKIES_ENABLE_RESIZE: "false|locked"
+              SELKIES_SCALING_DPI: "96"
               SELKIES_FRAMERATE: "24"
               SELKIES_VIDEO_BITRATE: "2000"
               PUID: "1000"
