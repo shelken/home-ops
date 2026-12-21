@@ -40,7 +40,7 @@ spec:
       isWALArchiver: true
       parameters: &backupParameters
         barmanObjectName: cloudnative-pg
-        serverName: postgres-test
+        serverName: postgres-test19-v1
   bootstrap:
     recovery:
       source: source
@@ -51,7 +51,7 @@ spec:
         name: barman-cloud.cloudnative-pg.io
         parameters:
           barmanObjectName: cloudnative-pg
-          serverName: postgres17-v5
+          serverName: postgres19-v1
 ---
 apiVersion: v1
 kind: Service

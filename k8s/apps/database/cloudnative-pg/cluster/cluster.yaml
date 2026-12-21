@@ -42,7 +42,7 @@ spec:
       isWALArchiver: true
       parameters: &backupParameters
         barmanObjectName: cloudnative-pg
-        serverName: postgres17-v5
+        serverName: postgres19-v1
   bootstrap:
     recovery:
       source: source
