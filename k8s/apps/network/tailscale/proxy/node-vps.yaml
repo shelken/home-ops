@@ -30,7 +30,7 @@ metadata:
   name: ts-node-vps
 spec:
   tailscale:
-    acceptRoutes: true
+    acceptRoutes: false
   statefulSet:
     labels:
       app.ooooo.space/need-ipv6: "true"

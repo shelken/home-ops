@@ -11,9 +11,7 @@ spec:
   exitNode: true
   subnetRouter:
     advertiseRoutes:
-      - "192.168.6.0/24"
       - "192.168.10.0/24"
-      - "192.168.69.0/24"
       # - "10.43.0.0/16"
       # - "10.42.0.0/16"
 
@@ -25,7 +23,7 @@ metadata:
 spec:
   # ref: https://github.com/tailscale/tailscale/blob/main/k8s-operator/api.md#proxyclassspec
   tailscale:
-    acceptRoutes: true
+    acceptRoutes: false
   statefulSet:
     labels:
       app.ooooo.space/need-ipv6: "true"

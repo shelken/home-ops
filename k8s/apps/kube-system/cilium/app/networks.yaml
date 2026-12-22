@@ -109,3 +109,16 @@ spec:
           peerAddress: 10.99.0.1
           peerConfigRef:
             name: remote-bgp-peer-config
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumnodeconfig_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNodeConfig
+metadata:
+  name: remote-tailscale-mtu
+  namespace: kube-system
+spec:
+  nodeSelector:
+    matchLabels:
+      node-type: remote
+  defaults:
+    mtu: "1266"
