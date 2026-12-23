@@ -46,6 +46,23 @@ spec:
       labels:
         issue: The used storage of disk {{$labels.disk}} on node {{$labels.node}} is high.
         severity: critical
+    # Longhorn 未暴露 storageOverProvisioningPercentage 指标，系数 1.5 需与 helmrelease.yaml 中的 "150" 同步维护。
+    # 仅计算 (capacity - reservation) > 0 的节点，跳过只挂载不存盘的节点（如 yuuko-k8s）。
+    - alert: LonghornNodeScheduledStorageCritical
+      annotations:
+        description: The scheduled storage of Longhorn node {{$labels.node}} is at {{$value | printf "%.1f"}}% of its over-provisioned quota for more than 15 minutes.
+        summary: Longhorn node scheduled storage is over 90% of quota.
+      expr: |-
+        (
+          longhorn_node_storage_scheduled_bytes
+          /
+          ((longhorn_node_storage_capacity_bytes - longhorn_node_storage_reservation_bytes) * 1.5)
+        ) * 100 > 90
+        and on(node) (longhorn_node_storage_capacity_bytes - longhorn_node_storage_reservation_bytes) > 0
+      for: 15m
+      labels:
+        issue: The scheduled storage quota of Longhorn node {{$labels.node}} is nearly exhausted.
+        severity: critical
     - alert: LonghornNodeDown
       annotations:
         description: There are {{$value}} Longhorn nodes which have been offline for more than 5 minutes.
