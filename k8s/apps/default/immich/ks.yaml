@@ -1,5 +1,44 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: immich-database
+  namespace: default
+spec:
+  targetNamespace: database
+  dependsOn:
+    - name: cloudnative-pg-immich-cluster
+      namespace: database
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: DatabaseRole
+      name: immich
+      namespace: database
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      name: immich
+      namespace: database
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: DatabaseRole
+      current: has(status.applied) && status.applied
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      current: has(status.applied) && status.applied
+  interval: 1h
+  path: ./k8s/apps/default/immich/database
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 5m
+  wait: false
+
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
 # ref: https://github.com/drag0n141/home-ops/blob/master/kubernetes/apps/default/immich/ks.yaml
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -19,8 +58,8 @@ spec:
   dependsOn:
     - name: bitwarden-store
       namespace: external-secrets
-    - name: cloudnative-pg-immich-cluster
-      namespace: database
+    - name: immich-database
+      namespace: default
     - name: dragonfly-cluster
       namespace: database
     - name: smb-volumes
