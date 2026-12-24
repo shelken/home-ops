@@ -305,3 +305,84 @@ files:
 rule:
   kind: block_scalar
   regex: \$\{[a-z_][a-z0-9_]*[:}-]
+---
+id: internal-route-require-homepage
+language: yaml
+severity: error
+message: "envoy-internal 的 route.app 必须显式声明 gethomepage.dev/enabled（无需展示时写 \"false\"）"
+files:
+  - k8s/apps/**/helmrelease.yaml
+rule:
+  kind: block_mapping_pair
+  all:
+    - has:
+        field: key
+        regex: ^app$
+    - has:
+        field: value
+        has:
+          kind: block_mapping
+          all:
+            - has:
+                kind: block_mapping_pair
+                all:
+                  - has:
+                      field: key
+                      regex: ^parentRefs$
+                  - has:
+                      field: value
+                      has:
+                        kind: block_sequence
+                        has:
+                          kind: block_sequence_item
+                          has:
+                            kind: block_node
+                            has:
+                              kind: block_mapping
+                              has:
+                                kind: block_mapping_pair
+                                all:
+                                  - has:
+                                      field: key
+                                      regex: ^name$
+                                  - has:
+                                      field: value
+                                      regex: ^['"]?envoy-internal['"]?$
+            - not:
+                has:
+                  kind: block_mapping_pair
+                  all:
+                    - has:
+                        field: key
+                        regex: ^annotations$
+                    - has:
+                        field: value
+                        has:
+                          kind: block_mapping
+                          has:
+                            kind: block_mapping_pair
+                            has:
+                              field: key
+                              regex: ^['"]?gethomepage\.dev/enabled['"]?$
+    - inside:
+        kind: block_mapping
+        inside:
+          kind: block_node
+          inside:
+            kind: block_mapping_pair
+            has:
+              field: key
+              regex: ^route$
+    - inside:
+        kind: document
+        has:
+          kind: block_mapping_pair
+          all:
+            - has:
+                field: key
+                regex: ^kind$
+            - has:
+                field: value
+                regex: ^['"]?HelmRelease['"]?$
+          stopBy: end
+        stopBy: end

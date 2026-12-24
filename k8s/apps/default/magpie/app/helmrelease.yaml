@@ -129,6 +129,8 @@ spec:
           - path: /tmp
     route:
       app:
+        annotations:
+          gethomepage.dev/enabled: "false"
         hostnames: ["magpie.${INTERNAL_DOMAIN}"]
         parentRefs:
           - name: envoy-internal

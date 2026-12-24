@@ -41,8 +41,9 @@ description: 在 home-ops 中为 apps 或 infra 服务接入 Authelia。Use when
    ```
 
 2. 检查 `k8s/apps/security/authelia/app/referencegrant.yaml`：若目标服务所在命名空间尚未在 `spec.from` 登记，必须同步追加，否则 Envoy Gateway 拒绝跨命名空间 `extAuth`
-3. 单 `ks.yaml` 需保护多条 HTTPRoute 时，在 `spec.patches` 向 `/spec/targetRefs/-` 追加其余 Route。因 Flux `patches` 在 `postBuild.substitute` 之前执行，target 须按 `group: gateway.envoyproxy.io` + `kind: SecurityPolicy` 匹配（参考 `k8s/apps/observability/kube-prometheus-stack/ks.yaml`）
-4. 若外部健康检查经过该 Route：优先复用 `configuration.yaml` 已放行的 `^/healthz.*$` / `^/ping.*$`；确未覆盖时，为准确域名与准确路径补充最小 `access_control` bypass（注意 `*.${INTERNAL_DOMAIN}` 与 `*.${MAIN_DOMAIN}` 需分别匹配）
+3. 同一域名下若部分路径需免 Authelia（如 API、MCP、文档或健康检查），**默认**保持单条 `HTTPRoute`，在 `configuration.yaml` 的 `access_control.rules` 为准确域名与准确路径补充最小 `policy: "bypass"`（参考 `qbittorrent`、`magpie-ui`、`weixin-runtime`）；除非 `access_control.rules` 无法表达，否则不要为绕开 Authelia 拆多条同域名 `HTTPRoute`
+4. 单 `ks.yaml` 确实需要保护多条不同域名的 HTTPRoute 时，在 `spec.patches` 向 `/spec/targetRefs/-` 追加其余 Route。因 Flux `patches` 在 `postBuild.substitute` 之前执行，target 须按 `group: gateway.envoyproxy.io` + `kind: SecurityPolicy` 匹配（参考 `k8s/apps/observability/kube-prometheus-stack/ks.yaml`）
+5. 若外部健康检查经过该 Route：优先复用 `configuration.yaml` 已放行的 `^/healthz.*$` / `^/ping.*$`；确未覆盖时，按步骤 3 补充最小 `access_control` bypass（注意 `*.${INTERNAL_DOMAIN}` 与 `*.${MAIN_DOMAIN}` 需分别匹配）
 
 完成标准：离线 `flux build ks` 渲染结果包含目标 Route 对应的 `SecurityPolicy`，跨命名空间已放行，未认证业务请求被拦截且健康检查通过。
 

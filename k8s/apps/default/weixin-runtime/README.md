@@ -1,6 +1,6 @@
 # weixin-runtime
 
-基于 `shelken/weixin-runtime` 部署的单副本微信桌面与 MCP 服务，当前通过 `node-type: remote` 调度至 `vps-oc-arm`，经 `envoy-internal`（`${INTERNAL_DOMAIN}`）仅内网暴露（Web 路径挂 Authelia extAuth，`/mcp` 与 `/skill` 独立路由保留 Bearer Token / 公开访问）。
+基于 `shelken/weixin-runtime` 部署的单副本微信桌面与 MCP 服务，当前通过 `node-type: remote` 调度至 `vps-oc-arm`，经 `envoy-internal`（`${INTERNAL_DOMAIN}`）单条 `HTTPRoute` 仅内网暴露（默认挂 Authelia extAuth，`/mcp` 与 `/skill` 经 Authelia `access_control.rules` bypass 保留 Bearer Token / 公开访问）。
 
 ## 已知局限（暂不处理）
 

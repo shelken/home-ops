@@ -209,3 +209,105 @@ invalid:
       command:
         - |
           echo "${cache_kb:-0}"
+---
+id: internal-route-require-homepage
+valid:
+  - |
+    apiVersion: helm.toolkit.fluxcd.io/v2
+    kind: HelmRelease
+    spec:
+      values:
+        route:
+          app:
+            annotations:
+              gethomepage.dev/enabled: "true"
+            parentRefs:
+              - name: envoy-internal
+                namespace: network
+  - |
+    apiVersion: helm.toolkit.fluxcd.io/v2
+    kind: HelmRelease
+    spec:
+      values:
+        route:
+          app:
+            annotations:
+              gethomepage.dev/enabled: "false"
+            parentRefs:
+              - name: envoy-internal
+                namespace: network
+  - |
+    apiVersion: helm.toolkit.fluxcd.io/v2
+    kind: HelmRelease
+    spec:
+      values:
+        route:
+          app:
+            parentRefs:
+              - name: envoy-external
+                namespace: network
+  - |
+    apiVersion: helm.toolkit.fluxcd.io/v2
+    kind: HelmRelease
+    spec:
+      values:
+        route:
+          app:
+            parentRefs:
+              - name: envoy-internal-backup
+                namespace: network
+invalid:
+  - |
+    apiVersion: helm.toolkit.fluxcd.io/v2
+    kind: HelmRelease
+    spec:
+      values:
+        route:
+          app:
+            hostnames: ["demo.${INTERNAL_DOMAIN}"]
+            parentRefs:
+              - name: envoy-internal
+                namespace: network
+  - |
+    apiVersion: helm.toolkit.fluxcd.io/v2
+    kind: HelmRelease
+    spec:
+      values:
+        route:
+          app:
+            annotations:
+              # gethomepage.dev/enabled: "true"
+              gethomepage.dev/name: Demo
+            parentRefs:
+              - name: envoy-internal
+                namespace: network
+  - |
+    apiVersion: helm.toolkit.fluxcd.io/v2
+    kind: HelmRelease
+    spec:
+      values:
+        route:
+          app:
+            annotations:
+              example.com/note: "gethomepage.dev/enabled"
+            parentRefs:
+              - name: envoy-internal
+                namespace: network
+  - |
+    apiVersion: helm.toolkit.fluxcd.io/v2
+    kind: HelmRelease
+    spec:
+      values:
+        route:
+          app:
+            hostnames: ["api.${INTERNAL_DOMAIN}"]
+            parentRefs:
+              - name: envoy-internal
+                namespace: network
+          web:
+            annotations:
+              gethomepage.dev/enabled: "true"
+            hostnames: ["ui.${INTERNAL_DOMAIN}"]
+            parentRefs:
+              - name: envoy-internal
+                namespace: network

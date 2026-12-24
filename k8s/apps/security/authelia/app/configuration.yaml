@@ -49,6 +49,12 @@ access_control:
     - domain: "magpie-ui.${INTERNAL_DOMAIN}"
       resources: ["^/_magpie/plugin/[0-9a-f]{32,}/_magpie/service/.*$"]
       policy: "bypass"
+    ## weixin-runtime MCP（网关 Bearer Token 鉴权）与 skill 文档（免鉴权）；Authelia 4.39 含 query string 匹配
+    - domain: "weixin.${INTERNAL_DOMAIN}"
+      resources:
+        - "^/mcp/?([?].*)?$"
+        - "^/skill(/|/SKILL[.]md)?([?].*)?$"
+      policy: "bypass"
     ## - domain: ["navidrome.${MAIN_DOMAIN}"]
     ##   resources: ["^/ping.*$", "^/rest.*$"]
     ##   policy: bypass
