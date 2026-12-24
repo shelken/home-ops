@@ -27,6 +27,47 @@ spec:
   retryInterval: 2m
   timeout: 5m
 # ---
+# # yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+# apiVersion: kustomize.toolkit.fluxcd.io/v1
+# kind: Kustomization
+# metadata:
+#   name: open-webui-database
+#   namespace: default
+# spec:
+#   targetNamespace: database
+#   commonMetadata:
+#     labels:
+#       app.ooooo.space/need-main-pg: "true"
+#   dependsOn:
+#     - name: cloudnative-pg-cluster
+#       namespace: database
+#   healthChecks:
+#     - apiVersion: postgresql.cnpg.io/v1
+#       kind: DatabaseRole
+#       name: open-webui
+#       namespace: database
+#     - apiVersion: postgresql.cnpg.io/v1
+#       kind: Database
+#       name: open-webui
+#       namespace: database
+#   healthCheckExprs:
+#     - apiVersion: postgresql.cnpg.io/v1
+#       kind: DatabaseRole
+#       current: has(status.applied) && status.applied
+#     - apiVersion: postgresql.cnpg.io/v1
+#       kind: Database
+#       current: has(status.applied) && status.applied
+#   interval: 1h
+#   path: ./k8s/apps/default/ollama/database
+#   prune: true
+#   retryInterval: 2m
+#   sourceRef:
+#     kind: GitRepository
+#     name: flux-system
+#     namespace: flux-system
+#   timeout: 5m
+#   wait: false
+# ---
 # apiVersion: kustomize.toolkit.fluxcd.io/v1
 # kind: Kustomization
 # metadata:
@@ -44,8 +85,8 @@ spec:
 #       APP: *app
 #   dependsOn:
 #     - name: ollama
-#     - name: cloudnative-pg-cluster
-#       namespace: database
+#     - name: open-webui-database
+#       namespace: default
 #     - name: dragonfly-cluster
 #       namespace: database
 #   path: ./k8s/apps/default/ollama/web
