@@ -111,7 +111,7 @@ spec:
               CLOUDFLARE_API_TOKEN:
                 valueFrom:
                   secretKeyRef:
-                    name: caddy-external-secret
+                    name: ss-rust-secret
                     key: CLOUDFLARE_API_TOKEN
               DOMAINS: ss-rust.${MAIN_DOMAIN}
               PROXIED: "false"
