@@ -30,8 +30,7 @@ spec:
             env:
               TZ: ${TIMEZONE}
               ECHO_HTTP_PORT: &port 80
-              ECHO_METRICS_ENABLED: "true"
-              ECHO_METRICS_PORT: &metricsPort 8081
+              ECHO_METRICS_ENABLED: "false"
               ECHO_TRUSTED_PROXIES: 10.42.0.0/16
             probes:
               liveness: &probes
@@ -85,12 +84,6 @@ spec:
         ports:
           http:
             port: *port
-          metrics:
-            port: *metricsPort
-    serviceMonitor:
-      app:
-        endpoints:
-          - port: metrics
     route:
       app:
         annotations:

@@ -84,6 +84,7 @@ spec:
       labels:
         job: *name
   metricsPath: /metrics
+  scrapeInterval: 60s
 
 ---
 # k3s 内嵌 etcd 并非 pod，chart 的 kubeEtcd ServiceMonitor 抓不到；

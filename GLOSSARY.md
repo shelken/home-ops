@@ -27,3 +27,9 @@ _Avoid_: edge 集群、独立边缘集群（指代单集群内的跨站工作节
 **远程入口（Remote ingress）**:
 固定运行在远程节点上的公网接入层，使远程节点承接的服务直接响应公网请求而不绕回家庭宽带
 _Avoid_: 第二套独立网关、edge 网关（在单集群架构下）
+
+### 观测
+
+**跨站目标（Cross-site target）**:
+通过广域网隧道（WireGuard 或 Tailscale）被集群 Prometheus 抓取的外部节点，同时涵盖远程节点与集群外 VPS
+_Avoid_: 远程节点（集群外 VPS 不是工作节点）
