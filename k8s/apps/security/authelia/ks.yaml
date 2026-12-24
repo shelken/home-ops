@@ -3,6 +3,48 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: authelia-database
+  namespace: security
+spec:
+  targetNamespace: database
+  commonMetadata:
+    labels:
+      app.ooooo.space/need-main-pg: "true"
+  dependsOn:
+    - name: cloudnative-pg-cluster
+      namespace: database
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: DatabaseRole
+      name: authelia
+      namespace: database
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      name: authelia
+      namespace: database
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: DatabaseRole
+      current: has(status.applied) && status.applied
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      current: has(status.applied) && status.applied
+  interval: 1h
+  path: ./k8s/apps/security/authelia/database
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 5m
+  wait: false
+
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: &app authelia
   namespace: &namespace security
 spec:
@@ -15,8 +57,8 @@ spec:
       namespace: database
     - name: bitwarden-store
       namespace: external-secrets
-    - name: cloudnative-pg-cluster
-      namespace: database
+    - name: authelia-database
+      namespace: security
   interval: 1h
   path: ./k8s/apps/security/authelia/app
   prune: true

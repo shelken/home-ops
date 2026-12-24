@@ -11,11 +11,9 @@
 
 ## 业务数据库初始化
 
-业务库统一在应用 HelmRelease 里通过 `ghcr.io/home-operations/postgres-init` initContainer 声明式建库建权；仅手工排障或补权时执行：
+共享 `postgres` 集群的业务库采用[方案 A](https://github.com/shelken/home-ops/issues/2094)。在应用的 [database/](../../default/memos/database/) 中用 `DatabaseRole` 管理登录角色，用 `Database` 指定库名和所有者。两者的回收策略都设为 `retain`，删除声明时保留角色和数据库
 
-```sql
-grant all privileges on database <dbname> to <user>;
-```
+按 [ks.yaml](../../default/memos/ks.yaml) 配置依赖。Flux 将数据库资源部署到 `database` 命名空间，等角色和数据库的 `status.applied` 都为 `true` 后再部署应用。应用只读取自己的业务凭据，无需超级用户密码
 
 ## 手动触发一次性备份
 
