@@ -54,7 +54,7 @@ Task 目录约定与检查清单见 [.taskfile/AGENTS.md](.taskfile/AGENTS.md)
 - 服务图标（`gethomepage.dev/icon`）按优先级选用：优先 `dashboard-icons`（优先 `*.svg`，其次 `*.webp` / `*.png`），其次 `selfh.st`，其次其他可靠 CDN / 项目官方图标。
   - 在 Homepage `v2.10.0`（及 `v2.11.0`）中，`selfh.st` 图标仍需显式 `sh-` 前缀才会解析到 `selfhst/icons`，无前缀会回退到 `homarr-labs/dashboard-icons`；仅在偏好 `selfh.st` 样式时显式加 `sh-`。
   - 服务项默认不用 `mdi-*`（`mdi-*` 仅用于 `settings.yaml` 分组标题图标）。
-- 挂载到 `envoy-internal` 的 `route.app` 必须显式声明 `gethomepage.dev/enabled`（无需在主页展示时显式写 `"false"`），避免新增服务被遗漏；由 `.ast-grep/rules/k8s-lint.yml` 的 `internal-route-require-homepage`（`error`）强制校验。
+- 挂载到 `envoy-internal` 的 `route.app` 必须显式声明 `gethomepage.dev/enabled`（无需在主页展示时显式写 `"false"`），避免新增服务被遗漏；由 `policies/ast-grep/rules/k8s-lint.yml` 的 `internal-route-require-homepage`（`error`）强制校验。
 
 ### Gatus 探测注解
 

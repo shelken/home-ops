@@ -1,5 +1,5 @@
 ---
 ruleDirs:
-  - .ast-grep/rules
+  - policies/ast-grep/rules
 testConfigs:
-  - testDir: .ast-grep/tests
+  - testDir: policies/ast-grep/tests

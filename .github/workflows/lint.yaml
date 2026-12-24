@@ -68,7 +68,7 @@ jobs:
         run: |
           version=$(scripts/mise-version.sh conftest)
           docker run --rm -v "${PWD}:/project:ro" -w /project \
-            "docker.io/openpolicyagent/conftest:v${version}" verify --policy policy
+            "docker.io/openpolicyagent/conftest:v${version}" verify --policy policies/conftest
           docker run --rm -v "${PWD}:/project:ro" -w /project \
-            "docker.io/openpolicyagent/conftest:v${version}" test --combine --policy policy \
+            "docker.io/openpolicyagent/conftest:v${version}" test --combine --policy policies/conftest \
             --ignore 'cli-proxy-api/app/config(-example)?\.yaml$' k8s/apps
