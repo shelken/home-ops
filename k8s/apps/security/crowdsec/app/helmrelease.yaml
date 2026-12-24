@@ -42,6 +42,10 @@ spec:
           host:     $${DB_HOST}
           port:     5432
           sslmode:  require
+          flush:
+            agents_autodelete:
+              # 留出 7d 宽限期保护静态凭据的 VPS agent，同时自动清理失效的 AppSec Pod 记录
+              login_password: 7d
       console.yaml: |
         share_manual_decisions: true
         share_tainted: true
@@ -219,3 +223,40 @@ spec:
       #     memory: 128Mi
       #   limits:
       #     memory: 256Mi
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: crowdsec-appsec
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: crowdsec-appsec
+              spec:
+                template:
+                  spec:
+                    initContainers:
+                      - name: wait-for-lapi-and-register
+                        # 规避上游 chart initContainer 同名重注册触发 403 死循环（crowdsecurity/helm-charts#252）
+                        command:
+                          - sh
+                          - -c
+                          - |
+                            set -eu
+                            until nc "$LAPI_HOST" "$LAPI_PORT" -z; do
+                              echo "waiting for lapi to start"
+                              sleep 5
+                            done
+                            ln -sfn /staging/etc/crowdsec /etc/crowdsec
+                            if [ -s /tmp_config/local_api_credentials.yaml ]; then
+                              cp /tmp_config/local_api_credentials.yaml /etc/crowdsec/local_api_credentials.yaml
+                              if cscli lapi status; then
+                                exit 0
+                              fi
+                            fi
+                            MACHINE="$USERNAME-$(date +%s)-$(od -An -N2 -tx1 /dev/urandom | tr -d '[:space:]')"
+                            cscli lapi register --machine "$MACHINE" -u "$LAPI_URL" --token "$REGISTRATION_TOKEN"
+                            cp /etc/crowdsec/local_api_credentials.yaml /tmp_config/local_api_credentials.yaml.tmp
+                            mv /tmp_config/local_api_credentials.yaml.tmp /tmp_config/local_api_credentials.yaml

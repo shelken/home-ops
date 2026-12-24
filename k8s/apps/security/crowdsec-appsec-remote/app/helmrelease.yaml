@@ -26,14 +26,27 @@ spec:
             image:
               repository: docker.io/crowdsecurity/crowdsec
               tag: v1.8.3@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42
+            # 复用有效凭据并在缺失/失效时用唯一后缀重注册，避免同 Pod 重启撞 403 死循环（crowdsecurity/helm-charts#252）
             command:
               - sh
               - -c
-              - >-
-                until nc "$LAPI_HOST" "$LAPI_PORT" -z; do echo waiting for lapi to start; sleep 5; done;
-                ln -s /staging/etc/crowdsec /etc/crowdsec &&
-                cscli lapi register --machine "$USERNAME" -u "$LAPI_URL" --token "$REGISTRATION_TOKEN" &&
-                cp /etc/crowdsec/local_api_credentials.yaml /tmp_config/local_api_credentials.yaml
+              - |
+                set -eu
+                until nc "$LAPI_HOST" "$LAPI_PORT" -z; do
+                  echo "waiting for lapi to start"
+                  sleep 5
+                done
+                ln -sfn /staging/etc/crowdsec /etc/crowdsec
+                if [ -s /tmp_config/local_api_credentials.yaml ]; then
+                  cp /tmp_config/local_api_credentials.yaml /etc/crowdsec/local_api_credentials.yaml
+                  if cscli lapi status; then
+                    exit 0
+                  fi
+                fi
+                MACHINE="$USERNAME-$(date +%s)-$(od -An -N2 -tx1 /dev/urandom | tr -d '[:space:]')"
+                cscli lapi register --machine "$MACHINE" -u "$LAPI_URL" --token "$REGISTRATION_TOKEN"
+                cp /etc/crowdsec/local_api_credentials.yaml /tmp_config/local_api_credentials.yaml.tmp
+                mv /tmp_config/local_api_credentials.yaml.tmp /tmp_config/local_api_credentials.yaml
             env:
               LAPI_HOST: crowdsec-service.security.svc.cluster.local
               LAPI_PORT: "8080"
