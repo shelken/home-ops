@@ -54,3 +54,10 @@ repos:
         language: system
         files: ^(k8s/|\.ast-grep/|sgconfig\.yml)
         pass_filenames: false
+
+      - id: conftest
+        name: conftest
+        entry: bash -c "conftest verify --policy policy && conftest test --combine --policy policy --ignore 'cli-proxy-api/app/config(-example)?\.yaml\$' k8s/apps"
+        language: system
+        files: ^(k8s/apps/|policy/)
+        pass_filenames: false

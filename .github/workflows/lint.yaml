@@ -63,3 +63,12 @@ jobs:
         run: |
           ast-grep test --skip-snapshot-tests
           ast-grep scan
+
+      - name: conftest
+        run: |
+          version=$(scripts/mise-version.sh conftest)
+          docker run --rm -v "${PWD}:/project:ro" -w /project \
+            "docker.io/openpolicyagent/conftest:v${version}" verify --policy policy
+          docker run --rm -v "${PWD}:/project:ro" -w /project \
+            "docker.io/openpolicyagent/conftest:v${version}" test --combine --policy policy \
+            --ignore 'cli-proxy-api/app/config(-example)?\.yaml$' k8s/apps
