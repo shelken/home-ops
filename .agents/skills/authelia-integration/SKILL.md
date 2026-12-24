@@ -20,7 +20,7 @@ description: 在 home-ops 中为 apps 或 infra 服务接入 Authelia。Use when
 
 开始前读取：
 
-- `docs/ARCHITECTURE.md`（Flux 的 infra → apps 顺序与域名分层）
+- `docs/ARCHITECTURE.md`（Flux 部署链路）与 `docs/network/dns.md#内部域契约`（域名分层）
 - `.agents/skills/secrets/SKILL.md`（ESO / Bitwarden Secrets Manager 约束与 1Password 鉴权）
 - `.taskfile/secret.yaml`（现有密钥 task）
 - `k8s/apps/security/authelia/app/configuration.yaml`（参考同协议 client 与 `claims_policies`）

@@ -311,3 +311,47 @@ invalid:
             parentRefs:
               - name: envoy-internal
                 namespace: network
+---
+id: prefer-app-template
+valid:
+  - |
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: postgres-lb
+    spec:
+      type: LoadBalancer
+      selector:
+        app: postgres
+  - |
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: external
+    spec:
+      type: ExternalName
+      externalName: unused
+  - |
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: headless
+    spec:
+      ports:
+        - port: 80
+invalid:
+  - |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: demo
+  - |
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: demo
+    spec:
+      selector:
+        app: demo
+      ports:
+        - port: 80
