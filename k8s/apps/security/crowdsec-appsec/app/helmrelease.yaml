@@ -1,0 +1,110 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app crowdsec-appsec
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      crowdsec-appsec:
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: docker.io/crowdsecurity/crowdsec
+              tag: v1.8.3@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42
+            # 与 vps-cc 同构使用静态凭据直连 LAPI，规避上游 chart initContainer 同名重注册触发 403 死循环（crowdsecurity/helm-charts#252）
+            env:
+              DISABLE_LOCAL_API: "true"
+              DISABLE_ONLINE_API: "true"
+              CROWDSEC_BYPASS_DB_VOLUME_CHECK: "true"
+              LOCAL_API_URL: http://crowdsec-service.security:8080
+              AGENT_USERNAME: crowdsec-appsec
+              AGENT_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: crowdsec-secret
+                    key: APPSEC_PASSWORD
+              COLLECTIONS: crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules
+            ports:
+              - name: appsec
+                containerPort: 7422
+                protocol: TCP
+              - name: metrics
+                containerPort: 6060
+                protocol: TCP
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /metrics
+                    port: metrics
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 30
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /metrics
+                    port: metrics
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *probes
+            resources:
+              requests:
+                cpu: 50m
+                memory: 100Mi
+              limits:
+                cpu: 500m
+                memory: 250Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              privileged: false
+    service:
+      app:
+        ports:
+          appsec:
+            port: 7422
+          metrics:
+            port: 6060
+    configMaps:
+      acquis:
+        enabled: true
+        data:
+          acquis.yaml: |
+            source: appsec
+            appsec_configs:
+              - crowdsecurity/appsec-default
+            auth_cache_duration: 5m
+            auth_timeout: 2s
+            labels:
+              type: appsec
+            listen_addr: 0.0.0.0:7422
+            path: /
+    persistence:
+      acquis:
+        type: configMap
+        identifier: acquis
+        advancedMounts:
+          crowdsec-appsec:
+            app:
+              - path: /etc/crowdsec/acquis.yaml
+                subPath: acquis.yaml

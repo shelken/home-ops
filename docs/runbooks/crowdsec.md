@@ -20,7 +20,9 @@ VPS agent / 集群 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL / profile / noti
 
 ## 代码位置
 
-- 集群 LAPI 与 v6 AppSec：[k8s/apps/security/crowdsec/app/helmrelease.yaml](../../k8s/apps/security/crowdsec/app/helmrelease.yaml)
+- 集群 LAPI：[k8s/apps/security/crowdsec/app/helmrelease.yaml](../../k8s/apps/security/crowdsec/app/helmrelease.yaml)
+- 集群 v6 AppSec：[k8s/apps/security/crowdsec-appsec/app/helmrelease.yaml](../../k8s/apps/security/crowdsec-appsec/app/helmrelease.yaml)
+- 远程节点 AppSec：[k8s/apps/security/crowdsec-appsec-remote/app/helmrelease.yaml](../../k8s/apps/security/crowdsec-appsec-remote/app/helmrelease.yaml)
 - 集群 v6 入口 Caddy：[k8s/apps/network/external/caddy-external/app/helmrelease.yaml](../../k8s/apps/network/external/caddy-external/app/helmrelease.yaml)
 - VPS agent、firewall bouncer 与 Caddy：`nix-config` 仓库 `hosts/vps/<VPS_HOST>/apps/` 下的 `crowdsec-agent/`、`crowdsec-firewall-bouncer/` 与 `caddy/`
 
@@ -57,8 +59,13 @@ VPS agent / 集群 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL / profile / noti
   ```
 - 查看集群 AppSec 已加载规则
   ```bash
-  mise exec -- kubectl -n security exec -c crowdsec-appsec deploy/crowdsec-appsec -- cscli collections list
-  mise exec -- kubectl -n security exec -c crowdsec-appsec deploy/crowdsec-appsec -- cscli appsec-configs list
+  mise exec -- kubectl -n security exec -c app deploy/crowdsec-appsec -- cscli collections list
+  mise exec -- kubectl -n security exec -c app deploy/crowdsec-appsec -- cscli appsec-configs list
+  ```
+- 冷启动或数据库重建后预注册静态 AppSec 账号（与 `vps-cc` 同构，密码存于 BWS `crowdsec` 的 `APPSEC_PASSWORD` / `APPSEC_REMOTE_PASSWORD`，切勿回显密码）
+  ```bash
+  mise exec -- kubectl --context home -n security exec -i deploy/crowdsec-lapi -- sh -c 'IFS= read -r PW; cscli machines add crowdsec-appsec --password "$PW" -f /dev/null --force'
+  mise exec -- kubectl --context home -n security exec -i deploy/crowdsec-lapi -- sh -c 'IFS= read -r PW; cscli machines add crowdsec-appsec-remote --password "$PW" -f /dev/null --force'
   ```
 
 ### VPS 侧

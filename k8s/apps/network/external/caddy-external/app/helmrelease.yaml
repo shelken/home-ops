@@ -41,7 +41,7 @@ spec:
                 api_url http://crowdsec-service.security.svc.cluster.local:8080
                 api_key {$CROWDSEC_API_KEY}
                 ticker_interval 15s
-                appsec_url http://crowdsec-appsec-service.security.svc.cluster.local:7422
+                appsec_url http://crowdsec-appsec.security.svc.cluster.local:7422
               }
             }
 
