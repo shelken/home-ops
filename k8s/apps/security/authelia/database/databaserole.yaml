@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/postgresql.cnpg.io/databaserole_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: authelia
+spec:
+  cluster:
+    name: postgres
+  name: authelia
+  login: true
+  databaseRoleReclaimPolicy: retain
+  password:
+    mode: secret
+    secret: authelia-pg-auth

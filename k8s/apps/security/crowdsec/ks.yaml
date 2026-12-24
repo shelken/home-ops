@@ -3,6 +3,48 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: crowdsec-database
+  namespace: security
+spec:
+  targetNamespace: database
+  commonMetadata:
+    labels:
+      app.ooooo.space/need-main-pg: "true"
+  dependsOn:
+    - name: cloudnative-pg-cluster
+      namespace: database
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: DatabaseRole
+      name: crowdsec
+      namespace: database
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      name: crowdsec
+      namespace: database
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: DatabaseRole
+      current: has(status.applied) && status.applied
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      current: has(status.applied) && status.applied
+  interval: 1h
+  path: ./k8s/apps/security/crowdsec/database
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 5m
+  wait: false
+
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: &app crowdsec
   namespace: &namespace security
 spec:
@@ -17,6 +59,8 @@ spec:
       KOPIUR_PUID: "0"
       KOPIUR_PGID: "0"
   dependsOn:
+    - name: crowdsec-database
+      namespace: security
     - name: kopiur-repository
       namespace: kopiur-system
   interval: 1h
