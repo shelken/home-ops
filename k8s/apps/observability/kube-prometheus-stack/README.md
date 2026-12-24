@@ -12,5 +12,6 @@ Prometheus 与 Alertmanager 的核心配置及配套 Grafana Dashboard CR 见 `a
 | `vps-cc` | `ts-node-vps.network.svc:9100` | VPS node-exporter（nix-config `hosts/vps/vps-cc/apps/node-exporter.nix`） |
 | `openwrt-mine` | `router-mine.lan:9100` | 主路由 node-exporter（nix-config `hosts/router-mine/home-ops/node-exporter.nix`） |
 | `kube-etcd-nodes` | `192.168.6.80:2381` | k3s 内嵌 etcd 非 Pod，chart 自带 ServiceMonitor 抓不到，改由静态目标抓取控制面 `:2381`（nix-config 开启 `etcd-expose-metrics`） |
+| `comin` | 6 台节点 `:4243`（`300s`） | NixOS GitOps 守护进程指标（含 fetch/eval/build/deploy 全阶段失败与需重启状态），各机仅绑私网/隧道接口 |
 
 > `openwrt-home` 已随远程站点下线注释停用
