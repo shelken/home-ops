@@ -77,6 +77,7 @@ Homelab GitOps 仓库，声明式管理 Kubernetes 集群、基础设施、应�
 | [`lima/`](lima/) | 应急恢复用 Lima VM 模板 |
 | [`mise.toml`](mise.toml) | CLI 工具版本与本地环境变量声明 |
 | [`.taskfile/`](.taskfile/)、[`scripts/`](scripts/) | Task 子任务定义与运维脚本 |
+| [`policies/`](policies/) | 静态校验策略（ast-grep 与 conftest）及测试 |
 | [`.renovate/`](.renovate/) | 依赖与镜像升级规则 |
 | [`docs/`](docs/) | 架构、部署和运维文档 |
 | [`postmortems/`](postmortems/) | 事故复盘与长期规则目录 |

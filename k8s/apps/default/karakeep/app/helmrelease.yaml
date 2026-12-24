@@ -10,6 +10,13 @@ spec:
     kind: OCIRepository
     name: app-template
     namespace: flux-system
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
   values:
     #ref: https://github.com/ahinko/home-ops/blob/main/kubernetes/apps/selfhosted/karakeep/app/helm-release.yaml
     #ref: https://github.com/ahgraber/homelab-gitops-k3s/blob/main/kubernetes/apps/default/karakeep/app/helmrelease.yaml
@@ -30,7 +37,7 @@ spec:
           app:
             image:
               repository: ghcr.io/karakeep-app/karakeep
-              tag: 0.30.0
+              tag: 0.30.0@sha256:2724d4a9a6d13a7fa3babf53b9245767aae56c34f06042a8463ee983c6b41caf
             env:
               BROWSER_WEB_URL: http://karakeep-chrome.default.svc.cluster.local:9222
               COREPACK_INTEGRITY_KEYS: 0
@@ -103,7 +110,7 @@ spec:
           app:
             image:
               repository: docker.io/zenika/alpine-chrome
-              tag: 124
+              tag: 124@sha256:eb3378c1ed0079f94db054a5fe1aaa790a254ec0d6bbc67eda052420d86a179d
             command:
               - chromium-browser
             args:
