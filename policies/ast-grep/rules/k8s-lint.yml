@@ -386,3 +386,88 @@ rule:
                 regex: ^['"]?HelmRelease['"]?$
           stopBy: end
         stopBy: end
+---
+id: no-empty-gatus-endpoint
+language: yaml
+severity: error
+message: "禁止保留空的 gatus.home-operations.com/endpoint: |- 占位块，不需要时请直接删除或注释该键"
+files:
+  - k8s/apps/**/*.yaml
+  - k8s/apps/**/*.yml
+rule:
+  kind: block_mapping_pair
+  all:
+    - has:
+        field: key
+        regex: ^['"]?gatus\.home-operations\.com/endpoint['"]?$
+    - has:
+        field: value
+        regex: ^\|[-+]?(?:\s|#[^\n]*)*$
+---
+id: prefer-app-template
+language: yaml
+severity: warning
+message: "k8s/apps/ 新增裸 Deployment 或带 selector 的 ClusterIP Service，能用 app-template HelmRelease 表达时优先改用 app-template"
+files:
+  - k8s/apps/**/*.yaml
+  - k8s/apps/**/*.yml
+rule:
+  kind: document
+  any:
+    - has:
+        kind: block_node
+        has:
+          kind: block_mapping
+          has:
+            kind: block_mapping_pair
+            all:
+              - has:
+                  field: key
+                  regex: ^kind$
+              - has:
+                  field: value
+                  regex: ^['"]?Deployment['"]?$
+    - all:
+        - has:
+            kind: block_node
+            has:
+              kind: block_mapping
+              has:
+                kind: block_mapping_pair
+                all:
+                  - has:
+                      field: key
+                      regex: ^kind$
+                  - has:
+                      field: value
+                      regex: ^['"]?Service['"]?$
+        - has:
+            kind: block_node
+            has:
+              kind: block_mapping
+              has:
+                kind: block_mapping_pair
+                all:
+                  - has:
+                      field: key
+                      regex: ^spec$
+                  - has:
+                      kind: block_node
+                      has:
+                        kind: block_mapping
+                        all:
+                          - has:
+                              kind: block_mapping_pair
+                              has:
+                                field: key
+                                regex: ^selector$
+                          - not:
+                              has:
+                                kind: block_mapping_pair
+                                all:
+                                  - has:
+                                      field: key
+                                      regex: ^type$
+                                  - has:
+                                      field: value
+                                      regex: ^['"]?(LoadBalancer|ExternalName)['"]?$

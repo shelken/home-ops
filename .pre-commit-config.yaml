@@ -62,3 +62,9 @@ repos:
         files: ^(k8s/apps/|policies/conftest/)
         pass_filenames: false
         verbose: true
+
+      - id: kube-context
+        name: kube-context
+        entry: python3 scripts/check-kube-context.py
+        language: system
+        files: ^(Taskfile\.yaml|\.taskfile/.+\.ya?ml|scripts/.+\.sh)$
