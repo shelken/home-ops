@@ -137,6 +137,7 @@ spec:
         forceRename: *app
         annotations:
           gethomepage.dev/enabled: "true"
+          gethomepage.dev/href: "https://weixin.${INTERNAL_DOMAIN}"
           gethomepage.dev/group: 常用
           gethomepage.dev/name: 微信
           gethomepage.dev/icon: wechat.svg

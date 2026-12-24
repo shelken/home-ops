@@ -331,7 +331,23 @@ rule:
                       regex: ^parentRefs$
                   - has:
                       field: value
-                      regex: envoy-internal
+                      has:
+                        kind: block_sequence
+                        has:
+                          kind: block_sequence_item
+                          has:
+                            kind: block_node
+                            has:
+                              kind: block_mapping
+                              has:
+                                kind: block_mapping_pair
+                                all:
+                                  - has:
+                                      field: key
+                                      regex: ^name$
+                                  - has:
+                                      field: value
+                                      regex: ^['"]?envoy-internal['"]?$
             - not:
                 has:
                   kind: block_mapping_pair
@@ -341,7 +357,13 @@ rule:
                         regex: ^annotations$
                     - has:
                         field: value
-                        regex: gethomepage\.dev/enabled
+                        has:
+                          kind: block_mapping
+                          has:
+                            kind: block_mapping_pair
+                            has:
+                              field: key
+                              regex: ^['"]?gethomepage\.dev/enabled['"]?$
     - inside:
         kind: block_mapping
         inside:
