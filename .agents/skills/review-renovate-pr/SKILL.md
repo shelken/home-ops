@@ -1,9 +1,11 @@
 ---
-name: review-pr
-description: 审核 home-ops 升级或变更 PR，逐个提炼亮点、破坏更新、配置影响与合并结论。Use when 用户要求审核 PR、检查开放 PR、逐个过 Renovate PR，或判断某升级能否合并。
+name: review-renovate-pr
+description: 审核 home-ops 的 Renovate 依赖升级 PR，逐个提炼亮点、破坏更新、配置影响与合并结论。Use when 审核或逐个过 Renovate PR，或判断某个依赖升级能否合并。
 ---
 
-# Review PR
+# Review Renovate PR
+
+仅适用于 **Renovate 发起的依赖升级 PR**（镜像 / chart / operator / action）；功能、架构或新增服务类 PR 不使用本技能。
 
 默认**逐个 PR 处理**：输出当前 PR 的可执行结论后，等用户决定（合并 / 暂缓 / 关闭）再看下一个；若用户要求一次看全部，按每个 PR 独立小节输出。
 
