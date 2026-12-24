@@ -230,3 +230,4 @@ postRenderers:
 
 命令行管理 RustFS（建桶、策略、用户等）按需执行 `nix run nixpkgs#rustfs-cli -- <子命令>`（替代已移除的 `mc`），日常维护也可直接用 Web 控制台
 内网域名被客户端分流改写返回 404 时，改用 sakamoto 内网 IP `192.168.6.144` 访问（`:9000` 为 S3 API）
+新增服务凭据默认在 `shelken` 下创建 Service Account 并仅绑定对应单桶策略（`s3:*` 限定该桶与 `/*`）；需跨桶或独立 IAM 用户时先由用户分析确认
