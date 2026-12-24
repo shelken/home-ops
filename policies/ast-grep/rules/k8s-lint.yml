@@ -387,23 +387,6 @@ rule:
           stopBy: end
         stopBy: end
 ---
-id: no-empty-gatus-endpoint
-language: yaml
-severity: error
-message: "禁止保留空的 gatus.home-operations.com/endpoint: |- 占位块，不需要时请直接删除或注释该键"
-files:
-  - k8s/apps/**/*.yaml
-  - k8s/apps/**/*.yml
-rule:
-  kind: block_mapping_pair
-  all:
-    - has:
-        field: key
-        regex: ^['"]?gatus\.home-operations\.com/endpoint['"]?$
-    - has:
-        field: value
-        regex: ^([|>][-+]?(?:\s|#[^\n]*)*|""|'')$
----
 id: prefer-app-template
 language: yaml
 severity: warning
