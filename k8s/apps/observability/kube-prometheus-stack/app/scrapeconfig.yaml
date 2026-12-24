@@ -105,3 +105,45 @@ spec:
         kubernetes_node: sakamoto-k8s
   metricsPath: /metrics
   scrapeInterval: 30s
+
+---
+# comin 在各主机仅绑定私网/隧道接口（LAN / WireGuard / Tailscale），按 300s 抓取
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/scrapeconfig_v1alpha1.json
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: &name comin
+spec:
+  staticConfigs:
+    - targets:
+        - 192.168.6.80:4243
+      labels:
+        job: *name
+        comin_host: sakamoto-k8s
+    - targets:
+        - 192.168.6.81:4243
+      labels:
+        job: *name
+        comin_host: yuuko-k8s
+    - targets:
+        - 192.168.6.110:4243
+      labels:
+        job: *name
+        comin_host: homelab-1
+    - targets:
+        - 192.168.6.3:4243
+      labels:
+        job: *name
+        comin_host: hk1box
+    - targets:
+        - 10.99.0.2:4243
+      labels:
+        job: *name
+        comin_host: vps-oc-arm
+    - targets:
+        - ts-node-vps.network.svc:4243
+      labels:
+        job: *name
+        comin_host: vps-cc
+  metricsPath: /metrics
+  scrapeInterval: 300s
