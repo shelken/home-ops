@@ -1,6 +1,6 @@
 # 运维笔记
 
-本文件收纳常见排障入口。遵循 GitOps：常规变更走 Git + Flux；直接操作集群仅用于 bootstrap、只读排查或明确的事故恢复场景
+本文件收纳常见排障入口与按需运维 CLI。遵循 GitOps：常规变更走 Git + Flux；直接操作集群仅用于 bootstrap、只读排查或明确的事故恢复场景
 
 ## Flux
 
@@ -228,4 +228,5 @@ postRenderers:
 
 ## RustFS
 
-命令行管理 RustFS（建桶、策略、用户等）按需执行 `nix run nixpkgs#rustfs-cli -- <子命令>`，日常维护也可直接用 Web 控制台
+命令行管理 RustFS（建桶、策略、用户等）按需执行 `nix run nixpkgs#rustfs-cli -- <子命令>`（替代已移除的 `mc`），日常维护也可直接用 Web 控制台
+内网域名被客户端分流改写返回 404 时，改用 sakamoto 内网 IP `192.168.6.144` 访问（`:9000` 为 S3 API）
