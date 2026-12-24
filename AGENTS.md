@@ -29,6 +29,7 @@ home-ops 是使用 Flux 管理 Kubernetes 集群与集群外服务的 GitOps 配
 - `lima/`: Lima VM（见 [lima/README.md](lima/README.md)）；集群外的配置都不在本仓库：k8s 节点系统、路由器、旁路由、VPS 与 sakamoto 的服务由 nix-config 声明（节点见 [ADR-0011](docs/adr/0011-k8s-nodes-declared-in-nix-config.md)，其余见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)）
 - `bootstrap/`: 集群引导
 - `.taskfile/`、`scripts/`、`.renovate/`: task 命令入口、运维脚本、依赖升级配置
+- `policies/`: 静态校验策略与测试（`ast-grep` 负责单文件 `error` 规则，`conftest` 负责跨文件与规范 `warn` 规则）
 - `docs/`、`postmortems/`: 文档索引、尸检报告
 
 ## 参考
