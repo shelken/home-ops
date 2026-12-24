@@ -136,9 +136,9 @@ spec:
           gethomepage.dev/name: Seafile
           gethomepage.dev/icon: seafile.svg
           gethomepage.dev/description: 文件同步
-          gatus.home-operations.com/endpoint: |-
-            # 切换external时取消注释
-            # url: https://{{ .Release.Name }}.${INTERNAL_DOMAIN}/api2/ping/
+          # 切换external时取消注释
+          # gatus.home-operations.com/endpoint: |-
+          #   url: https://{{ .Release.Name }}.${INTERNAL_DOMAIN}/api2/ping/
         hostnames: ["{{ .Release.Name }}.${INTERNAL_DOMAIN}"]
         parentRefs:
           - name: envoy-internal

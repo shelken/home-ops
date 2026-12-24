@@ -135,6 +135,13 @@ spec:
       # 主 Route：显式命名为 weixin-runtime，匹配 components/authelia 的 SecurityPolicy，保护 Web 桌面、WebSocket 与 /pelorus/*
       app:
         forceRename: *app
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: 常用
+          gethomepage.dev/name: 微信
+          gethomepage.dev/icon: wechat.svg
+          gethomepage.dev/description: ""
+          gethomepage.dev/app: *app
         hostnames: ["weixin.${INTERNAL_DOMAIN}"]
         parentRefs:
           # 若需公网直连 vps-oc-arm 绕开家庭 WireGuard，改为 envoy-remote 并同步将域名与 SELKIES_ALLOWED_ORIGINS 切为 MAIN_DOMAIN
@@ -142,22 +149,5 @@ spec:
             namespace: network
         rules:
           - backendRefs:
-              - identifier: app
-                port: *port
-      # MCP Route：命名为 weixin-runtime-mcp，不挂 Authelia，按最长前缀优先命中 /mcp（网关 Bearer Token 鉴权）与 /skill（免鉴权文档）
-      mcp:
-        hostnames: ["weixin.${INTERNAL_DOMAIN}"]
-        parentRefs:
-          - name: envoy-internal
-            namespace: network
-        rules:
-          - matches:
-              - path:
-                  type: PathPrefix
-                  value: /mcp
-              - path:
-                  type: PathPrefix
-                  value: /skill
-            backendRefs:
               - identifier: app
                 port: *port

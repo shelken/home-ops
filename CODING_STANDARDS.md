@@ -46,3 +46,24 @@ Task 目录约定与检查清单见 [.taskfile/AGENTS.md](.taskfile/AGENTS.md)
 ## 网络与 DNS
 
 - 手动 DNS（非 External-DNS 管理）配置在本地 `{active-dir}/dnscontrol`；任何手动 DNS 变更必须先经用户确认并展示变化范围
+
+## HTTPRoute、Homepage 与 Gatus
+
+### Homepage 图标与发现
+
+- 服务图标（`gethomepage.dev/icon`）按优先级选用：优先 `dashboard-icons`（优先 `*.svg`，其次 `*.webp` / `*.png`），其次 `selfh.st`，其次其他可靠 CDN / 项目官方图标。
+  - 在 Homepage `v2.10.0`（及 `v2.11.0`）中，`selfh.st` 图标仍需显式 `sh-` 前缀才会解析到 `selfhst/icons`，无前缀会回退到 `homarr-labs/dashboard-icons`；仅在偏好 `selfh.st` 样式时显式加 `sh-`。
+  - 服务项默认不用 `mdi-*`（`mdi-*` 仅用于 `settings.yaml` 分组标题图标）。
+- 挂载到 `envoy-internal` 的 `route.app` 建议显式声明 `gethomepage.dev/enabled`（无需在主页展示时显式写 `"false"`），避免新增服务被遗漏；由 `.ast-grep/rules/k8s-lint.yml` 的 `internal-route-require-homepage`（`warning`）提醒。
+
+### Gatus 探测注解
+
+- `envoy-internal` 路由：普通应用默认**不写** `gatus.home-operations.com/*`，统一由 `gatus-sidecar`（`--auto-httproute`）自动生成 DNS 防泄露检查（断言公网 `223.5.5.5` 返回空）；仅在特殊场景显式写 `enabled: "false"`（如自身或重复路由）或自定义 `endpoint`。
+- 禁止保留空的 `gatus.home-operations.com/endpoint: |-` 占位块；不需要探测注解时直接注释或删除该键。
+- `envoy-remote` / 双栈域名：Cluster Pod 为 IPv4 单栈，避免在 Gatus 注解里显式指定公网 `dns-resolver: udp://223.5.5.5:53`（可能选中 AAAA 报 `network is unreachable`）。
+- `envoy-external` 路由：有免鉴权健康路径时可显式指定 `url`（优先 `HEAD`）；无根页面的 webhook/API 路由用 `conditions: ["[STATUS] == 404"]`。
+
+### Authelia（无 OIDC）部分路径放行
+
+- 需要为无原生 OIDC 服务挂 `components/authelia` 并放行部分路径时，**默认**使用单条 `HTTPRoute`（`route.app`）+ 在 `k8s/apps/security/authelia/app/configuration.yaml` 的 `access_control.rules` 添加精确 `domain` 与 `resources` 正则 `policy: "bypass"`（参考 `qbittorrent`、`magpie-ui`、`weixin-runtime`）。
+- 除非存在无法通过 `access_control.rules` 表达的特殊情况，否则不按同域名拆多条 `HTTPRoute`（避免产生重复的 Gatus 自动探测）。
