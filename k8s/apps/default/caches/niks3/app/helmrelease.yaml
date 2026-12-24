@@ -1,0 +1,65 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app niks3
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: *app
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    deploymentAnnotations:
+      reloader.stakater.com/auto: "true"
+    image:
+      repository: ghcr.io/mic92/niks3
+      tag: v1.19.0@sha256:732f9006ee9fb9a68fbffc9570e0d4b9766e451ff25451d7ff7ce465b95ef320
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+    database:
+      existingSecret: niks3-secret
+      secretKey: uri
+    s3:
+      endpoint: rustfs.${INTERNAL_DOMAIN}
+      bucket: niks3
+      region: us-east-1
+      useSSL: true
+      bucketLookup: path
+      existingSecret: niks3-secret
+    auth:
+      existingSecret: niks3-secret
+    signing:
+      existingSecret: niks3-signing-secret
+      keys:
+        - niks3.${INTERNAL_DOMAIN}-1.key
+    cacheURL: https://niks3.${INTERNAL_DOMAIN}
+    readProxy:
+      enabled: true
+      redirectTTL: 15m
+    cachePriority: 30
+    gc:
+      enabled: true
+      schedule: "0 3 * * *"
+      olderThan: 720h
+      failedUploadsOlderThan: 6h
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
+    metrics:
+      serviceMonitor:
+        enabled: true

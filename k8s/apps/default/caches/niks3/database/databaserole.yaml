@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/postgresql.cnpg.io/databaserole_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: niks3
+spec:
+  cluster:
+    name: postgres
+  name: niks3
+  login: true
+  databaseRoleReclaimPolicy: retain
+  password:
+    mode: secret
+    secret: niks3-pg-auth
