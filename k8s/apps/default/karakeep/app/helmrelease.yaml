@@ -10,6 +10,13 @@ spec:
     kind: OCIRepository
     name: app-template
     namespace: flux-system
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
   values:
     #ref: https://github.com/ahinko/home-ops/blob/main/kubernetes/apps/selfhosted/karakeep/app/helm-release.yaml
     #ref: https://github.com/ahgraber/homelab-gitops-k3s/blob/main/kubernetes/apps/default/karakeep/app/helmrelease.yaml
