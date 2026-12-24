@@ -17,6 +17,12 @@ spec:
     matchLabels:
       app.kubernetes.io/component: proxy
       app.kubernetes.io/name: envoy
+    # 跨站远程入口默认不抓指标以节省 WireGuard 流量（见 ADR-0016）
+    matchExpressions:
+      - key: gateway.envoyproxy.io/owning-gateway-name
+        operator: NotIn
+        values:
+          - envoy-remote
 ---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/servicemonitor_v1.json
 apiVersion: monitoring.coreos.com/v1

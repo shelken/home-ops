@@ -96,6 +96,7 @@ spec:
       enabled: true
     serviceMonitor:
       enabled: true
+      interval: 60s
     logLevel: warn
     tolerations:
       - key: node-type
