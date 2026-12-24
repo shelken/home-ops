@@ -95,7 +95,7 @@ spec:
               CROWDSEC_API_KEY:
                 valueFrom:
                   secretKeyRef:
-                    name: caddy-external-secret
+                    name: caddy-remote-secret
                     key: CROWDSEC_API_KEY
             probes:
               liveness: &probes

@@ -45,8 +45,6 @@ spec:
             envFrom:
               - configMapRef:
                   name: immich-configmap
-              - secretRef:
-                  name: immich-secret
             probes:
               liveness: &probes
                 enabled: true
