@@ -23,15 +23,7 @@ spec:
         annotations:
           reloader.stakater.com/auto: "true"
         initContainers:
-          init-db:
-            image:
-              repository: ghcr.io/home-operations/postgres-init
-              tag: 19@sha256:b49e2f1f373d932ab41614633ac89fa506e5d21bb13cc18d9c96ca026e51f502
-            envFrom:
-              - secretRef:
-                  name: affine-init-db-secret
           init-config:
-            dependsOn: init-db
             image:
               repository: ghcr.io/toeverything/affine
               tag: 0.26.2@sha256:0690dd1be1feafe8a9a31f28391d2f531f2d2cac5d9f31b43c44ed7266d3be19

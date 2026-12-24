@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/postgresql.cnpg.io/databaserole_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: metatube
+spec:
+  cluster:
+    name: postgres
+  name: metatube
+  login: true
+  databaseRoleReclaimPolicy: retain
+  password:
+    mode: secret
+    secret: metatube-pg-auth

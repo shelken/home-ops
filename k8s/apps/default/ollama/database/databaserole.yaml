@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/postgresql.cnpg.io/databaserole_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: open-webui
+spec:
+  cluster:
+    name: postgres
+  name: open-webui
+  login: true
+  databaseRoleReclaimPolicy: retain
+  password:
+    mode: secret
+    secret: open-webui-pg-auth
