@@ -22,7 +22,7 @@ spec:
     controllers:
       simbox:
         type: statefulset
-        # 按需启停，避免常驻占用节点内存
+        # 按需启停，避免常驻占用节点内存；保留 ks.yaml 引入以防 Flux prune 删除 80Gi PVC
         replicas: 0
         pod:
           runtimeClassName: nvidia
@@ -97,6 +97,8 @@ spec:
             port: *port
     route:
       app:
+        annotations:
+          gethomepage.dev/enabled: "false"
         hostnames: ["{{ .Release.Name }}.${INTERNAL_DOMAIN}"]
         parentRefs:
           - name: envoy-internal

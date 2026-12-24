@@ -40,7 +40,7 @@ resources:
   - ./sbtools-server/ks.yaml
   # - ./seafile/ks.yaml
   # - ./shlink/ks.yaml
-  - ./simbox/ks.yaml
+  - ./simbox/ks.yaml # replicas: 0 闲置，保留引入以防 prune 删除 PVC
   # - ./slash/ks.yaml
   # - ./simple-service/ks.yaml
   - ./smb-volumes/ks.yaml

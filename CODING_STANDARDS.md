@@ -60,7 +60,7 @@ Task 目录约定与检查清单见 [.taskfile/AGENTS.md](.taskfile/AGENTS.md)
 
 - `envoy-internal` 路由：普通应用默认**不写** `gatus.home-operations.com/*`，统一由 `gatus-sidecar`（`--auto-httproute`）自动生成 DNS 防泄露检查（断言公网 `223.5.5.5` 返回空）；仅在特殊场景显式写 `enabled: "false"`（如自身或重复路由）或自定义 `endpoint`。
 - 禁止保留空的 `gatus.home-operations.com/endpoint: |-` 占位块；不需要探测注解时直接注释或删除该键。
-- `envoy-remote` / 双栈域名：Cluster Pod 为 IPv4 单栈，避免在 Gatus 注解里显式指定公网 `dns-resolver: udp://223.5.5.5:53`（可能选中 AAAA 报 `network is unreachable`）。
+- Gatus 公网 `dns-resolver: udp://223.5.5.5:53`：旁路由 `hk1box` 对 `223.5.5.5` 直接放行，用于绕过 FakeIP（`198.*`）拿到真实公网 IP 与真实外网延迟；凡是需要测真实公网延迟的入口（如 `envoy-external`）应保留该配置。仅当目标域名含双栈 A/AAAA 且 IPv4 单栈 Pod 会选中 AAAA 报 `network is unreachable` 时（如 `envoy-remote`）才省略。
 - `envoy-external` 路由：有免鉴权健康路径时可显式指定 `url`（优先 `HEAD`）；无根页面的 webhook/API 路由用 `conditions: ["[STATUS] == 404"]`。
 
 ### Authelia（无 OIDC）部分路径放行

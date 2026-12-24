@@ -308,8 +308,8 @@ rule:
 ---
 id: internal-route-require-homepage
 language: yaml
-severity: warning
-message: "envoy-internal 的 route.app 建议显式声明 gethomepage.dev/enabled（无需展示时写 \"false\"）"
+severity: error
+message: "envoy-internal 的 route.app 必须显式声明 gethomepage.dev/enabled（无需展示时写 \"false\"）"
 files:
   - k8s/apps/**/helmrelease.yaml
 rule:
