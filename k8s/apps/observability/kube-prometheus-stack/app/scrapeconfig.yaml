@@ -106,8 +106,7 @@ spec:
   scrapeInterval: 30s
 
 ---
-# comin 在各主机仅绑定私网/隧道接口（LAN / WireGuard / Tailscale）；
-# 与轮询周期（300s）对齐，单机每月含封包开销不足 8 MB
+# comin 在各主机仅绑定私网/隧道接口（LAN / WireGuard / Tailscale），按 300s 抓取
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/scrapeconfig_v1alpha1.json
 apiVersion: monitoring.coreos.com/v1alpha1
 kind: ScrapeConfig

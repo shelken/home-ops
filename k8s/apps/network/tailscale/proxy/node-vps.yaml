@@ -22,6 +22,9 @@ spec:
     - port: 443
       protocol: TCP
       name: caddy
+    - port: 4243
+      protocol: TCP
+      name: comin
 
 ---
 apiVersion: tailscale.com/v1alpha1

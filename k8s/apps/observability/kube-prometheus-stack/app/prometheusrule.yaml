@@ -97,18 +97,23 @@ metadata:
 spec:
   groups:
     - name: comin.rules
+      # scrapeInterval(300s) 恰好等于默认 5m lookback 窗口，偏移 15s 避开抓取超时导致的空序列清零 for 计时
+      query_offset: 15s
       rules:
-        - alert: CominFetchFailed
-          expr: comin_last_fetch_failed{job="comin"} == 1
-          for: 15m
-          annotations:
-            summary: >-
-              {{ $labels.comin_host }} 的 comin 拉取 {{ $labels.remote_name }} 持续失败（请核查 PAT 与网络）
-          labels:
-            severity: critical
+        # 上游缺陷（nlewo/comin internal/repository/repository.go:108-115）：
+        # fetch 失败分支只写 FetchErrorMsg，未将 Fetched 复位为 false；
+        # 进程首次拉取成功后，后续持续失败 comin_last_fetch_failed 仍为 0，待上游修复后再启用
+        # - alert: CominFetchFailed
+        #   expr: comin_last_fetch_failed{job="comin"} == 1
+        #   for: 15m
+        #   annotations:
+        #     summary: >-
+        #       {{ $labels.comin_host }} 的 comin 拉取 {{ $labels.remote_name }} 持续失败（请核查 PAT 与网络）
+        #   labels:
+        #     severity: critical
         - alert: CominEvalFailed
           expr: comin_last_eval_failed{job="comin"} == 1
-          for: 5m
+          for: 10m
           annotations:
             summary: >-
               {{ $labels.comin_host }} 的 comin 求值失败（请执行 comin status 查看报错）
@@ -122,9 +127,10 @@ spec:
               {{ $labels.comin_host }} 的 comin 构建失败（请执行 comin status 查看报错）
           labels:
             severity: critical
+        # 使用持久化的 comin_deployment_info 替代重启后不恢复的 comin_last_deployment_failed，并去掉 commit_id 防重计
         - alert: CominDeploymentFailed
-          expr: comin_last_deployment_failed{job="comin"} == 1
-          for: 2m
+          expr: max without (commit_id, status) (comin_deployment_info{job="comin",status="failed"}) == 1
+          for: 10m
           annotations:
             summary: >-
               {{ $labels.comin_host }} 的 comin 部署切换失败（请执行 comin status 查看报错）
@@ -138,11 +144,13 @@ spec:
               无法抓取 {{ $labels.comin_host }} 的 comin exporter（{{ $labels.instance }}）
           labels:
             severity: critical
-        - alert: CominNeedToReboot
-          expr: comin_need_to_reboot{job="comin"} == 1
-          for: 15m
-          annotations:
-            summary: >-
-              {{ $labels.comin_host }} 的 comin 检测到新内核/系统代需要重启生效
-          labels:
-            severity: warning
+        # 上游缺陷（nlewo/comin internal/prometheus/prometheus.go:141-143 & internal/manager/manager.go:263-287）：
+        # 仅在收到 RebootRequired 事件时置 1，启动时不补发、回退原内核后也不清零，待上游修复后再启用
+        # - alert: CominNeedToReboot
+        #   expr: comin_need_to_reboot{job="comin"} == 1
+        #   for: 15m
+        #   annotations:
+        #     summary: >-
+        #       {{ $labels.comin_host }} 的 comin 检测到新内核/系统代需要重启生效
+        #   labels:
+        #     severity: warning
