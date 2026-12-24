@@ -8,6 +8,8 @@ metadata:
 spec:
   targetNamespace: *namespace
   dependsOn:
+    - name: bitwarden-store
+      namespace: external-secrets
     - name: crowdsec
       namespace: security
   interval: 1h

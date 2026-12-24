@@ -36,7 +36,7 @@ spec:
               AGENT_PASSWORD:
                 valueFrom:
                   secretKeyRef:
-                    name: crowdsec-secret
+                    name: crowdsec-appsec-secret
                     key: APPSEC_PASSWORD
               COLLECTIONS: crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules
             ports:
