@@ -29,3 +29,8 @@ home-ops 是使用 Flux 管理 Kubernetes 集群与集群外服务的 GitOps 配
 - `bootstrap/`: 集群引导
 - `.taskfile/`、`scripts/`、`.renovate/`: task 命令入口、运维脚本、依赖升级配置
 - `docs/`、`postmortems/`: 文档索引、尸检报告
+
+## 参考
+
+- [`onedr0p/home-ops`](https://github.com/onedr0p/home-ops)：架构与配置模式的上游参考（本地在 `{kaiyuan-dir}/homelab/home-ops`）
+- [`kubesearch.dev`](https://kubesearch.dev/)：社区 HelmRelease 配置参考索引，查询入口为 `scripts/kubesearch.py`

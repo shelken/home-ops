@@ -46,7 +46,3 @@ Task 目录约定与检查清单见 [.taskfile/AGENTS.md](.taskfile/AGENTS.md)
 ## 网络与 DNS
 
 - 手动 DNS（非 External-DNS 管理）配置在本地 `{active-dir}/dnscontrol`；任何手动 DNS 变更必须先经用户确认并展示变化范围
-
-## 参考
-
-- [`onedr0p/home-ops`](https://github.com/onedr0p/home-ops)：架构与配置模式的上游参考，本地在 `{kaiyuan-dir}/homelab/home-ops`，每次先拉最新再看
