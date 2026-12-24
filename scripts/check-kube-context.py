@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""校验 Taskfile 与脚本中的 kubectl/flux/helm/helmfile 调用均显式指定 --context 或 --kube-context。"""
+"""校验 Taskfile 与 shell 脚本中的 kubectl/flux/helm/helmfile 调用均显式指定 --context 或 --kube-context。"""
 
 from __future__ import annotations
 
@@ -9,7 +9,8 @@ import sys
 
 CLI_RE = re.compile(r"(?<![-./=\w:])(kubectl|flux|helm|helmfile)(?![-\w])")
 CTX_RE = re.compile(r"--(?:kube-)?context(?:\s|=)")
-IGNORE_RE = re.compile(r"\bcommand\s+-v\s+(?:kubectl|flux|helm|helmfile)\b|^\s*(?:echo|printf)\b|^\s*flux:\s")
+SEG_SPLIT_RE = re.compile(r"\|\||&&|[|;]")
+IGNORE_SEG_RE = re.compile(r"\bcommand\s+-v\s+(?:kubectl|flux|helm|helmfile)\b|^\s*(?:(?:echo|printf)\b|msg:\s|flux:\s)")
 
 
 def iter_commands(path: pathlib.Path) -> list[tuple[int, str]]:
@@ -42,12 +43,14 @@ def check_file(path: pathlib.Path) -> list[str]:
         return []
     errors: list[str] = []
     for lineno, cmd in iter_commands(path):
-        if not CLI_RE.search(cmd) or IGNORE_RE.search(cmd):
-            continue
-        if re.search(r"\bhelmfile\b.*\btemplate\b", cmd):
-            continue
-        if not CTX_RE.search(cmd):
-            errors.append(f"{path}:{lineno}: {cmd}")
+        for seg in SEG_SPLIT_RE.split(cmd):
+            seg = seg.strip()
+            if not seg or not CLI_RE.search(seg) or IGNORE_SEG_RE.search(seg):
+                continue
+            if re.search(r"\bhelmfile\b.*\btemplate\b", seg):
+                continue
+            if not CTX_RE.search(seg):
+                errors.append(f"{path}:{lineno}: {seg}")
     return errors
 
 

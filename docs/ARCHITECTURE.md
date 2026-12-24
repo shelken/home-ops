@@ -128,10 +128,11 @@ graph LR
 
 ```mermaid
 graph TB
-    PVC["PVC (Longhorn)"] --> Kopiur["Kopiur (每小时)"] --> RustFS["宿主机 RustFS :9000"]
-    PG["PostgreSQL (CNPG)"] --> Barman["Barman Cloud"] --> RustFS
-    RustFS -->|"每日复制"| Replicate["SnapshotReplication"] --> OpenList["集群 OpenList WebDAV"] --> Cloud["139 云盘"]
-    HOST_DATA["宿主机 / VPS 数据"] --> HostKopia["Kopia (主机侧)"] --> Cloud
+    PVC["PVC (Longhorn)"] --> Kopiur["Kopiur (每小时)"] --> KopiurBucket["RustFS :9000 · kopiur 桶"]
+    PG["PostgreSQL (CNPG)"] --> Barman["Barman Cloud"] --> CnpgBucket["RustFS · cloudnative-pg 桶"]
+    KopiurBucket -->|"每日复制"| Replicate["SnapshotReplication"] --> OpenList["集群 OpenList WebDAV"] --> Cloud["139 云盘"]
+    CnpgBucket --> HostKopia["宿主机 Kopia (排除 kopiur 桶)"] --> Cloud
+    HOST_DATA["宿主机 / VPS 数据"] --> HostKopia
 ```
 
 - 宿主机 RustFS 提供双端点：CNPG 走内部 HTTPS 代理 `https://rustfs.${INTERNAL_DOMAIN}`，Kopiur 走明文直连 `sakamoto.lan:9000`（控制台 `https://rustfs-ui.${INTERNAL_DOMAIN}`，健康检查 `/health/ready`）

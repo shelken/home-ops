@@ -343,6 +343,18 @@ invalid:
       annotations:
         gatus.home-operations.com/endpoint: |-
           # commented out
+  - |
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      annotations:
+        gatus.home-operations.com/endpoint: >-
+  - |
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      annotations:
+        gatus.home-operations.com/endpoint: ""
 ---
 id: prefer-app-template
 valid:

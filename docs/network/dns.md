@@ -6,17 +6,18 @@
 
 ```text
 公网服务:  A *. → <VPS_IP>（手动）
-           AAAA *. → 集群 v6（caddy-external DDNS 更新）
-           ExternalDNS 自动管理各子域名记录（仅观测 envoy-external）
+           AAAA homelab-external.${MAIN_DOMAIN} → 集群 v6（caddy-external DDNS 更新）
+           edge-external.${MAIN_DOMAIN} → 远程节点 vps-oc-arm（caddy-remote / envoy-remote）
+           ExternalDNS 按 gateway-type=external 自动管理各子域名记录（覆盖 envoy-external 与 envoy-remote）
 
 VPS 本机 DNS:
   127.0.0.1 → dnsmasq
     ├── INTERNAL_DOMAIN 与 MAIN_DOMAIN → k8s-gateway（内部域优先）
-    └── 其他域名 → 公网 DNS（1.1.1.1 / 8.8.8.8）
+    └── 其他域名 → 公网 DNS（<PUBLIC_DNS>）
 
 K8s 节点本机 DNS（nix-config）:
   systemd-resolved → 旁路由 sing-box (53)
-    ├── 境内域名 → alidns (223.5.5.5) → 直连
+    ├── 境内域名 → 境内公共 DNS → 直连
     ├── 境外域名 → 海外 DoH → 走代理
     └── 内网域名（*.int 与 *.lan） → 主路由 (192.168.6.1)
 ```
@@ -45,9 +46,9 @@ dig @<ROUTER_IP> <BOOTSTRAP_NAME> A
 
 - **域名分层**：内部入口用 `${INTERNAL_DOMAIN}`（`int.<MAIN_DOMAIN>`），公网入口用 `${MAIN_DOMAIN}`
 - **证书**：主域 Certificate 含 `*.${INTERNAL_DOMAIN}`，与主域共用同一 Secret，见 [`certificate.yaml`](../../k8s/apps/network/certificates/export/certificate.yaml)
-- **不发布到公网**：Cloudflare 的 ExternalDNS 只观测 `envoy-external`，公网无内部域记录；家用网络内直接 `dig` 会被本地劫持返回内网地址，复核用 DoH（公网应为 `Status: 3` NXDOMAIN）
+- **不发布到公网**：Cloudflare 的 ExternalDNS 仅筛选 `app.ooooo.space/gateway-type=external`（`envoy-external` 与 `envoy-remote`），公网无内部域记录；家用网络内直接 `dig` 会被本地劫持返回内网地址，复核用 DoH（公网应为 `Status: 3` NXDOMAIN）
   ```bash
-  curl -s -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=x.<INTERNAL_DOMAIN>&type=A'
+  curl -s -H 'accept: application/dns-json' 'https://<PUBLIC_DOH>/dns-query?name=x.<INTERNAL_DOMAIN>&type=A'
   ```
 - **解析路径**：
 

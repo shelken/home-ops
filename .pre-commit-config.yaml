@@ -57,9 +57,9 @@ repos:
 
       - id: conftest
         name: conftest
-        entry: bash -c "conftest verify --policy policies/conftest && conftest test --combine --policy policies/conftest --ignore 'cli-proxy-api/app/config(-example)?\.yaml\$' k8s/apps"
+        entry: bash -c "conftest verify --policy policies/conftest && conftest test --combine --policy policies/conftest --ignore 'cli-proxy-api/app/config(-example)?\.yaml\$' k8s/apps k8s/clusters/common/repos"
         language: system
-        files: ^(k8s/apps/|policies/conftest/)
+        files: ^(k8s/apps/|k8s/clusters/common/repos/|policies/conftest/)
         pass_filenames: false
         verbose: true
 
@@ -67,4 +67,4 @@ repos:
         name: kube-context
         entry: python3 scripts/check-kube-context.py
         language: system
-        files: ^(Taskfile\.yaml|\.taskfile/.+\.ya?ml|scripts/.+\.sh)$
+        files: ((^|/)Taskfile\.ya?ml$|\.taskfile/.+\.ya?ml$|scripts/.+\.sh$)
