@@ -14,19 +14,20 @@ status: accepted
    - `envoy-remote` 从共享 `PodMonitor/envoy-proxy` 中通过 `matchExpressions`（`gateway.envoyproxy.io/owning-gateway-name NotIn [envoy-remote]`）排除，保留家庭网关 `envoy-external` 与 `envoy-internal` 抓取不变；
    - `weixin-runtime`、`sbtools-server`、`caddy-remote`、`crowdsec-appsec-remote` 与 `actions-runner` 维持无 Monitor 状态。
 2. **必需基础设施与低频关键运维组件保留抓取但按需降频**：
-   - `node-exporter`（支撑 `NodeMemoryPressure`、`NodeImageFilesystemOverKubeletThreshold` 告警）、`fluent-bit` 与 `ScrapeConfig/vps-cc` 统一由默认 `30s` 调整为 `60s`，告警规则 `for: 5m/15m` 判定语义不受影响；
+   - `fluent-bit` 与 `ScrapeConfig/vps-cc` 由默认 `30s` 调整为 `60s`；
+   - `node-exporter` 保持默认 `30s`（`kube-prometheus-stack` 内置规则 `NodeNetworkInterfaceFlapping` 使用 `changes(...[2m]) > 2`，`NodeNetworkReceiveErrs`/`TransmitErrs`/`NodeCPUHighUsage` 使用 `rate(...[2m])`，Node Exporter 面板使用 `[1m]` 窗口，降为 `60s` 会导致告警失效或面板返回空）；
    - `cilium-agent`、`kubelet` 与 `caddy-vps-cc` 已为 `60s`，均保持不变；
-   - 同步将 Grafana `prometheus` 数据源的 `jsonData.timeInterval` 设为 `60s`，确保短时间范围内的 `$__rate_interval` 不会小于实际抓取周期而产生空图；
+   - Grafana `prometheus` 数据源的 `jsonData.timeInterval` 设为 `30s`，与集群主体抓取周期对齐，避免拖粗其他 `30s` 目标的 `$__rate_interval` 面板；
    - 低频状态变化的关键运维组件（如 `comin`）按 `300s` 抓取。
 
 ## Considered Options
 
-- **仅在业务侧关闭，基础设施维持 `30s`**：不触碰 `node-exporter`、`fluent-bit` 与 `vps-cc`，但这些基础组件仍维持双倍抓取频次，错失低成本的跨站流量降幅
-- **为远程节点单独拆分一套低频 `ServiceMonitor`**：家庭节点维持 `30s`、仅跨站节点降为 `60s/120s`，需长期维护两套并行的 Monitor 与 relabel 规则，复杂度高于收益
+- **连同 `node-exporter` 与 Grafana 全局 `timeInterval` 一并设为 `60s`**：会导致内置 `NodeNetworkInterfaceFlapping`（`[2m]`）与 Node Exporter `[1m]` 面板失效，并拖粗 `CoreDNS`/`Cloudflared` 等仍为 `30s` 目标的仪表盘 `$__rate_interval` 采样粒度
+- **为远程节点单独拆分一套低频 `ServiceMonitor`**：家庭节点维持 `30s`、仅跨站节点降为 `60s/120s`，需长期维护两套并行的 Monitor 与 relabel 规则，且仍需重写内置 `[2m]` 告警窗口，复杂度高于收益
 - **保留 `envoy-remote` 指标并全量将 `PodMonitor/envoy-proxy` 调至 `60s`**：家庭主入口观测粒度变粗，同时仍持续抓取 `envoy-remote` 的跨站指标
 
 ## Consequences
 
-- **收益**：彻底停止 `echo` 与 `envoy-remote` 的跨站指标抓取；`node-exporter`、`fluent-bit` 与 `ScrapeConfig/vps-cc` 的抓取频次减半（`30s` → `60s`）；后续新增远程节点服务有了明确统一的默认规则
-- **观测范围收窄**：不再在 Grafana `envoy-proxy` 仪表盘与 Prometheus 中看到 `envoy-remote` 的 Envoy 指标，也不再采集 `echo` 的指标；若日后确需针对 `envoy-remote` 排查延迟或 5xx，可临时移除 `PodMonitor/envoy-proxy` 的 `matchExpressions` 或单独建立低频 `PodMonitor`
-- **家庭节点同步降频**：`node-exporter` 与 `fluent-bit` 的 `60s` 抓取间隔同时作用于家庭节点，30s 级尖峰采样粒度收窄至 `60s`（现有告警 `for: 5m/15m` 不受影响）
+- **收益**：彻底停止 `echo` 与 `envoy-remote` 的跨站指标抓取；`fluent-bit` 与 `ScrapeConfig/vps-cc` 的抓取频次减半（`30s` → `60s`）；保留 `node-exporter` 内置告警与其余 `30s` 仪表盘精度
+- **观测范围收窄**：不再在 Grafana `envoy-proxy` 仪表盘与 Prometheus 中看到 `envoy-remote` 的 Envoy 指标，也不再采集 `echo` 的指标；`vps-cc` 改为 `60s` 后，固定 `[1m]` 窗口面板对其不再返回有效增量（需改看 `5m` 均速）
+- **家庭节点 `fluent-bit` 同步降频**：`fluent-bit` 的 `60s` 抓取间隔同时作用于家庭节点（其仪表盘使用 `5m` 窗口，不受影响）
