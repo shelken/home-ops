@@ -21,7 +21,7 @@ description: 在 home-ops 中为 apps 或 infra 服务接入 Authelia。Use when
 开始前读取：
 
 - `docs/ARCHITECTURE.md`（Flux 的 infra → apps 顺序与域名分层）
-- `docs/runbooks/secrets.md`（ESO / Bitwarden Secrets Manager 约束）
+- `.agents/skills/secrets/SKILL.md`（ESO / Bitwarden Secrets Manager 约束与 1Password 鉴权）
 - `.taskfile/secret.yaml`（现有密钥 task）
 - `k8s/apps/security/authelia/app/configuration.yaml`（参考同协议 client 与 `claims_policies`）
 - 目标服务的 `ks.yaml`、HTTPRoute、ExternalSecret 与上游认证文档
@@ -95,7 +95,7 @@ BWS 凭据由 `.taskfile/scripts/with-bws.sh` 自动从 1Password 注入（无�
 
 ### 4. 注入应用配置
 
-在应用 `ExternalSecret` 中仅映射实际消费的 key（遵循 `docs/runbooks/secrets.md` 的 `dataFrom.extract` + `target.template.data` 写法，一个 target Secret 只由一个 ExternalSecret 管理）。将非敏感项（issuer、client ID、callback URL、scopes、开关）写入 HelmRelease 或受 Git 管理的配置。
+在应用 `ExternalSecret` 中仅映射实际消费的 key（遵循 `.agents/skills/secrets/SKILL.md` 的 `dataFrom.extract` + `target.template.data` 写法，一个 target Secret 只由一个 ExternalSecret 管理）。将非敏感项（issuer、client ID、callback URL、scopes、开关）写入 HelmRelease 或受 Git 管理的配置。
 
 完成标准：Pod 环境中存在所需 key 名，Git 与渲染产物无明文 secret。
 
