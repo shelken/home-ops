@@ -164,5 +164,5 @@ graph TB
 
 - **顶层 `wait: false`**：若父级设为 `wait: true`，单个子级失败会递归阻塞整层；跨模块依赖顺序改由子级 `dependsOn` 声明
 - **变量注入**：顶层引入 `components/cluster-settings/home`，子级自动获得 `cluster-secrets` 与 `cluster-settings` 变量；自举基座用 `cluster-secrets.flux/disabled: "true"` 或 `substitution.flux/disabled: "true"` 跳过防循环依赖
-- **失败重试**：默认 `retries: 0` 会让失败的 HelmRelease 停在 `Stalled: True` 终态，故须显式声明 `retryInterval` 与 `remediation`；具体静态校验规则见 [AGENTS.md](../AGENTS.md)
+- **失败重试**：默认 `retries: 0` 会让失败的 HelmRelease 停在 `Stalled: True` 终态（含未用 `chartRef` 的 HelmRelease）；静态校验分工见 [AGENTS.md](../AGENTS.md)
 - **远程节点与本地 context**：`vps-oc-arm` 经 WireGuard 与 `bgp-remote` 接入并承接 `caddy-remote` / `envoy-remote` / `crowdsec-appsec-remote` / `coredns-remote`；历史 `edge` 模板归档于标签 `archive/edge-multicluster`

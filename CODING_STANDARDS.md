@@ -13,12 +13,14 @@ Task 目录约定与检查清单见 [.taskfile/AGENTS.md](.taskfile/AGENTS.md)
 
 - 所有 task 命令与脚本必须 fail-fast：shell 脚本与多行命令显式启用 `set -euo pipefail`，关键步骤禁止忽略错误继续执行；写文件先落临时文件再原子 `mv` 替换
 - 单集群固定与环境变量覆盖：本仓库仅运行 `home` 单集群（见 `AGENTS.md` 与 ADR-0014），task 直接固定 `--context home`，不引入 `CLUSTER` 参数或 `default "home"` 兜底；`go-task` 的 task 级 `env:` 不会覆盖外层 shell 已导出的同名变量，覆盖环境变量必须在命令行内显式传参或行内赋值（如 `KUBECONFIG=... cmd`）
+- 非 Taskfile / 非 `scripts/*.sh` 的脚本（如 `.taskfile/scripts/`、Python 排障脚本）调用 `kubectl`/`flux`/`helm`/`helmfile` 须显式传 `--context` 或 `--kube-context`
 
 ## 目录与模块归属
 
 - 谁负责干这件事，文件就放谁那里，不看文件类型，也不看依赖哪个技术栈（如 `zte-mifi-exporter` 的告警规则放在它自己的 `app/` 里，不管这条规则属于 Prometheus 还是 Gatus）
 - 每个 app 固定两层：`<app-name>/ks.yaml` 作为 Flux 入口，其余资源放 `app/`
 - 同一目的的多个服务放在同一应用目录，按职责拆子目录（如 `xxx/app/`、`xxx/login/`），由同级 `ks.yaml` 引用
+- 裸 `StatefulSet`/`DaemonSet` 能用 `app-template` 表达时优先改用 `app-template`
 
 ## 集群外资产
 
@@ -35,7 +37,6 @@ Task 目录约定与检查清单见 [.taskfile/AGENTS.md](.taskfile/AGENTS.md)
 ## 镜像与依赖
 
 - 新镜像与 chart 源用 crane 查 digest，升级交给 Renovate
-- 在 `k8s/apps/` 启用或禁用应用时，同步更新 `.renovaterc.json5` 的 `ignorePaths`（由 CI `scripts/check-renovate.py` 校验）：禁用时加入该应用目录（`<dir>/**`），启用或删除时移除
 
 ## 密钥与安全
 
@@ -52,6 +53,7 @@ Task 目录约定与检查清单见 [.taskfile/AGENTS.md](.taskfile/AGENTS.md)
 - 服务图标（`gethomepage.dev/icon`）按优先级选用：优先 `dashboard-icons`（优先 `*.svg`，其次 `*.webp` / `*.png`），其次 `selfh.st`，其次其他可靠 CDN / 项目官方图标。
   - 在 Homepage `v2.10.0`（及 `v2.11.0`）中，`selfh.st` 图标仍需显式 `sh-` 前缀才会解析到 `selfhst/icons`，无前缀会回退到 `homarr-labs/dashboard-icons`；仅在偏好 `selfh.st` 样式时显式加 `sh-`。
   - 服务项默认不用 `mdi-*`（`mdi-*` 仅用于 `settings.yaml` 分组标题图标）。
+- 挂载到 `envoy-internal` 的独立 `HTTPRoute` 或非 `route.app` 路由同样须显式声明 `gethomepage.dev/enabled`（无需展示时写 `"false"`）
 
 ### Gatus 探测注解
 
