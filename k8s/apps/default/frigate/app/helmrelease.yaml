@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: ghcr.io/blakeblackshear/frigate
-              tag: 0.16.4
+              tag: 0.16.4@sha256:1f8dbaaa4c7c2855c2aef711842d13b0c20bfdc3f28ad88faf66aa1bc219b108
             env:
               TZ: ${TIMEZONE}
               YOLO_MODELS: yolov7-320

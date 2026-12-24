@@ -28,7 +28,7 @@ spec:
           app:
             image:
               repository: ghcr.io/linuxserver/mariadb
-              tag: 10.11.10
+              tag: 10.11.10@sha256:118e71fcfca80622241c1d188b1ca0410672149ff1e028b360d51683efeea620
             env:
               TZ: ${TIMEZONE}
               PUID: "1000"

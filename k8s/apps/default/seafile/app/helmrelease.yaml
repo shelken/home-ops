@@ -27,7 +27,7 @@ spec:
           init-db:
             image:
               repository: ghcr.io/linuxserver/mariadb
-              tag: 10.11.10
+              tag: 10.11.10@sha256:118e71fcfca80622241c1d188b1ca0410672149ff1e028b360d51683efeea620
             command:
               - sh
               - -c
@@ -50,7 +50,7 @@ spec:
           app:
             image:
               repository: docker.io/seafileltd/seafile-pro-mc
-              tag: 13.0.9
+              tag: 13.0.9@sha256:f4f7becc906ce0d5ed2d1b0952dfa3b3363e7b3fef92e82c32714a56bda3608d
             #ref: https://github.com/haiwen/seafile-helm-chart/blob/main/values/13.0/pro.yaml
             env:
               TZ: ${TIMEZONE}
