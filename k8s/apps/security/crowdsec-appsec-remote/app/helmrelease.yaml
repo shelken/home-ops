@@ -21,55 +21,23 @@ spec:
     controllers:
       crowdsec-appsec-remote:
         strategy: Recreate
-        initContainers:
-          register:
-            image:
-              repository: docker.io/crowdsecurity/crowdsec
-              tag: v1.8.3@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42
-            command:
-              - sh
-              - -c
-              - >-
-                until nc "$LAPI_HOST" "$LAPI_PORT" -z; do echo waiting for lapi to start; sleep 5; done;
-                ln -s /staging/etc/crowdsec /etc/crowdsec &&
-                cscli lapi register --machine "$USERNAME" -u "$LAPI_URL" --token "$REGISTRATION_TOKEN" &&
-                cp /etc/crowdsec/local_api_credentials.yaml /tmp_config/local_api_credentials.yaml
-            env:
-              LAPI_HOST: crowdsec-service.security.svc.cluster.local
-              LAPI_PORT: "8080"
-              LAPI_URL: http://crowdsec-service.security:8080
-              REGISTRATION_TOKEN:
-                valueFrom:
-                  secretKeyRef:
-                    name: crowdsec-lapi-secrets
-                    key: registrationToken
-              USERNAME:
-                valueFrom:
-                  fieldRef:
-                    fieldPath: metadata.name
-            resources:
-              requests:
-                cpu: 1m
-                memory: 10Mi
-              limits:
-                memory: 50Mi
-            securityContext:
-              allowPrivilegeEscalation: false
-              privileged: false
         containers:
           app:
             image:
               repository: docker.io/crowdsecurity/crowdsec
               tag: v1.8.3@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42
-            command:
-              - sh
-              - -c
-              - cp /tmp_config/local_api_credentials.yaml /staging/etc/crowdsec/local_api_credentials.yaml && ./docker_start.sh
+            # 与 vps-cc 同构使用静态凭据直连 LAPI，规避上游 chart initContainer 同名重注册触发 403 死循环（crowdsecurity/helm-charts#252）
             env:
               DISABLE_LOCAL_API: "true"
               DISABLE_ONLINE_API: "true"
               CROWDSEC_BYPASS_DB_VOLUME_CHECK: "true"
               LOCAL_API_URL: http://crowdsec-service.security:8080
+              AGENT_USERNAME: crowdsec-appsec-remote
+              AGENT_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: crowdsec-secret
+                    key: APPSEC_REMOTE_PASSWORD
               COLLECTIONS: crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules
             ports:
               - name: appsec
@@ -140,10 +108,6 @@ spec:
             listen_addr: 0.0.0.0:7422
             path: /
     persistence:
-      config:
-        type: emptyDir
-        globalMounts:
-          - path: /tmp_config
       acquis:
         type: configMap
         identifier: acquis
