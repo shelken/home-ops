@@ -21,6 +21,8 @@ spec:
     controllers:
       crowdsec-appsec-remote:
         strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
         containers:
           app:
             image:
