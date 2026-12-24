@@ -119,6 +119,8 @@ spec:
         on_success: break
 
     lapi:
+      deployAnnotations:
+        reloader.stakater.com/auto: "true"
       podAnnotations: {}
       podLabels:
         app.kubernetes.io/name: crowdsec-lapi

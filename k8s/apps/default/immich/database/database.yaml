@@ -1,0 +1,20 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/postgresql.cnpg.io/database_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: immich
+spec:
+  cluster:
+    name: immich-db
+  name: immich
+  owner: immich
+  databaseReclaimPolicy: retain
+  extensions:
+    - name: cube
+    - name: earthdistance
+    - name: pg_trgm
+    - name: unaccent
+    - name: uuid-ossp
+    - name: vector
+    - name: vchord
