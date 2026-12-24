@@ -31,5 +31,5 @@ _Avoid_: 第二套独立网关、edge 网关（在单集群架构下）
 ### 观测
 
 **跨站目标（Cross-site target）**:
-通过广域网隧道（WireGuard 或 Tailscale）被集群 Prometheus 抓取的外部节点，同时涵盖远程节点与集群外 VPS
+通过广域网隧道（WireGuard 或 Tailscale）被集群 Prometheus 抓取的主机，同时涵盖远程节点与集群外 VPS
 _Avoid_: 远程节点（集群外 VPS 不是工作节点）
