@@ -56,7 +56,7 @@ description: Kubernetes 事故取证与故障断点定位流程。Use when 服�
 - 排查入口：
   - 节点侧 DNS、IPv6 RA 与 `containerd.log`：`docs/network/dns.md`
   - 路由器快照：`scripts/router-network-snapshot.sh <ROUTER_HOST>`（见 [REFERENCE.md §7](REFERENCE.md#7-外部网络与路由器旁路)）
-  - 内网 DNS 规则归属：`docs/ARCHITECTURE.md#内网记录归属`
+  - 内网 DNS 规则归属：`docs/network/dns.md#内网记录归属`
   - 路由器 BGP / VLAN / mDNS：`docs/network/router/README.md`
 - 关键判据：公网 RTT、代理 DNS（旁路由 sing-box）、主路由 dnsmasq 53、集群 k8s-gateway 与基础 WAN 出口必须逐层拆测，不混为一谈。
 

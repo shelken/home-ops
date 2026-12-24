@@ -1,586 +1,167 @@
 # 架构总览
 
-> 本文件描述整个 homelab 的物理部署、服务分布、网络入口、
-> 监控采集和备份链路。公网入口地址以占位符表示，内网地址与网段按真实值描述。
+本文件描述 homelab 的网络拓扑、入口流量、监控采集、备份链路与 Flux 部署链路。公网入口地址以占位符表示，内网地址与网段按真实值描述。物理部署组件清单见 [README](../README.md)
 
 ![集群全景架构动态图](./assets/svgs/cluster-architecture.svg)
 
-> 图中一条连线只表达一个关系，两端吸附到具体卡片；实线为数据流（配色见底部图例），虚线为解析与控制面信令（DNS 查询、eBGP 路由宣告）。
-> 自上而下的层级即为真实依赖顺序：公网与解析 → VPS 边缘 / 家庭网络 → 覆盖隧道 → k3s 集群 → 3-2-1 容灾。
+> 实线为数据流，虚线为解析与控制面信令（DNS 查询、eBGP 路由宣告）。自上而下的层级即依赖顺序：公网与解析 → VPS 边缘 / 家庭网络 → 覆盖隧道 → k3s 集群 → 3-2-1 容灾
 
----
-
-## 组件清单
-
-- 编排与 GitOps：k3s、Flux CD v2
-- 网络：Cilium、Multus、Envoy Gateway、External-DNS、Tailscale
-- 密钥：External Secrets、Bitwarden Secrets Manager
-- 数据与存储：CloudNativePG、Dragonfly、Longhorn、OpenEBS、SMB CSI
-- 备份：kopiur（VolumeSnapshot + Kopia mover）每小时写入集群外 RustFS；再由 SnapshotReplication 每天将最新快照复制到 139 网盘 WebDAV（`yun139`）
-- 可观测性：Prometheus、Grafana、Gatus、VictoriaLogs、Fluent Bit
-
-## 1. 物理部署
-
-```mermaid
-graph TB
-    subgraph SAKAMOTO["宿主机"]
-        subgraph LIMA["Lima VM"]
-            CP["k3s control-plane<br/>控制面节点"]
-        end
-    end
-
-    subgraph PVE["PVE"]
-        subgraph PVE_VM["工作节点 B VM"]
-            WORKER["k3s worker<br/>工作节点 B"]
-        end
-    end
-
-    subgraph YUUKO["Mac mini 宿主"]
-        subgraph LIMA2["Lima VM"]
-            WORKER2["k3s worker<br/>工作节点 A"]
-        end
-    end
-
-    VPS["VPS<br/>公网入口 · NixOS 声明"]
-    VPS -.->|"Tailscale"| WORKER
-```
-
-## 2. 网络拓扑
+## 网络拓扑
 
 ```mermaid
 graph LR
     Internet["互联网"]
-    F50["F50<br/>ZTE MiFi<br/>192.168.10.1"]
+    F50["F50 · 192.168.10.1"]
 
     subgraph HOME["家庭内网"]
-        Router["主路由<br/>OpenWrt<br/>192.168.6.1"]
-        BYPASS["旁路由<br/>sing-box<br/>192.168.6.3"]
+        Router["主路由 OpenWrt · 192.168.6.1"]
+        BYPASS["旁路由 sing-box · 192.168.6.3"]
 
-        subgraph VLAN6["VLAN 6 · 主内网<br/>192.168.6.0/24"]
-            SAKAMOTO["宿主机<br/>192.168.6.144"]
-            YUUKO_HOST["Mac mini 宿主<br/>192.168.6.11"]
-            PVE_NODE["PVE<br/>192.168.6.213"]
+        subgraph VLAN6["VLAN 6 · 192.168.6.0/24"]
+            SAKAMOTO["sakamoto · 192.168.6.144"]
+            YUUKO_HOST["Mac mini · 192.168.6.11"]
+            PVE_NODE["PVE · 192.168.6.213"]
         end
 
-        subgraph VLAN50["VLAN 50 · IoT<br/>192.168.50.0/24"]
+        subgraph VLAN50["VLAN 50 · IoT · 192.168.50.0/24"]
             IOT["智能家居设备"]
         end
     end
 
-    subgraph K8S["k3s 集群"]
-        CP["控制面节点<br/>192.168.6.80"]
-        WORKER["工作节点 B<br/>192.168.6.110"]
-        WORKER2["工作节点 A<br/>192.168.6.81"]
-        REMOTE["远程节点<br/>vps-oc-arm"]
+    subgraph K8S["k3s 集群 (home)"]
+        CP["control-plane · 192.168.6.80"]
+        WORKER["worker B · 192.168.6.110"]
+        WORKER2["worker A · 192.168.6.81"]
+        REMOTE["remote · vps-oc-arm"]
 
-        subgraph LBIPAM["Cilium LB IPAM<br/>192.168.69.0/24"]
-            K8SGW["k8s-gateway<br/>192.168.69.41"]
-            ENV_EXT["envoy-external<br/>192.168.69.45"]
-            ENV_INT["envoy-internal<br/>192.168.69.46"]
-            ENV_REMOTE["envoy-remote<br/>192.168.69.47"]
+        subgraph LBIPAM["Cilium LB IPAM · 192.168.69.0/24"]
+            K8SGW["k8s-gateway · .41"]
+            ENV_EXT["envoy-external · .45"]
+            ENV_INT["envoy-internal · .46"]
+            ENV_REMOTE["envoy-remote · .47"]
         end
     end
 
-    VPS["VPS<br/>Tailscale: 100.97.0.0/16"]
+    VPS["VPS · Tailscale 100.97.0.0/16"]
 
-    Internet <--> F50
-    F50 <--> Router
+    Internet <--> F50 <--> Router
     BYPASS -->|"default route"| Router
-    SAKAMOTO -->|"default gateway"| BYPASS
-    CP -->|"default gateway"| BYPASS
-    WORKER -->|"default gateway"| BYPASS
-    WORKER2 -->|"default gateway"| BYPASS
-    Router <--> SAKAMOTO
-    Router <--> YUUKO_HOST
-    Router <--> PVE_NODE
-    Router <-->|"eBGP"| CP
-    Router <-->|"eBGP"| WORKER
-    Router <-->|"eBGP"| WORKER2
+    SAKAMOTO & CP & WORKER & WORKER2 -->|"default gateway"| BYPASS
+    Router <--> SAKAMOTO & YUUKO_HOST & PVE_NODE
+    Router <-->|"eBGP"| CP & WORKER & WORKER2
     Router <-->|"WireGuard + eBGP"| REMOTE
     SAKAMOTO --- CP
     YUUKO_HOST --- WORKER2
     PVE_NODE --- WORKER
-    CP <-->|"LAN"| WORKER
-    IOT -->|"Multus (VLAN 50)"| WORKER
+    IOT -->|"Multus VLAN 50"| WORKER
     VPS <-->|"Tailscale"| WORKER
 ```
 
-### 连接方式
+非显然网络约束：
 
-| 链路 | 方式 | 说明 |
-|------|------|------|
-| F50 ↔ 互联网 | WAN (移动数据) | F50 是主路由的互联网出口 |
-| 主路由 ↔ F50 | LAN | 主路由通过 F50 出网；F50 断线时 zte-mifi-healer 自动重连 |
-| 旁路由 ↔ 主路由 | LAN (VLAN 6) | 旁路由 (sing-box，配置由 nix-config 声明，dae 时期见 [ADR-0007](adr/0007-bypass-router-dae-declarative.md))；自身默认路由仍指向主路由 |
-| k3s 节点 / 宿主机 → 旁路由 | LAN (VLAN 6) | 默认网关指向 192.168.6.3；节点主网卡 DNS 直接指向旁路由，由它分流 |
-| k3s 节点 IPv6 | LAN (VLAN 6) | 节点禁用 RA 默认网关，无 IPv6 出网，境外访问回退 IPv4 经旁路由（[ADR-0005](adr/0005-k8s-node-no-ipv6-egress.md)）；需要 IPv6 直连的 Pod 通过 `multus-ipv6` 在自己的网络命名空间里独立出入站 |
-| 宿主机 ↔ 主路由 | LAN (VLAN 6) | 192.168.6.0/24 |
-| PVE ↔ 主路由 | LAN (VLAN 6) | 192.168.6.0/24 |
-| Mac mini 宿主 ↔ 主路由 | LAN (VLAN 6) | 192.168.6.0/24，宿主有线桥接 |
-| IoT 设备 ↔ 主路由 | LAN (VLAN 50) | 192.168.50.0/24 |
-| IoT 设备 → k3s pods | Multus CNI | VLAN 50 由 multus-iot 直通 Pod（home-assistant 192.168.50.51），调度偏好工作节点 B |
-| 控制面节点 ↔ 工作节点 B / 工作节点 A | LAN (VLAN 6) | k3s 节点间通信 |
-| 主路由 ↔ k3s 本地节点 | eBGP | Cilium 向主路由通告 PodCIDR 和 LoadBalancerIP |
-| 主路由 ↔ 远程节点 | WireGuard + eBGP | `vps-oc-arm` 经 `10.99.0.0/30` 与主路由对等，`bgp-remote` 仅通告自身 PodCIDR，不通告 LB 网段 |
-| Cilium LB IPAM | 192.168.69.0/24 | k8s-gateway: 192.168.69.41；envoy-external: 192.168.69.45；envoy-internal: 192.168.69.46；envoy-remote: 192.168.69.47 |
-| VPS ↔ 集群 | Tailscale | 100.97.0.0/16，subnet router + exit node 由 operator Connector `ts-router` 承载，通告 192.168.6.0/24、192.168.10.0/24、192.168.69.0/24 |
+- 旁路由（sing-box）配置由 nix-config 声明（dae 时期见 [ADR-0007](adr/0007-bypass-router-dae-declarative.md)），自身默认路由仍指向主路由
+- k3s 节点默认网关与主网卡 DNS 直指旁路由，禁用 IPv6 RA 默认网关（[ADR-0005](adr/0005-k8s-node-no-ipv6-egress.md)），细节见 [DNS 分流与节点策略](network/dns.md)
+- 需要 IPv6 直连或接入 IoT VLAN 50 的 Pod 通过 Multus 附加网络独立出入站，固定地址见 [网络清单](network/inventory.md)
+- 主路由 VLAN / mDNS / eBGP 对接见 [路由器配置对接](network/router/README.md)
+- Tailscale subnet router 由 `ts-router` 承载，通告 `192.168.6.0/24`、`192.168.10.0/24`、`192.168.69.0/24`
 
----
+## 服务分布
 
-## 3. 服务分布
+- 集群服务：`k8s/apps/`
+- VPS 容器：nix-config 的 `hosts/vps/vps-cc/apps/`
+- 宿主机（sakamoto）容器：nix-config 的 `hosts/sakamoto/apps/compose.yaml`
 
-> 本节只列主要服务，不是完整容器清单；VPS 上的容器由 nix-config 的 `hosts/vps/vps-cc/apps/` 声明，sakamoto 的由 nix-config 的 `hosts/sakamoto/apps/compose.yaml` 声明。
+## 入口流量
 
 ```mermaid
-graph TB
-    subgraph K3S["k3s 集群 (Flux 编排)"]
-        NODE_SAKA["控制面节点 · control-plane"]
-        NODE_H1["工作节点 B · worker"]
-        NODE_YUUKO["工作节点 A · worker"]
-    end
-
-    subgraph COMPOSE_SAKA["宿主机 · Docker Compose"]
-        CD_SAKA["Caddy (内部代理 :2019)
-RustFS (S3 存储 :9000)
-Registry Mirrors × 4 (ghcr / quay / mirror.gcr.io / registry.k8s.io)
-Kopia (云端) + Kopia Local (备份)
-Nvidia DLS
-dockerproxy (docker-socket-proxy :2575)"]
-    end
-
-    subgraph NIXOS_VPS["VPS · NixOS 声明（oci-containers）"]
-        CD_VPS["Caddy (公网入口 + TLS)
-CrowdSec (WAF + AppSec)
-dnsmasq (本机 DNS)
-hysteria2 (供旁路由)
-anytls (sing-box :5444)
-DERP (中继，宿主机 :8666)
-OpenList (S3 网关)
-Kopia (备份源)
-Fluent Bit (日志采集)
-dhp (Docker Registry pull-through)
-node-exporter / homepage-labels (Caddy :2576)"]
-    end
-```
-
----
-
-## 4. 入口流量全景
-
-### DNS 解析链
-
-```
-用户服务:  A *. → <VPS_IP>
-
-内部 DNS:  homelab-external
-              ├── A: VPS IP（手动）
-              └── AAAA: 集群 v6（DDNS，由集群内 caddy-external 更新）
-
-ExternalDNS 自动管理各服务子域名的记录
-
-VPS 本机 DNS:
-  127.0.0.1 -> dnsmasq
-               INTERNAL_DOMAIN 与 MAIN_DOMAIN -> k8s-gateway（更具体的内部域规则优先）
-               其他域名 -> 公网 DNS（1.1.1.1 / 8.8.8.8）
-
-K8s 节点本机 DNS (nix-config):
-  systemd-resolved -> 旁路由 sing-box (53)
-                       ├── 境内域名 -> alidns (223.5.5.5) -> 直连
-                       ├── 境外域名 -> 海外 DoH -> 走代理
-                       └── 内网域名 (*.int 与 *.lan) -> 主路由 (192.168.6.1)
-```
-
-### 流量路径
-
-```mermaid
-
 graph LR
-    subgraph INTERNET["互联网"]
-        Client["客户端"]
+    Client["公网客户端"]
+    LAN["内网 / Tailscale 客户端"]
+
+    subgraph ENTRY["入口层"]
+        VPS_Caddy["VPS Caddy (v4)"]
+        Caddy_Ext["caddy-external (v6)"]
+        Caddy_Remote["caddy-remote (v4/v6)"]
     end
 
-    subgraph DNS["Cloudflare DNS"]
-        DNS_A["A *. → <VPS_IP>"]
-        DNS_AAAA["AAAA *. → 集群 v6
-DDNS by caddy-external"]
+    subgraph GW["Envoy Gateway"]
+        ENV_EXT["envoy-external"]
+        ENV_INT["envoy-internal"]
+        ENV_REMOTE["envoy-remote"]
     end
 
-    subgraph ENTRY_VPS["v4 入口"]
-        VPS_Caddy["VPS Caddy
-TLS 终结 + CrowdSec AppSec"]
-    end
-
-    subgraph ENTRY_V6["v6 入口"]
-        Caddy_External["caddy-external
-集群内 DDNS 更新"]
-    end
-
-    subgraph TAILSCALE["Tailscale"]
-        TS_Link["VPS ← Tailscale → 集群"]
-    end
-
-    subgraph CLUSTER["K3s 集群"]
-        Envoy_External["envoy-external
-LB: <ENVOY_EXT_IP>"]
-        GeoIP["GeoIP 过滤
-CN / HK + VPS IP"]
-        HTTPRoute["HTTPRoute
-→ 后端服务"]
-    end
-
-    Client --> DNS_A
-    DNS_A --> VPS_Caddy
-    VPS_Caddy --> TS_Link
-    TS_Link --> Envoy_External
-
-    Client --> DNS_AAAA
-    DNS_AAAA --> Caddy_External
-    Caddy_External --> Envoy_External
-
-    Envoy_External --> GeoIP
-    GeoIP --> HTTPRoute
-
+    Client -->|"A *"| VPS_Caddy -->|"Tailscale"| ENV_EXT
+    Client -->|"AAAA *"| Caddy_Ext --> ENV_EXT
+    Client -->|"edge-external"| Caddy_Remote --> ENV_REMOTE
+    ENV_EXT --> GeoIP["GeoIP 过滤 (CN/HK + VPS)"] --> Route["HTTPRoute"]
+    ENV_REMOTE --> Route
+    LAN -->|"k8s-gateway / subnet router"| ENV_INT --> Route
 ```
 
-### 内网入口与旁路由 DNS
+| 入口 | 范围 | DNS 链 | 终点 |
+| --- | --- | --- | --- |
+| VPS Caddy (v4) | 公网 | A `*` → VPS → Tailscale | `envoy-external` |
+| `caddy-external` (v6) | 公网 | AAAA `*` → 集群 v6（DDNS） | `envoy-external` |
+| `caddy-remote` (v4/v6) | 公网 | A/AAAA `edge-external` → `vps-oc-arm` | `envoy-remote` |
+| `envoy-internal` | 内网 | 旁路由 → 主路由 → `k8s-gateway` → LB | `envoy-internal` |
+| Tailscale | 内网 | 直连 → `ts-router` subnet router | 集群服务 |
+
+- DNS 解析链、主路由 dnsmasq 归属与内部域契约见 [DNS 分流与契约](network/dns.md)（决策见 [ADR-0002](adr/0002-internal-domain-layering.md)、[ADR-0003](adr/0003-internal-dns-via-gateway.md)）
+- VPS Caddy 具体路由规则由 nix-config 的 `hosts/vps/vps-cc/apps/` 声明，本仓不复写
+
+## 监控与日志采集
 
 ```mermaid
-
 graph LR
-    subgraph LAN["家庭内网<br/>192.168.6.0/24"]
-        Client["局域网设备"]
-        BYPASS["旁路由<br/>sing-box"]
-        Router["主路由<br/>DHCP + 内网 DNS 权威"]
-    end
-
-    subgraph DNSPATH["DNS 分流"]
-        SbDNS["sing-box DNS<br/>劫持 dport(53)"]
-        RouterDNS["主路由 DNS<br/>内网域名"]
-        ForeignDNS["DoH over proxy<br/>国外域名"]
-        CNDNS["国内 DNS<br/>国内域名"]
-    end
-
-    subgraph TS["Tailscale<br/>100.97.0.0/16"]
-        TS_Client["Tailscale 客户端"]
-        TS_Subnet["subnet router"]
-    end
-
-    subgraph K8S["k3s 集群"]
-        K8sGW["k8s-gateway<br/>192.168.69.41"]
-        Envoy_Internal["envoy-internal"]
-    end
-
-    Client -->|"DNS"| BYPASS
-    BYPASS --> SbDNS
-    SbDNS --> RouterDNS
-    SbDNS --> ForeignDNS
-    SbDNS --> CNDNS
-    RouterDNS -->|"主域与内部域"| K8sGW
-    K8sGW -->|"A → LB IP"| Envoy_Internal
-    TS_Client --> TS_Subnet
-    TS_Subnet --> Envoy_Internal
-
+    VPS["VPS (node-exporter / Caddy / Fluent Bit)"] --> TS["ts-node-vps.network.svc"]
+    SAKA["sakamoto (node-exporter / Caddy)"] --> Prom["Prometheus"]
+    ROUTER["主路由 (node-exporter)"] --> Prom
+    TS --> Prom
+    VPS --> VL["VictoriaLogs"]
+    FB_K8S["集群 Fluent Bit"] --> VL
+    Gatus["Gatus"] --> TS & Public["VPS 公网 URL"]
 ```
 
-### 内网记录归属
+外部与特殊抓取目标（含 k3s 内嵌 etcd 与 comin）见 [kube-prometheus-stack README](../k8s/apps/observability/kube-prometheus-stack/README.md)
 
-- **集群内权威**：`k8s-gateway` 根据 HTTPRoute、Service 与 Ingress 动态应答
-- **主域未命中记录**：由 `k8s-gateway` 转发到公网递归
-- **内部域未命中记录**：由 `k8s-gateway` 直接在内存返回 NXDOMAIN/NODATA，不向外递归也不回踢路由器（消除转发死循环）
-- **集群外自举**：路由器 dnsmasq 的 `address` 记录配合 `address_as_local`，对记录名本地权威应答（A 与 AAAA 都不转发）
-- **路由器分流**：dnsmasq 的 `server` 把主域与内部域转给 k8s-gateway
-- **所有权**：以上规则由 nix-config 的 `hosts/router-mine/home-ops/dns.nix` 声明，用 UCI 原生选项下发；home-ops 不再下发 dnsmasq 文件
-
-检查方式：
-
-```bash
-
-ssh <ROUTER> 'uci show dhcp.@dnsmasq[0] | grep -E "\\.(server|address|address_as_local)="'
-dig @<ROUTER_IP> <BOOTSTRAP_NAME> A
-
-```
-
-后端决策见 [ADR-0003：集群服务 DNS 由 k8s-gateway 动态应答](adr/0003-internal-dns-via-gateway.md)，所有权见 [ADR-0009](adr/0009-router-dnsmasq-declared-in-nix-config.md)。
-旁路由分流与节点 DNS 策略见 [ADR-0012：K8s 节点 DNS 直接指向旁路由](adr/0012-k8s-node-dns-bypass-router.md)。
-
-### 内部域契约
-
-决策见 [ADR-0002](adr/0002-internal-domain-layering.md)。
-
-- **域名分层**：内部入口用 `${INTERNAL_DOMAIN}`（`int.<MAIN_DOMAIN>`），公网入口用 `${MAIN_DOMAIN}`
-- **证书**：主域 Certificate 含 `*.${INTERNAL_DOMAIN}`，与主域共用同一 Secret，见 `k8s/apps/network/certificates/export/certificate.yaml`
-- **不发布到公网**：Cloudflare 的 ExternalDNS 只观测 `envoy-external`，公网没有内部域记录。在家用网络内直接 `dig` 会被本机网络拦截而返回内网地址，复核用 DoH：
-
-  ```bash
-
-  curl -s -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=x.<INTERNAL_DOMAIN>&type=A'
-
-  # 公网应为 Status 3（NXDOMAIN）
-
-  ```
-
-- **解析路径**：
-
-  | 客户端 | 路径 |
-  |---|---|
-  | LAN 设备、VPS | 路由器或 VPS 的 dnsmasq → k8s-gateway；集群外自举名称为路由器 dnsmasq 的 `address` 记录 |
-  | K8s 节点 | 经旁路由转回主路由，见 [ADR-0012](adr/0012-k8s-node-dns-bypass-router.md) |
-  | SFM 客户端 | 由 proxy 仓库的 sing-box 配置在本地静态应答，不依赖家庭 DNS，见 [proxy #46](https://github.com/shelken/proxy/issues/46) |
-
-- **入口 IP 变化**：路由器的自举记录（nix-config 的 `home-ops/dns.nix`）与各客户端的静态应答要同时更新，否则两侧指向不同入口
-
-### 入口一览
-
-| # | 入口 | 协议 | DNS 链 | 终点 | 状态 |
-|---|------|------|--------|------|------|
-| 1 | VPS Caddy (v4) | 公网 | A `*` → VPS → Tailscale | envoy-external | ✅ 活跃 |
-| 2 | caddy-external (v6) | 公网 | AAAA `*` → 集群 v6 | envoy-external | ✅ 活跃 |
-| 3 | envoy-internal | 内网 | 客户端 DNS → 旁路由 → 主路由 DNS → k8s-gateway → LB | envoy-internal | ✅ 活跃 |
-| 4 | Tailscale | 内网 | 直连 → subnet router | 集群服务 | ✅ 活跃 |
-| 5 | caddy-remote (v4/v6) | 公网 | A/AAAA `edge-external` → 远程节点 | envoy-remote | ✅ 活跃 |
-| ~6~ | Cloudflare Tunnel | 无 | 无 | 无 | ❌ 已停用 |
-| ~7~ | NetBird | 无 | 无 | 无 | ❌ 已停用 |
-
-> 内网 DNS 里除集群服务外还有集群外内部服务（宿主机上的 rustfs、镜像代理、PVE 面板等），它们解析到 192.168.6.144，不经 envoy
-
----
-
-## 5. VPS Caddy 路由
+## 备份链路
 
 ```mermaid
-
 graph TB
-    subgraph VPS["VPS"]
-        Caddy["VPS Caddy（443）"]
-
-        subgraph LOCAL["Docker 本地服务<br/>172.20.0.0/16"]
-            dhp["dhp → dhp:5000"]
-        end
-
-        subgraph HOST["Host 网络模式（宿主机端口）"]
-            hysteria2["hysteria2 :10357"]
-            anytls["anytls :5444"]
-            derp["DERP :8666<br/>Caddy 经 172.20.0.1 回打"]
-        end
-    end
-
-    subgraph CLUSTER["集群"]
-        Envoy["envoy-external"]
-    end
-
-    Caddy -->|"*（默认）"| Envoy
-    Caddy --> dhp
-    Caddy -->|"to_host"| derp
-
+    PVC["PVC (Longhorn)"] --> Kopiur["Kopiur (每小时)"] --> RustFS["宿主机 RustFS :9000"]
+    PG["PostgreSQL (CNPG)"] --> Barman["Barman Cloud"] --> RustFS
+    RustFS -->|"每日复制"| Replicate["SnapshotReplication"] --> OpenList["集群 OpenList WebDAV"] --> Cloud["139 云盘"]
+    HOST_DATA["宿主机 / VPS 数据"] --> HostKopia["Kopia (主机侧)"] --> Cloud
 ```
 
-| 域名 | 路由目标 | 说明 |
-|------|---------|------|
-| `*`（默认） | → Tailscale → envoy-external | 大部分服务 |
-| `derp` | → 宿主机 :8666（Caddy 经 172.20.0.1 回打） | Tailscale 中继 |
-| `dhp` | → 本地 dhp:5000 | Docker 镜像 pull-through 代理 |
+- 宿主机 RustFS 提供双端点：CNPG 走内部 HTTPS 代理 `https://rustfs.${INTERNAL_DOMAIN}`，Kopiur 走明文直连 `sakamoto.lan:9000`（控制台 `https://rustfs-ui.${INTERNAL_DOMAIN}`，健康检查 `/health/ready`）
+- 集群外主机 Kopia 仓库配置与 139 云盘存储凭据不在 Git 内声明
+- 恢复、故障切换与快照查看见 [Kopiur runbook](runbooks/kopiur.md)、[CloudNativePG README](../k8s/apps/database/cloudnative-pg/README.md) 与 [ADR-0008](adr/0008-kopiur-cloud-snapshotreplication.md)
 
-> `subs`（sbtools-server）已迁入集群：由远程节点 `envoy-remote` 网关承接，公网 DNS CNAME 到 `edge-external`.${MAIN_DOMAIN}（远程节点 `vps-oc-arm` 的 `caddy-remote` 入口），不再是 VPS 上的 Docker 服务
->
-> hysteria2、anytls、dnsmasq 不经过 Caddy，直接使用宿主机端口
-
----
-
-## 6. 监控与日志采集
+## Flux 部署链路
 
 ```mermaid
-
-graph LR
-    subgraph VPS["VPS（NixOS 声明）"]
-        NE_VPS["node-exporter"]
-        CADDY_VPS["Caddy metrics"]
-        FB_VPS["Fluent Bit<br/>VPS Caddy 日志"]
-    end
-
-    subgraph SAKAMOTO["宿主机"]
-        CADDY_SAKA["Caddy metrics"]
-    end
-
-    subgraph TS_PROXY["Tailscale Proxy"]
-        TS_SVC["ts-node-vps.network.svc"]
-    end
-
-    subgraph COLLECT["集群内收集"]
-        Prometheus["Prometheus"]
-        VL["VictoriaLogs"]
-        Gatus["Gatus"]
-        FB_K8S["Fluent Bit<br/>k8s 容器日志"]
-    end
-
-    NE_VPS --> TS_SVC
-    CADDY_VPS --> TS_SVC
-    TS_SVC --> Prometheus
-    CADDY_SAKA --> Prometheus
-
-    FB_VPS --> VL
-    FB_K8S --> VL
-
-    Gatus --> TS_SVC
-    Gatus --> VPS_Public["VPS 公网 URL"]
-
-```
-
-### 采集目标
-
-| 数据源 | 代理方式 | 采集方式 |
-|--------|---------|---------|
-| VPS node-exporter | ts-node-vps:9100 | Prometheus |
-| VPS Caddy metrics | ts-node-vps:2019 | Prometheus |
-| VPS 容器状态 | ts-node-vps:2576 | Gatus / Homepage（Caddy 静态 `containers/json`） |
-| 宿主机 Caddy | 192.168.6.144:2019 | Prometheus |
-| VPS Caddy 访问日志 | VPS Fluent Bit | VictoriaLogs |
-| k8s 容器日志 | 集群 Fluent Bit | VictoriaLogs |
-
----
-
-## 7. 备份链路
-
-```mermaid
-
 graph TB
-    subgraph K8S["k3s 集群"]
-        PVC["PVC (Longhorn)"]
-        PG["PostgreSQL (CNPG)"]
-        Kopiur["Kopiur<br/>Kopia mover + VolumeSnapshot"]
-        Replicate["SnapshotReplication<br/>本地仓库 → 云端仓库"]
-        Barman["Barman Cloud"]
-        Cluster_OpenList["OpenList (集群 S3)"]
-    end
-
-    subgraph SAKA_BACKUP["宿主机"]
-        RustFS["RustFS (S3)<br/>:9000 · bucket kopiur"]
-        COMPOSE_Data["Compose 数据"]
-        USER_Data["用户数据<br/>/Volumes/<USER_DATA>"]
-        SAKA_Kopia["Kopia（云端）"]
-        SAKA_Kopia_Local["Kopia（本地）"]
-        USB_HDD["外接 USB HDD"]
-    end
-
-    subgraph VPS_BACKUP["VPS（NixOS 声明）"]
-        VPS_Data["服务数据"]
-        VPS_Kopia["Kopia"]
-        VPS_OpenList["OpenList (WebDAV)"]
-    end
-
-    Cloud["139 移动云盘"]
-    PVC --> Kopiur
-    PG --> Barman
-    Kopiur -->|"每小时"| RustFS
-    RustFS -->|"每天复制最新快照"| Replicate
-    Replicate --> Cluster_OpenList
-    Barman --> RustFS
-
-    RustFS --> SAKA_Kopia
-    COMPOSE_Data --> SAKA_Kopia
-    SAKA_Kopia --> Cluster_OpenList
-    Cluster_OpenList --> Cloud
-
-    USER_Data --> SAKA_Kopia_Local
-    SAKA_Kopia_Local --> USB_HDD
-
-    VPS_Data --> VPS_Kopia
-    VPS_Kopia --> VPS_OpenList
-    VPS_OpenList --> Cloud
-
+    GIT["GitHub (main)"] -.-> REPOS["flux-repositories<br/>k8s/clusters/common/repos/"]
+    GIT --> APPS["apps (wait: false)<br/>k8s/clusters/home/apps.yml → k8s/apps/"]
+    APPS --> NS["k8s/apps/{namespace}/kustomization.yaml<br/>(components/common + cluster-settings/home)"]
+    NS --> CHILD["k8s/apps/{namespace}/{app}/ks.yaml<br/>(dependsOn 控制跨模块顺序)"]
+    CHILD -.-> APPDIR["app/ (HelmRelease / ExternalSecret)"]
+    APPDIR --> POD["Pod / Service / Secret"]
 ```
 
-### 备份配置
-
-| 链路 | 备份源 | 存储后端 | 目标 | 调度 |
-|------|--------|---------|------|------|
-| k8s PVC（本地） | Longhorn VolumeSnapshot | Kopiur（Kopia mover）→ RustFS (宿主机 S3, bucket kopiur) | 宿主机本地 | 每小时 |
-| k8s PVC（云端副本） | 本地仓库 `sakamoto` 的最新快照 | Kopiur SnapshotReplication（`kopia snapshot migrate`）→ ClusterRepository `yun139`（rclone → 集群 OpenList WebDAV `/dav/kopiur`） | 139 云盘 | 每天 |
-| PostgreSQL | CNPG 集群 | Barman → RustFS (宿主机 S3) | 139 云盘 | 按 WAL 归档 |
-| 宿主机 RustFS | RustFS 数据（不含 kopiur 桶） | Kopia → OpenList (WebDAV) | 139 云盘 | 每天 03:30 |
-| 宿主机 Compose | Compose 数据 | Kopia → OpenList (WebDAV) | 139 云盘 | 1 小时 |
-| 宿主机本地 | 用户数据 (`/Volumes/<USER_DATA>`) | Kopia Local → 外接 USB HDD | 本地 | 每小时 |
-| VPS 服务数据 | VPS 数据 | Kopia → OpenList (VPS WebDAV) | 139 云盘 | 4 小时 |
-
-> 集群外主机的 Kopia 仓库配置由各主机的密钥管理注入（VPS 侧在 nix-config 的 sops），不提交到 Git
-> 139 云盘是 OpenList 的运行时存储配置，不在 Git 内声明
-> 宿主机 RustFS 提供双端点：CNPG 走内部 HTTPS 代理 `https://rustfs.${INTERNAL_DOMAIN}`，Kopiur 走明文直连 `sakamoto.lan:9000`（控制台 `https://rustfs-ui.${INTERNAL_DOMAIN}`，健康检查 `/health/ready`）
-
----
-
-## 8. Flux 部署链路
-
-```mermaid
-
-graph TB
-    GIT["GitHub: shelken/home-ops (main)"]
-
-    subgraph BOOT["flux bootstrap"]
-        CLUSTER_ENTRY["k8s/clusters/home/kustomization.yaml"]
-        REPOS["repos.yaml<br/>flux-repositories"]
-    end
-
-    subgraph SOURCE["GitRepository: flux-system"]
-        SRC_MONITOR["监听 main 分支变更, interval: 1h"]
-    end
-
-    subgraph APPS_LAYER["apps.yml (Flux Kustomization)"]
-        APPS_CFG["path: ./k8s/apps<br/>wait: false<br/>patches: subst"]
-    end
-
-    subgraph KUSTOMIZE_APPS["kustomize build -> 生成子级 Flux CRD"]
-        AP_ENTRY["k8s/apps/kustomization.yaml<br/>13 个基础设施命名空间 + ./default"]
-        AP_NS["k8s/apps/{namespace}/kustomization.yaml<br/>(components/common + cluster-settings/home)"]
-        AP_CHILD["k8s/apps/{namespace}/{app}/ks.yaml<br/>(跨模块顺序由子级 dependsOn 声明)"]
-        AP_ENTRY --> AP_NS --> AP_CHILD
-    end
-
-    subgraph APP_DIR["app/ 目录 (kustomize)"]
-        DIR_KS["kustomization.yaml<br/>resources: helmrelease, externalsecret"]
-        DIR_HR["helmrelease.yaml<br/>app-template chart"]
-        DIR_ES["externalsecret.yaml<br/>Bitwarden SM"]
-    end
-
-    subgraph CLUSTER["k3s 集群部署结果"]
-        HELM["HelmRelease -> app-template chart<br/>(OCIRepository)"]
-        WORKLOAD["Deployment / StatefulSet / DaemonSet<br/>app-template controllers 生成"]
-        OBJ["Secret / ConfigMap / Service"]
-        POD["Pod"]
-    end
-
-    GIT -.->|创建| CLUSTER_ENTRY
-    CLUSTER_ENTRY --> SOURCE
-    OCI["OCIRepository<br/>app-template"]
-    REPOS -.-> OCI
-
-    SOURCE --> APPS_LAYER
-    APPS_LAYER --> AP_ENTRY
-
-    AP_CHILD -.->|path: ./#123;app#125;/| APP_DIR
-
-    DIR_HR --> HELM
-    DIR_ES --> OBJ
-    HELM --> WORKLOAD
-    WORKLOAD --> POD
-    HELM --> OBJ
-
-```
-
-### 部署顺序
-
-本仓库当前运行 `home` 单集群（含远程节点 `vps-oc-arm`，详见 [ADR-0014](adr/0014-single-cluster-remote-agent-and-gateway.md)），应用声明已拍平为单层目录结构（见 [ADR-0015](adr/0015-flatten-single-cluster-apps-layout.md)）：
+当前运行 `home` 单集群（含远程节点 `vps-oc-arm`，见 [ADR-0014](adr/0014-single-cluster-remote-agent-and-gateway.md)），应用声明已拍平为单层目录（见 [ADR-0015](adr/0015-flatten-single-cluster-apps-layout.md)）
 
 | 层 | Kustomization | 入口 | 等待上游 | 说明 |
-|---|-------------|------|---------|------|
-| 0 | `flux-system` GitRepository | 由 bootstrap 创建 | 无 | 监听代码仓库，触发所有同步 |
-| 1 | `flux-repositories` | `repos.yaml` → `k8s/clusters/common/repos/` | 无 | 预注册 Helm chart 源（app-template 等） |
-| 2 | `apps` | `k8s/clusters/home/apps.yml` → `k8s/apps/` | 无 | 单层平铺纳管启用的命名空间，`wait: false` |
-| 3 | 各子 Kustomization | `k8s/apps/<namespace>/<app>/ks.yaml` | `apps` 与自身 `dependsOn` | 各应用独立 `ks.yaml` 与 `app/` 子目录 |
+| --- | --- | --- | --- | --- |
+| 0 | `flux-system` GitRepository | bootstrap 创建 | 无 | 监听仓库触发同步 |
+| 1 | `flux-repositories` | `repos.yaml` → `k8s/clusters/common/repos/` | 无 | 预注册 Helm chart 源 |
+| 2 | `apps` | `k8s/clusters/home/apps.yml` → `k8s/apps/` | 无 | 单层纳管启用命名空间，`wait: false` |
+| 3 | 各子 Kustomization | `k8s/apps/<namespace>/<app>/ks.yaml` | `apps` 与 `dependsOn` | 独立 `ks.yaml` 与 `app/` 子目录 |
 
-### 关键机制
+关键设计取舍：
 
-- **单集群远程节点与目录拍平**：当前以 `home` 单集群统一治理（Cilium native routing + eBGP + DSR），`vps-oc-arm` 作为远程节点经 WireGuard 与 `bgp-remote` 接入并承接 `caddy-remote` / `envoy-remote` / `crowdsec-appsec-remote` / `coredns-remote`；历史 `edge` 冷备模板归档于 Git 标签 `archive/edge-multicluster`，本地 kubeconfig 不设默认 `current-context`
-- **变量注入**：顶层 `k8s/apps/kustomization.yaml` 引入 `components/cluster-settings/home` 注入标量配置（`CLUSTER_NAME`、`EXTERNAL_DNS_OWNER_ID`、`GATEWAY_EXTERNAL_SUBDOMAIN`、`ROUTER_IP`、`MIO_IP`）；子 Kustomization 自动获得 `cluster-secrets`（Secret）和 `cluster-settings`（ConfigMap）中的 postBuild 变量，可通过 `substitution.flux/disabled: "true"` 或 `cluster-secrets.flux/disabled: "true"`（自举基座防循环依赖）跳过
-- **等待策略**：`apps` 顶层采用 `wait: false`，跨模块顺序由各子 Kustomization 的 `dependsOn` 保证。父级 `wait: true` 会把全部孙级健康递归纳入父级 Ready，单个子级局部失败即被放大为整层冻结，需要顺序时用子级 `dependsOn`
-- **失败重试**：子级须声明 `retryInterval`，由 `ks-require-retry-interval` 规则巡检（见 [AGENTS.md](../AGENTS.md)）
-- **HelmRelease 重试**：每个 HelmRelease 显式声明 `install.remediation.retries: -1`（upgrade 另配 `cleanupOnFail`）；默认值 `0` 会让一次 install/upgrade 失败永久停在 `Stalled: True` 终态，并被上层 healthCheck 短路成整链阻塞
-- **HelmRelease**：最终通过 `app-template` chart（OCIRepository）或直接 Helm chart 部署 Pod
+- **顶层 `wait: false`**：若父级设为 `wait: true`，单个子级失败会递归阻塞整层；跨模块依赖顺序改由子级 `dependsOn` 声明
+- **变量注入**：顶层引入 `components/cluster-settings/home`，子级自动获得 `cluster-secrets` 与 `cluster-settings` 变量；自举基座用 `cluster-secrets.flux/disabled: "true"` 或 `substitution.flux/disabled: "true"` 跳过防循环依赖
+- **失败重试**：默认 `retries: 0` 会让失败的 HelmRelease 停在 `Stalled: True` 终态，故须显式声明 `retryInterval` 与 `remediation`；具体静态校验规则见 [AGENTS.md](../AGENTS.md)
+- **远程节点与本地 context**：`vps-oc-arm` 经 WireGuard 与 `bgp-remote` 接入并承接 `caddy-remote` / `envoy-remote` / `crowdsec-appsec-remote` / `coredns-remote`；历史 `edge` 模板归档于标签 `archive/edge-multicluster`

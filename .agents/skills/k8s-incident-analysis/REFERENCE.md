@@ -213,7 +213,7 @@ mise exec -- kubectl -n network logs deploy/zte-mifi-healer --since=24h
 当前出网链：`K8s 节点 → 旁路由 hk1box (sing-box) → 主路由 router-mine (OpenWrt) → F50 WAN`；内网域由旁路由回转主路由 dnsmasq → `k8s-gateway`。
 
 - 节点侧 DNS / IPv6 RA / `containerd.log` 检查：`docs/network/dns.md`
-- 主路由 dnsmasq 分流与自举记录归属：`docs/ARCHITECTURE.md#内网记录归属`（决策见 `docs/adr/0003`、`0009`、`0012`）
+- 主路由 dnsmasq 分流与自举记录归属：`docs/network/dns.md#内网记录归属`（决策见 `docs/adr/0003`、`0009`、`0012`）
 - 路由器 BGP / VLAN / mDNS：`docs/network/router/README.md`
 
 ### 7.1 路由器一键快照
