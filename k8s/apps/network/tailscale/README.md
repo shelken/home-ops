@@ -7,7 +7,7 @@
 当前集群不使用 Tailscale Ingress 暴露单个应用，仅声明两类代理：
 
 - **Connector `ts-router`（`proxy/subnet-router.yaml`）**：subnet router + exit node，通告 `192.168.6.0/24`、`192.168.10.0/24`、`192.168.69.0/24`，供 VPS Caddy 与远程设备回访家庭内网与集群服务
-- **ExternalName Service `ts-node-vps`（`proxy/node-vps.yaml`）**：Egress 代理，供 Prometheus、Gatus、Homepage 访问 VPS 的 `9100`、`2576`、`2019`、`443`、`4243` 端口
+- **ExternalName Service `ts-node-vps`（`proxy/node-vps.yaml`）**：Egress 代理，供 Prometheus、Gatus、Homepage 访问 VPS 的 `9100`、`2576`、`2019`、`2020`、`443`、`4243` 端口
 
 ## 跨组件联动约束
 
