@@ -8,15 +8,17 @@
 
 ```text
 v4 公网请求 -> VPS Caddy -> VPS crowdsec-agent AppSec (:7422) -> 业务服务
-v6 公网请求 -> 集群 caddy-external -> 集群 CrowdSec AppSec (:7422) -> Envoy Gateway -> 业务服务
+v6 公网请求 -> 集群 caddy-external -> 集群 crowdsec-appsec (:7422) -> Envoy Gateway -> 业务服务
+远程公网请求 -> 远程节点 caddy-remote -> 远程节点 crowdsec-appsec-remote (:7422) -> Envoy Gateway -> 业务服务
 
-VPS agent / 集群 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL / profile / notification / decisions
+VPS agent / 集群 AppSec / 远程 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL / profile / notification / decisions
 ```
 
-- 集群运行 LAPI 和 v6 AppSec，不运行日志采集 agent
+- 集群运行 LAPI、`crowdsec-appsec` 与 `crowdsec-appsec-remote`，不启用上游 chart 的 DaemonSet `agent`
+- `crowdsec-appsec` 与 `crowdsec-appsec-remote` 除执行 AppSec 外，均通过内置 `victorialogs` 数据源实时读取对应入口的 Caddy 访问日志并运行 `crowdsecurity/caddy` 与 `crowdsecurity/http-cve`
 - VPS `crowdsec-agent` 采集 VPS Caddy 与 SSH 日志，并执行 v4 AppSec
 - VPS `crowdsec-firewall-bouncer` 将 decisions 写入 VPS iptables 与 ip6tables
-- 两侧 AppSec 仅启用虚拟补丁与通用探测规则，不启用 OWASP CRS
+- 三处 AppSec 仅启用虚拟补丁与通用探测规则，不启用 OWASP CRS
 
 ## 代码位置
 
@@ -24,6 +26,7 @@ VPS agent / 集群 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL / profile / noti
 - 集群 v6 AppSec：[k8s/apps/security/crowdsec-appsec/app/helmrelease.yaml](../../k8s/apps/security/crowdsec-appsec/app/helmrelease.yaml)
 - 远程节点 AppSec：[k8s/apps/security/crowdsec-appsec-remote/app/helmrelease.yaml](../../k8s/apps/security/crowdsec-appsec-remote/app/helmrelease.yaml)
 - 集群 v6 入口 Caddy：[k8s/apps/network/external/caddy-external/app/helmrelease.yaml](../../k8s/apps/network/external/caddy-external/app/helmrelease.yaml)
+- 远程节点入口 Caddy：[k8s/apps/network/external/caddy-remote/app/helmrelease.yaml](../../k8s/apps/network/external/caddy-remote/app/helmrelease.yaml)
 - VPS agent、firewall bouncer 与 Caddy：`nix-config` 仓库 `hosts/vps/<VPS_HOST>/apps/` 下的 `crowdsec-agent/`、`crowdsec-firewall-bouncer/` 与 `caddy/`
 
 ## 运行时约束
@@ -57,10 +60,12 @@ VPS agent / 集群 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL / profile / noti
   mise exec -- kubectl -n security exec deploy/crowdsec-lapi -- cscli alerts inspect <ALERT_ID> -d
   mise exec -- kubectl -n security exec deploy/crowdsec-lapi -- cscli bouncers list
   ```
-- 查看集群 AppSec 已加载规则
+- 查看集群 AppSec 已加载规则与日志采集指标
   ```bash
-  mise exec -- kubectl -n security exec -c app deploy/crowdsec-appsec -- cscli collections list
-  mise exec -- kubectl -n security exec -c app deploy/crowdsec-appsec -- cscli appsec-configs list
+  mise exec -- kubectl --context home -n security exec -c app deploy/crowdsec-appsec -- cscli collections list
+  mise exec -- kubectl --context home -n security exec -c app deploy/crowdsec-appsec -- cscli appsec-configs list
+  mise exec -- kubectl --context home -n security exec -c app deploy/crowdsec-appsec -- cscli metrics show acquisition
+  mise exec -- kubectl --context home -n security exec -c app deploy/crowdsec-appsec-remote -- cscli metrics show acquisition
   ```
 - 冷启动或数据库重建后预注册静态 AppSec 账号（与 `vps-cc` 同构，密码存于 BWS `crowdsec` 的 `APPSEC_PASSWORD` / `APPSEC_REMOTE_PASSWORD`，切勿回显密码）
   ```bash

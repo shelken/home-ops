@@ -40,7 +40,7 @@ spec:
                   secretKeyRef:
                     name: crowdsec-appsec-remote-secret
                     key: APPSEC_REMOTE_PASSWORD
-              COLLECTIONS: crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules
+              COLLECTIONS: crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules crowdsecurity/caddy crowdsecurity/http-cve
             ports:
               - name: appsec
                 containerPort: 7422
@@ -76,7 +76,7 @@ spec:
                 memory: 100Mi
               limits:
                 cpu: 500m
-                memory: 250Mi
+                memory: 512Mi
             securityContext:
               allowPrivilegeEscalation: false
               privileged: false
@@ -109,6 +109,13 @@ spec:
               type: appsec
             listen_addr: 0.0.0.0:7422
             path: /
+            ---
+            source: victorialogs
+            mode: tail
+            url: http://victoria-logs-server.observability.svc.cluster.local:9428/
+            query: 'app:caddy-remote AND k_container_name:app AND msg:"handled request"'
+            labels:
+              type: caddy
     persistence:
       acquis:
         type: configMap
