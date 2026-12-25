@@ -1,0 +1,17 @@
+---
+# 自复制数据库（如 2 实例 CNPG）使用单副本卷以去掉与存储层的双重复制，
+# 同时保留 best-effort 跨节点挂载能力与 WaitForFirstConsumer 首次落盘本地化。
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-db
+provisioner: driver.longhorn.io
+reclaimPolicy: Delete
+allowVolumeExpansion: true
+volumeBindingMode: WaitForFirstConsumer
+parameters:
+  dataLocality: best-effort
+  numberOfReplicas: "1"
+  staleReplicaTimeout: "30"
+  fsType: ext4
+  dataEngine: v1
