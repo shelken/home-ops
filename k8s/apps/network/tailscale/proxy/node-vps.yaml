@@ -25,6 +25,9 @@ spec:
     - port: 4243
       protocol: TCP
       name: comin
+    - port: 2020
+      protocol: TCP
+      name: fluent-bit-metrics
 
 ---
 apiVersion: tailscale.com/v1alpha1
