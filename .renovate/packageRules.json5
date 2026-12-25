@@ -63,11 +63,6 @@
       sourceUrl: "https://github.com/home-operations/kromgo"
     },
     {
-      description: "niks3 sourceUrl 补充",
-      matchPackageNames: ["ghcr.io/mic92/niks3"],
-      sourceUrl: "https://github.com/Mic92/niks3"
-    },
-    {
       description: "frigate sourceUrl 补充",
       matchPackageNames: ["ghcr.io/blakeblackshear/frigate"],
       sourceUrl: "https://github.com/blakeblackshear/frigate"

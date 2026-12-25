@@ -19,9 +19,6 @@ spec:
   values:
     deploymentAnnotations:
       reloader.stakater.com/auto: "true"
-    image:
-      repository: ghcr.io/mic92/niks3
-      tag: v1.19.0@sha256:732f9006ee9fb9a68fbffc9570e0d4b9766e451ff25451d7ff7ce465b95ef320
     resources:
       requests:
         cpu: 50m
