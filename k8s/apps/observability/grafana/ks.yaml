@@ -27,7 +27,7 @@ metadata:
 spec:
   dependsOn:
     - name: grafana
-    - name: longhorn
+    - name: storageclass
       namespace: longhorn-system
   interval: 1h
   path: ./k8s/apps/observability/grafana/instance

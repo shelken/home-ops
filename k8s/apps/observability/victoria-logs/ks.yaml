@@ -13,7 +13,7 @@ spec:
       APP: *app
       AUTHELIA_ROUTE: victoria-logs-server
   dependsOn:
-    - name: longhorn
+    - name: storageclass
       namespace: longhorn-system
   interval: 1h
   retryInterval: 2m
