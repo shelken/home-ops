@@ -72,6 +72,8 @@ spec:
       namespace: *namespace
     - name: longhorn
       namespace: longhorn-system
+    - name: storageclass
+      namespace: longhorn-system
   healthCheckExprs:
     - apiVersion: postgresql.cnpg.io/v1
       kind: Cluster

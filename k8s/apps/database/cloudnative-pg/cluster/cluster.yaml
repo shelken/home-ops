@@ -36,7 +36,7 @@ spec:
   primaryUpdateMethod: switchover
   storage:
     size: 20Gi
-    storageClass: longhorn
+    storageClass: longhorn-db
   superuserSecret:
     name: cloudnative-pg-secret
   enableSuperuserAccess: true
