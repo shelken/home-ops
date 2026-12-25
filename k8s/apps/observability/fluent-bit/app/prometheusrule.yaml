@@ -40,6 +40,17 @@ spec:
           labels:
             severity: critical
 
+        # 无限重试下满盘前不会触发丢弃；for(5m) 严格大于窗口(3m) 以过滤单次瞬时抖动
+        - alert: FluentBitOutputRetrying
+          expr: |
+            increase(fluentbit_output_retries_total{job=~"fluent-bit|fluent-bit-vps-cc"}[3m]) > 0
+          for: 5m
+          annotations:
+            summary: >-
+              节点 {{ $labels.node }} 输出端 {{ $labels.name }} 持续重试发送日志
+          labels:
+            severity: warning
+
         - alert: FluentBitBufferNearFull
           expr: |
             fluentbit_output_chunk_available_capacity_percent{job=~"fluent-bit|fluent-bit-vps-cc"} < 20
@@ -50,18 +61,18 @@ spec:
           labels:
             severity: warning
 
-        # 仅在存在积压或新输入时判定停报，避免低流量节点（如 vps-cc）深夜自然无请求时误报
+        # 仅在存在积压或新输入时判定停报，按 (job, instance) 关联防跨节点串台，避免低流量节点自然无请求时误报
         - alert: FluentBitOutputStalled
           expr: |
-            (increase(fluentbit_output_proc_records_total{job=~"fluent-bit|fluent-bit-vps-cc"}[10m]) == 0)
-            and on(job, node)
+            (increase(fluentbit_output_proc_records_total{job=~"fluent-bit|fluent-bit-vps-cc"}[3m]) == 0)
+            and on(job, instance)
             (
-              sum by (job, node) (fluentbit_storage_chunks{job=~"fluent-bit|fluent-bit-vps-cc"}) > 0
-              or sum by (job, node) (increase(fluentbit_input_records_total{job=~"fluent-bit|fluent-bit-vps-cc"}[10m])) > 0
+              sum by (job, instance) (fluentbit_storage_chunks{job=~"fluent-bit|fluent-bit-vps-cc"}) > 0
+              or sum by (job, instance) (increase(fluentbit_input_records_total{job=~"fluent-bit|fluent-bit-vps-cc"}[3m])) > 0
             )
-          for: 10m
+          for: 2m
           annotations:
             summary: >-
-              节点 {{ $labels.node }} 输出端 {{ $labels.name }} 存在日志积压但持续 10m 无成功上报
+              节点 {{ $labels.node }} 输出端 {{ $labels.name }} 存在日志积压但持续无成功上报
           labels:
             severity: critical
