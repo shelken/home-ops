@@ -42,7 +42,7 @@ graph LR
         end
     end
 
-    VPS["VPS · Tailscale 100.97.0.0/16"]
+    VPS["VPS · Tailscale 100.97.2.0/24"]
 
     Internet <--> F50 <--> Router
     BYPASS -->|"default route"| Router
