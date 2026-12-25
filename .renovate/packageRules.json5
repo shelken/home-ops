@@ -63,6 +63,40 @@
       sourceUrl: "https://github.com/home-operations/kromgo"
     },
     {
+      description: "niks3 sourceUrl 补充",
+      matchPackageNames: ["ghcr.io/mic92/niks3"],
+      sourceUrl: "https://github.com/Mic92/niks3"
+    },
+    {
+      description: "frigate sourceUrl 补充",
+      matchPackageNames: ["ghcr.io/blakeblackshear/frigate"],
+      sourceUrl: "https://github.com/blakeblackshear/frigate"
+    },
+    {
+      description: "code-server sourceUrl 补充",
+      matchPackageNames: ["ghcr.io/coder/code-server"],
+      sourceUrl: "https://github.com/coder/code-server"
+    },
+    {
+      description: "fluent-bit sourceUrl 补充",
+      matchPackageNames: ["ghcr.io/fluent/helm-charts/fluent-bit"],
+      sourceUrl: "https://github.com/fluent/helm-charts"
+    },
+    {
+      description: "prometheus-blackbox-exporter sourceUrl 补充",
+      matchPackageNames: ["ghcr.io/prometheus-community/charts/prometheus-blackbox-exporter"],
+      sourceUrl: "https://github.com/prometheus-community/helm-charts"
+    },
+    {
+      description: "Intel Device Plugins Chart 来源与插件发行说明",
+      matchPackageNames: [
+        "ghcr.io/intel/helm-charts/intel-device-plugins-operator",
+        "ghcr.io/intel/helm-charts/intel-device-plugins-gpu"
+      ],
+      sourceUrl: "https://github.com/intel/helm-charts",
+      prBodyNotes: ["[Intel Device Plugins 发行说明](https://github.com/intel/intel-device-plugins-for-kubernetes/releases)"]
+    },
+    {
       description: "magpie sourceUrl 补充",
       matchPackageNames: ["/yetone/magpie/"],
       sourceUrl: "https://github.com/yetone/magpie"
