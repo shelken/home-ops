@@ -54,6 +54,8 @@ spec:
               - name: tail
                 alias: kubernetes
                 path: /var/log/containers/*.log
+                # 源头排除自身日志，避免断连重试报错自采放大且不依赖 apiserver 元数据
+                exclude_path: /var/log/containers/fluent-bit-*_observability_fluent-bit-*.log
                 parser: containerd
                 tag: kubernetes.*
                 db: /var/lib/fluent-bit/tail.db
