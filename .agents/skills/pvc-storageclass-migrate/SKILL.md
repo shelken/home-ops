@@ -17,8 +17,8 @@ description: 跨 StorageClass 无损迁移 PVC 或原地调整 PVC 容量时使�
 flux suspend ks <ks> -n <ns> --context home
 kubectl --context home -n <ns> scale deploy|sts <name> --replicas=0
 
-# 2. 原地迁移（同命名空间换 SC；需缩容时加 SIZE=<size>）
-mise exec -- task k8s:pvc-migrate NS=<ns> PVC=<pvc> SC=<target-sc> [SIZE=<size>]
+# 2. 原地迁移（同命名空间换 SC；需缩容时加 SIZE=<size> -- --force）
+mise exec -- task k8s:pvc-migrate NS=<ns> PVC=<pvc> SC=<target-sc> [SIZE=<size> -- --force]
 
 # 3. 同步 Git 声明后再恢复
 flux resume ks <ks> -n <ns> --context home
@@ -26,7 +26,7 @@ flux resume ks <ks> -n <ns> --context home
 
 ## 易错点
 
-- **走 task 别裸跑 `korb`**：本仓 kubeconfig 无默认 `current-context`，且 `korb` 须显式传 `--new-pvc-namespace` 与 `--strategy copy-twice-name`（`task k8s:pvc-migrate` 已封装）。
+- **走 task 别裸跑 `korb`**：本仓 kubeconfig 无默认 `current-context`，且 `korb` 须显式传 `--new-pvc-namespace` 与 `--strategy copy-twice-name`（`task k8s:pvc-migrate` 已封装）；缩容须传 `-- --force`，否则 `korb` 校验 `Destination PVC is smaller than source` 会直接中止。
 - **Grafana CR 用全名**：短名 `grafana` 会被 ESO 抢占，暂停/恢复须写 `grafanas.grafana.integreatly.org`（`spec.suspend: true/false`）。
 - **StatefulSet 换完须删 STS**：`korb` 迁完 PVC 后删一次旧 `StatefulSet`（不删 PVC）再恢复 Flux，否则 Helm upgrade 报 `volumeClaimTemplates` 不可变。
 - **先合 Git 再 `flux resume`**：目标 `storageClassName`（及改动的 `size`）合入 `main` 后再恢复 Flux，避免控制器按旧声明覆写报错。

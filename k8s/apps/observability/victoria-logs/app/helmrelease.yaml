@@ -37,7 +37,7 @@ spec:
       persistentVolume:
         enabled: true
         storageClassName: longhorn-log
-        size: 40Gi
+        size: 20Gi
       podLabels: {}
       retentionPeriod: 14d
       extraArgs:
