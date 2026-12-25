@@ -20,6 +20,7 @@ conftest = "0.71.1"
 zizmor = "1.33.1"
 "github:home-operations/flate" = "0.8.2"
 "github:bitwarden/sdk-sm" = "bws-v2.1.0" # bws CLI，发布 tag 形如 bws-vX.Y.Z
+"github:BeryJu/korb" = "2.3.4"
 
 [env]
 KUBECONFIG = "{{env.HOME}}/.kube/home-ops.yaml"

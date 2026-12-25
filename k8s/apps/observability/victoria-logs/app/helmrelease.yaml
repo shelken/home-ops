@@ -36,7 +36,7 @@ spec:
           memory: 1536Mi
       persistentVolume:
         enabled: true
-        storageClassName: longhorn
+        storageClassName: longhorn-log
         size: 40Gi
       podLabels: {}
       retentionPeriod: 14d
