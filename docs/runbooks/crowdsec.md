@@ -16,8 +16,7 @@ VPS agent / 集群 AppSec / 远程 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL 
 
 - 集群运行 LAPI、`crowdsec-appsec` 与 `crowdsec-appsec-remote`，不启用上游 chart 的 DaemonSet `agent`
 - `crowdsec-appsec` 与 `crowdsec-appsec-remote` 除执行 AppSec 外，均通过内置 `victorialogs` 数据源实时读取对应入口的 Caddy 访问日志并运行 `crowdsecurity/caddy` 与 `crowdsecurity/http-cve`
-- VPS `crowdsec-agent` 采集 VPS Caddy 与 SSH 日志，并执行 v4 AppSec
-- VPS `crowdsec-firewall-bouncer` 将 decisions 写入 VPS iptables 与 ip6tables
+- VPS `crowdsec-agent` 采集 VPS Caddy 访问日志，并执行 v4 AppSec（VPS 公网 SSH 已关闭并收口至 Tailscale，不再部署宿主机 `crowdsec-firewall-bouncer` 与 SSH 日志采集）
 - 三处 AppSec 仅启用虚拟补丁与通用探测规则，不启用 OWASP CRS
 
 ## 代码位置
@@ -27,13 +26,12 @@ VPS agent / 集群 AppSec / 远程 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL 
 - 远程节点 AppSec：[k8s/apps/security/crowdsec-appsec-remote/app/helmrelease.yaml](../../k8s/apps/security/crowdsec-appsec-remote/app/helmrelease.yaml)
 - 集群 v6 入口 Caddy：[k8s/apps/network/external/caddy-external/app/helmrelease.yaml](../../k8s/apps/network/external/caddy-external/app/helmrelease.yaml)
 - 远程节点入口 Caddy：[k8s/apps/network/external/caddy-remote/app/helmrelease.yaml](../../k8s/apps/network/external/caddy-remote/app/helmrelease.yaml)
-- VPS agent、firewall bouncer 与 Caddy：`nix-config` 仓库 `hosts/vps/<VPS_HOST>/apps/` 下的 `crowdsec-agent/`、`crowdsec-firewall-bouncer/` 与 `caddy/`
+- VPS agent 与 Caddy：`nix-config` 仓库 `hosts/vps/<VPS_HOST>/apps/` 下的 `crowdsec-agent/` 与 `caddy/`
 
 ## 运行时约束
 
 - LAPI Service 类型为 LoadBalancer，供 VPS 侧访问，当前地址通过 `mise exec -- kubectl -n security get svc crowdsec-service -o wide` 查询
 - VPS agent 禁用本地 LAPI，在 VPS 容器内执行 `cscli bouncers list` 会报错，查 bouncer、alerts 与 decisions 统一在集群 LAPI 执行
-- VPS firewall bouncer 使用 `DROP` 动作并写入 `DOCKER-USER` 链，命中的请求表现为超时而非 403，且影响容器暴露端口
 - VPS Caddyfile 由 NixOS 声明挂载，修改后需在 `nix-config` 重新部署重建容器，容器内 `caddy reload` 仍读取旧挂载
 - VPS Caddy 访问日志写入 `/var/log/caddy/access.log`，不输出到 `docker logs caddy`
 - VPS 机密由 `nix-config` 的 sops 模板生成 env 文件下发，集群机密由 ExternalSecret 管理
@@ -77,7 +75,7 @@ VPS agent / 集群 AppSec / 远程 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL 
 
 - 查看服务与容器状态
   ```bash
-  ssh <VPS_HOST> 'systemctl is-active docker-crowdsec-agent docker-crowdsec-firewall-bouncer docker-caddy'
+  ssh <VPS_HOST> 'systemctl is-active docker-crowdsec-agent docker-caddy'
   ssh <VPS_HOST> 'docker ps | grep -E "crowdsec|caddy"'
   ```
 - 查看 agent 日志与已加载规则
@@ -86,12 +84,6 @@ VPS agent / 集群 AppSec / 远程 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL 
   ssh <VPS_HOST> 'docker exec crowdsec-agent cscli collections list'
   ssh <VPS_HOST> 'docker exec crowdsec-agent cscli appsec-configs list'
   ```
-- 查看 firewall bouncer 与规则链
-  ```bash
-  ssh <VPS_HOST> 'docker logs crowdsec-firewall-bouncer --since 30m'
-  ssh <VPS_HOST> 'sudo iptables -S DOCKER-USER | head -80'
-  ssh <VPS_HOST> 'sudo ip6tables -S DOCKER-USER | head -80'
-  ```
 - 查看 Caddy 访问日志
   ```bash
   ssh <VPS_HOST> 'tail -n 100 /var/log/caddy/access.log'
@@ -99,17 +91,12 @@ VPS agent / 集群 AppSec / 远程 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL 
 
 ## 常见故障模式
 
-- 公网检查超时但内网或 Tailscale TCP 检查成功 → 排查自家出口 IP 是否被 VPS firewall bouncer `DROP`，在集群 LAPI 查近 6 小时 alerts 与 decisions，并交叉核对出口 IP
-  ```bash
-  mise exec -- kubectl -n security exec deploy/crowdsec-lapi -- cscli alerts list --since 6h
-  mise exec -- kubectl -n security exec deploy/crowdsec-lapi -- cscli decisions list -a | grep '<IP>'
-  ```
 - Caddy 报错 `appsec component not authenticated: 401 Unauthorized` → 排查 VPS `crowdsec-agent` 到集群 LAPI `HEAD /v1/decisions/stream` 的连通性与 API key，短暂出现多为 agent 重启窗口
   ```bash
   ssh <VPS_HOST> 'docker logs crowdsec-agent --since 10m | grep -Ei "unauthorized|invalid API key|Error checking auth|decisions/stream"'
   mise exec -- kubectl -n security logs deploy/crowdsec-lapi --since=10m | grep 'HEAD /v1/decisions/stream'
   ```
-- 区分拦截来源 → 401 为 AppSec 鉴权失败，403 可能来自业务、Caddy（CrowdSec/AppSec）或 Envoy Gateway GeoIP `SecurityPolicy`，429 来自限流，firewall ban 表现为超时且不一定留下 access log
+- 区分拦截来源 → 401 为 AppSec 鉴权失败，403 可能来自业务、Caddy（CrowdSec/AppSec）或 Envoy Gateway GeoIP `SecurityPolicy`，429 来自限流
 - 误判自家出口 IP → 通过 `cscli alerts inspect <ALERT_ID> -d` 区分本地生成（`Kind: crowdsec`）与社区情报（`Source: CAPI`），确认出口 IP 时交叉比对国内回显、代理回显与 VPS Caddy access log 中的 `client_ip`
 
 ## 外部参考
