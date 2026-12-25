@@ -113,7 +113,7 @@ spec:
             source: victorialogs
             mode: tail
             url: http://victoria-logs-server.observability.svc.cluster.local:9428/
-            query: 'app:caddy-remote AND k_container_name:app AND msg:"handled request"'
+            query: 'k_namespace_name:="network" AND app:="caddy-remote" AND k_container_name:="app" AND msg:="handled request"'
             labels:
               type: caddy
     persistence:
