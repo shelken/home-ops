@@ -36,6 +36,12 @@ spec:
       auth_style: InHeader
       # Authelia 的 admins 组是 Grafana 管理员，其余登录用户只读
       role_attribute_path: contains(groups[*], 'admins') && 'Admin' || 'Viewer'
+    database:
+      type: postgres
+      host: postgres-rw.database.svc.cluster.local:5432
+      name: grafana
+      user: grafana
+      ssl_mode: require
     date_formats:
       default_timezone: ${TIMEZONE}
     log:
@@ -55,7 +61,7 @@ spec:
   deployment:
     spec:
       strategy:
-        type: Recreate
+        type: RollingUpdate
       template:
         spec:
           containers:
@@ -63,6 +69,11 @@ spec:
               env:
                 - name: GF_INSTALL_PLUGINS
                   value: victoriametrics-logs-datasource
+                - name: GF_DATABASE_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: grafana-db-secret
+                      key: GF_DATABASE_PASSWORD
                 - name: GF_SECURITY_ADMIN_PASSWORD
                   valueFrom:
                     secretKeyRef:
@@ -85,14 +96,5 @@ spec:
             fsGroupChangePolicy: OnRootMismatch
           volumes:
             - name: grafana-data
-              persistentVolumeClaim:
-                claimName: grafana-pvc
-  persistentVolumeClaim:
-    spec:
-      accessModes:
-        - ReadWriteOnce
-      resources:
-        requests:
-          storage: 5Gi
-      storageClassName: longhorn-cache
+              emptyDir: {}
   disableDefaultSecurityContext: All
