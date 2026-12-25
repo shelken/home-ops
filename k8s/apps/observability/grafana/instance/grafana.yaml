@@ -52,6 +52,8 @@ spec:
       news_feed_enabled: "false"
     plugins:
       plugin_admin_enabled: "false"
+      preinstall: ""
+      preinstall_sync: victoriametrics-logs-datasource
       preinstall_auto_update: "false"
     security:
       angular_support_enabled: "true"
@@ -61,14 +63,12 @@ spec:
   deployment:
     spec:
       strategy:
-        type: RollingUpdate
+        type: Recreate
       template:
         spec:
           containers:
             - name: grafana
               env:
-                - name: GF_INSTALL_PLUGINS
-                  value: victoriametrics-logs-datasource
                 - name: GF_DATABASE_PASSWORD
                   valueFrom:
                     secretKeyRef:
@@ -96,5 +96,15 @@ spec:
             fsGroupChangePolicy: OnRootMismatch
           volumes:
             - name: grafana-data
-              emptyDir: {}
+              persistentVolumeClaim:
+                claimName: grafana-pvc
+  # 仅存插件与本地索引缓存，数据库状态在 CNPG，可随时删除重建
+  persistentVolumeClaim:
+    spec:
+      accessModes:
+        - ReadWriteOnce
+      resources:
+        requests:
+          storage: 1Gi
+      storageClassName: longhorn-cache
   disableDefaultSecurityContext: All

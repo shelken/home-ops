@@ -75,6 +75,8 @@ spec:
     - name: grafana-database
     - name: bitwarden-store
       namespace: external-secrets
+    - name: storageclass
+      namespace: longhorn-system
   interval: 1h
   path: ./k8s/apps/observability/grafana/instance
   prune: true
