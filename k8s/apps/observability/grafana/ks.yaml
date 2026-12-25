@@ -23,12 +23,58 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: grafana-database
+  namespace: observability
+spec:
+  targetNamespace: database
+  commonMetadata:
+    labels:
+      app.ooooo.space/need-main-pg: "true"
+  dependsOn:
+    - name: cloudnative-pg-cluster
+      namespace: database
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: DatabaseRole
+      name: grafana
+      namespace: database
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      name: grafana
+      namespace: database
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: DatabaseRole
+      current: has(status.applied) && status.applied
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      current: has(status.applied) && status.applied
+  interval: 1h
+  path: ./k8s/apps/observability/grafana/database
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 5m
+  wait: false
+
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: grafana-instance
 spec:
+  commonMetadata:
+    labels:
+      app.ooooo.space/need-main-pg: "true"
   dependsOn:
     - name: grafana
-    - name: storageclass
-      namespace: longhorn-system
+    - name: grafana-database
+    - name: bitwarden-store
+      namespace: external-secrets
   interval: 1h
   path: ./k8s/apps/observability/grafana/instance
   prune: true
