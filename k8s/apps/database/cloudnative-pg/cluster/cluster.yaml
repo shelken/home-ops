@@ -16,6 +16,20 @@ spec:
             matchLabels:
               cnpg.io/cluster: *cluster
           topologyKey: kubernetes.io/hostname
+    # 优先调度到带 Longhorn 数据盘的节点以缩短写路径；容忍控制面软污点使双实例均优先命中数据节点，同时保留跨节点回退能力
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: node.longhorn.io/create-default-disk
+                operator: In
+                values:
+                  - "true"
+    tolerations:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: PreferNoSchedule
   instances: 2
   imageName: ghcr.io/cloudnative-pg/postgresql:${POSTGRESQL_VERSION}
   primaryUpdateStrategy: unsupervised
