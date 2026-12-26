@@ -63,7 +63,8 @@ graph LR
 - k3s 节点默认网关与主网卡 DNS 直指旁路由，禁用 IPv6 RA 默认网关（[ADR-0005](adr/0005-k8s-node-no-ipv6-egress.md)），细节见 [DNS 分流与节点策略](network/dns.md)
 - 需要 IPv6 直连或接入 IoT VLAN 50 的 Pod 通过 Multus 附加网络独立出入站，固定地址见 [网络清单](network/inventory.md)
 - 主路由 VLAN / mDNS / eBGP 对接见 [路由器配置对接](network/router/README.md)
-- Tailscale subnet router 由 `ts-router` 承载，通告 `192.168.6.0/24`、`192.168.10.0/24`、`192.168.69.0/24`
+- Tailscale subnet router 采用双入口原生 HA：集群内 `ts-router`（`k8s-router`）通告 `192.168.6.0/24`、`192.168.10.0/24`、`192.168.69.0/24` 并兼任 exit node，旁路由（配置由 nix-config 声明）同前缀通告 `192.168.6.0/24` 与 `192.168.69.0/24`；双方与 `ts-node-vps` 均设 `acceptRoutes: false` 防路由环路，旁路由离线时 `k8s-router` 经 Multus IPv6 独立兜底回源
+- 远程节点 `vps-oc-arm` 由 nix-config 隔离跨站 WireGuard（`wg0`）与 Tailscale 路径，避免 Tailscale 借道 `wg0`
 
 ## 服务分布
 
@@ -104,7 +105,7 @@ graph LR
 | `caddy-external` (v6) | 公网 | AAAA `*` → 集群 v6（DDNS） | `envoy-external` |
 | `caddy-remote` (v4/v6) | 公网 | A/AAAA `edge-external` → `vps-oc-arm` | `envoy-remote` |
 | `envoy-internal` | 内网 | 旁路由 → 主路由 → `k8s-gateway` → LB | `envoy-internal` |
-| Tailscale | 内网 | 直连 → `ts-router` subnet router | 集群服务 |
+| Tailscale | 内网 | 直连 → `ts-router` / 旁路由双入口 HA | 集群服务 |
 
 - DNS 解析链、主路由 dnsmasq 归属与内部域契约见 [DNS 分流与契约](network/dns.md)（决策见 [ADR-0002](adr/0002-internal-domain-layering.md)、[ADR-0003](adr/0003-internal-dns-via-gateway.md)）
 - VPS Caddy 具体路由规则由 nix-config 的 `hosts/vps/vps-cc/apps/` 声明，本仓不复写
