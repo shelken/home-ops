@@ -1,15 +1,15 @@
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: &app barman-cloud
 spec:
   interval: 1h
+  timeout: 5m
   chartRef:
     kind: OCIRepository
-    name: app-template
-    namespace: flux-system
+    name: plugin-barman-cloud
   install:
     remediation:
       retries: -1
@@ -17,94 +17,40 @@ spec:
     cleanupOnFail: true
     remediation:
       retries: 3
+  # ref: https://github.com/cloudnative-pg/charts/blob/main/charts/plugin-barman-cloud/values.yaml
   values:
-    controllers:
-      barman-cloud:
-        pod:
-          automountServiceAccountToken: true
-        containers:
-          app:
-            image:
-              repository: ghcr.io/cloudnative-pg/plugin-barman-cloud
-              tag: v0.16.0@sha256:6404a416718bd7aad943c67a25a7bb20d0558b43edfeab0bf167f013ca435882
-            args:
-              - operator
-              - --leader-elect
-              - --server-cert=/server/tls.crt
-              - --server-key=/server/tls.key
-              - --client-cert=/client/tls.crt
-              - --server-address=:9090
-            env:
-              SIDECAR_IMAGE: ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar:${SIDECAR_IMAGE_VERSION}
-              # 限制 informer cache 仅监听 database 命名空间，配合命名空间级 Role 实现最小权限
-              WATCH_NAMESPACE: database
-            probes:
-              liveness:
-                enabled: true
-                custom: true
-                spec:
-                  httpGet:
-                    path: /healthz
-                    port: &port 8081
-                  initialDelaySeconds: 0
-                  periodSeconds: 10
-                  timeoutSeconds: 1
-                  failureThreshold: 3
-              readiness:
-                enabled: true
-                custom: true
-                spec:
-                  httpGet:
-                    path: /readyz
-                    port: *port
-                  initialDelaySeconds: 0
-                  periodSeconds: 10
-                  timeoutSeconds: 1
-                  failureThreshold: 3
-            resources:
-              requests:
-                cpu: 10m
-              limits:
-                memory: 128Mi
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities:
-                drop:
-                  - ALL
-        serviceAccount:
-          name: *app
-    defaultPodOptions:
-      # 落点偏好：优先 node-type=lightweight 弹性节点（yuuko，可停机），
-      # 无该类节点在线时正常调度到常驻节点（echo 先例同款结构）
-      affinity:
-        nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              preference:
-                matchExpressions:
-                  - key: node-type
-                    operator: In
-                    values: [lightweight]
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 1000
-        runAsGroup: 1000
-    persistence:
-      client:
-        type: secret
-        name: &clientCert barman-cloud-client-tls
-      server:
-        type: secret
-        name: &serverCert barman-cloud-server-tls
-    service:
-      app:
-        annotations:
-          cnpg.io/pluginClientSecret: *clientCert
-          cnpg.io/pluginPort: "9090"
-          cnpg.io/pluginServerSecret: *serverCert
-        labels:
-          cnpg.io/pluginName: barman-cloud.cloudnative-pg.io
-        ports:
-          http:
-            port: 9090
+    fullnameOverride: *app
+    crds:
+      create: true
+    serviceAccount:
+      create: true
+      name: *app
+    # 关闭官方 chart 默认 ClusterRole，配合 WATCH_NAMESPACE 与同目录命名空间级 Role 实现最小权限
+    rbac:
+      create: false
+    additionalEnv:
+      - name: WATCH_NAMESPACE
+        value: database
+    certificate:
+      createIssuer: true
+      issuerName: *app
+      createClientCertificate: true
+      createServerCertificate: true
+      duration: 2160h
+      renewBefore: 720h
+    resources:
+      requests:
+        cpu: 10m
+      limits:
+        memory: 128Mi
+    # 落点偏好：优先 node-type=lightweight 弹性节点（yuuko，可停机），
+    # 无该类节点在线时正常调度到常驻节点（echo 先例同款结构）
+    affinity:
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+                - key: node-type
+                  operator: In
+                  values: [lightweight]

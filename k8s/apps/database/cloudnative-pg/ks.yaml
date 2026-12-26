@@ -38,10 +38,6 @@ spec:
       kind: HelmRelease
       name: barman-cloud
       namespace: *namespace
-  postBuild:
-    substitute:
-      # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar
-      SIDECAR_IMAGE_VERSION: v0.16.0
   path: ./k8s/apps/database/cloudnative-pg/barman-cloud
   prune: true
   interval: 1h
