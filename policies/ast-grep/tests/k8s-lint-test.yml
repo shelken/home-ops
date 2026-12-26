@@ -355,3 +355,27 @@ invalid:
         app: demo
       ports:
         - port: 80
+---
+id: kustomization-no-remote-url
+valid:
+  - |
+    ---
+    # yaml-language-server: $schema=https://json.schemastore.org/kustomization
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    resources:
+      - ./crd.yaml
+      - ./helmrelease.yaml
+invalid:
+  - |
+    ---
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    resources:
+      - https://raw.githubusercontent.com/cloudnative-pg/plugin-barman-cloud/refs/tags/v0.16.0/config/crd/bases/barmancloud.cnpg.io_objectstores.yaml
+  - |
+    ---
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    components:
+      - "https://example.com/component"

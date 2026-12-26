@@ -454,3 +454,21 @@ rule:
                                   - has:
                                       field: value
                                       regex: ^['"]?(LoadBalancer|ExternalName)['"]?$
+---
+id: kustomization-no-remote-url
+language: yaml
+severity: error
+message: "kustomization.yaml 的 resources/components/bases 禁止引用远端 http(s):// URL，避免 kustomize-controller 构建受外部网络抖动触发 BuildFailed；请本地化或改用 Flux Source/HelmRelease"
+files:
+  - k8s/**/kustomization.yaml
+  - k8s/**/kustomization.yml
+rule:
+  kind: block_sequence_item
+  regex: ^-\s*['"]?https?://
+  inside:
+    kind: block_mapping_pair
+    has:
+      field: key
+      regex: ^(resources|components|bases)$
+    stopBy:
+      kind: block_mapping_pair
