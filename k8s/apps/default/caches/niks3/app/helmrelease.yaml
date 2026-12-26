@@ -45,6 +45,7 @@ spec:
     readProxy:
       enabled: true
       redirectTTL: 15m
+    maxNarSize: 512M
     cachePriority: 30
     gc:
       enabled: true
