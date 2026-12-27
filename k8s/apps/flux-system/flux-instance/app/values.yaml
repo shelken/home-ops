@@ -5,7 +5,7 @@ instance:
     artifact: oci://ghcr.io/controlplaneio-fluxcd/flux-operator-manifests:${FLUX_OPERATOR_MANIFESTS_VERSION}
     version: 2.x
   cluster:
-    networkPolicy: false  # 限制其他命名空间对flux-system的访问 默认true
+    networkPolicy: true  # 限制其他命名空间对flux-system的访问 默认true
   components:
     - source-controller
     - kustomize-controller
@@ -104,6 +104,42 @@ instance:
         target:
           kind: Deployment
           name: helm-controller
+      # Flux v2.10.2 自带 allow-scraping/allow-webhooks 的 namespaceSelector 为空（放行所有命名空间）。
+      # NetworkPolicy 规则为 OR 语义，这里只收窄来源并保留原端口与目标；allow-egress 保持同命名空间互通与默认出站。
+      # ref: https://github.com/controlplaneio-fluxcd/flux-operator/blob/v0.65.0/config/data/flux/v2.10.2/policies.yaml
+      # ref: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+      # ref: https://fluxoperator.dev/docs/crd/fluxinstance/#kustomize-patches
+      - # 仅 observability 的 Prometheus 可抓取 flux-system 所有 Pod 的 8080（含 Operator 指标）
+        patch: |
+          - op: replace
+            path: /spec/ingress/0/from
+            value:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: observability
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: prometheus
+                    app.kubernetes.io/instance: kube-prometheus-stack
+        target:
+          kind: NetworkPolicy
+          name: allow-scraping
+      - # 仅 network 的 envoy-external 网关 Pod 可访问 notification-controller webhook 9292
+        patch: |
+          - op: replace
+            path: /spec/ingress/0/from
+            value:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: network
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/component: proxy
+                    app.kubernetes.io/name: envoy
+                    gateway.envoyproxy.io/owning-gateway-name: envoy-external
+        target:
+          kind: NetworkPolicy
+          name: allow-webhooks
       # - # 必须三个变量一起设置，官方文档只写了两个变量会有问题，不能缺少http_proxy
       #   patch: |
       #     apiVersion: apps/v1

@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/networking.k8s.io/networkpolicy_v1.json
+# chart 自带的 web.networkPolicy 会放开所有命名空间访问 9080 与 8080，已在 values.yaml 关闭；
+# NetworkPolicy 之间是累加(OR)语义，本条只追加放行 network 的 envoy-internal 网关到 Web 9080。
+# 同命名空间通信与 Prometheus 抓取 8080 由 FluxInstance 生成的 allow-egress / allow-scraping 覆盖。
+# 来源:
+# - https://kubernetes.io/docs/concepts/services-networking/network-policies/
+# - https://github.com/controlplaneio-fluxcd/charts/blob/main/charts/flux-operator/values.yaml
+# - https://gateway.envoyproxy.io/v1.10/tasks/operations/deployment-mode/
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-envoy-internal-flux-operator-web
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: flux-operator
+      app.kubernetes.io/instance: flux-operator
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: proxy
+              gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+      ports:
+        - protocol: TCP
+          port: 9080

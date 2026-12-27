@@ -6,4 +6,5 @@ web:
   # 登录配置由 ../web 的 ExternalSecret 生成；Secret 不存在时只是 Web UI 不提供服务，operator 照常运行
   configSecretName: flux-operator-web-config
   networkPolicy:
+    # chart 自带策略放开所有命名空间；改由同目录 networkpolicy.yaml 精确限定来源
     create: false
