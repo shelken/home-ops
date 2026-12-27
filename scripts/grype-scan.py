@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""并行调用 Grype 扫描 stdin 传入的 `image\\tnamespace` 列表，输出 Markdown 摘要并可选生成 SARIF。"""
+"""并行调用 Grype 扫描 stdin 传入的 `image\\tnamespace[\\tos]` 列表，输出 Markdown 摘要并可选生成 SARIF。"""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def docker_grype(grype_image: str, cache_dir: str, args: list[str], auto_update:
 
 
 def scan_one(grype_image: str, cache_dir: str, image: str, ns: str) -> tuple[str, str, list[dict] | None]:
-    res = docker_grype(grype_image, cache_dir, [image, "--only-fixed", "-o", "json"])
+    res = docker_grype(grype_image, cache_dir, [image, "-o", "json"])
     if res.returncode != 0:
         detail = next((line.strip() for line in res.stderr.splitlines() if line.strip()), f"exit {res.returncode}")
         sys.stderr.write(f"::warning::Failed to scan image {image}: {detail}\n")
@@ -54,7 +54,8 @@ def parse_findings(scan_results: list[tuple[str, str, list[dict] | None]]) -> tu
             art = match.get("artifact") or {}
             sev = vuln.get("severity") or "Unknown"
             is_kev = bool(vuln.get("knownExploited") or vuln.get("known_exploited"))
-            if sev not in SEV_RANK and not is_kev:
+            has_fix = (vuln.get("fix") or {}).get("state") == "fixed"
+            if not is_kev and not (sev in SEV_RANK and has_fix):
                 continue
 
             cve = vuln.get("id") or "-"
@@ -86,12 +87,41 @@ def parse_findings(scan_results: list[tuple[str, str, list[dict] | None]]) -> tu
     return findings, sorted(failures)
 
 
-def render_markdown(title: str, findings: list[dict], failures: list[str]) -> str:
+def partition_targets(lines: list[str]) -> tuple[list[tuple[str, str]], list[str]]:
+    by_image: dict[str, list[tuple[str, str]]] = {}
+    for line in lines:
+        parts = line.split("\t")
+        if len(parts) < 2:
+            continue
+        img = parts[0]
+        ns = parts[1]
+        target_os = (parts[2] if len(parts) >= 3 and parts[2] else "linux").lower()
+        by_image.setdefault(img, []).append((ns, target_os))
+
+    linux_targets: list[tuple[str, str]] = []
+    skipped_platform: list[str] = []
+    for img in sorted(by_image):
+        entries = by_image[img]
+        linux_ns = next((ns for ns, target_os in entries if target_os == "linux"), None)
+        if linux_ns is not None:
+            linux_targets.append((img, linux_ns))
+        else:
+            oses = "/".join(sorted({target_os for _, target_os in entries}))
+            skipped_platform.append(f"{img} ({oses})")
+    return linux_targets, skipped_platform
+
+
+def render_markdown(
+    title: str,
+    findings: list[dict],
+    failures: list[str],
+    skipped_platform: list[str] | None = None,
+) -> str:
     kev_count = sum(1 for r in findings if r["kev"])
     lines = [f"### {title}", ""]
     if findings:
         lines += [
-            f"Found **{len(findings)}** fixed Critical/High/KEV finding(s) (KEV: **{kev_count}**).",
+            f"Found **{len(findings)}** fixable Critical/High or KEV finding(s) (KEV: **{kev_count}**).",
             "",
             "| Image | Package | Installed | Fixed | Severity | KEV | EPSS | CVE |",
             "| --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -102,9 +132,15 @@ def render_markdown(title: str, findings: list[dict], failures: list[str]) -> st
             ),
         ]
     else:
-        lines.append("No fixed Critical, High, or CISA KEV vulnerabilities found.")
+        lines.append("No fixable Critical/High or CISA KEV findings in the scanned images.")
+    if skipped_platform:
+        lines += [
+            "",
+            f"Ignored **{len(skipped_platform)}** non-Linux image(s): "
+            + ", ".join(f"`{i}`" for i in skipped_platform),
+        ]
     if failures:
-        lines += ["", f"Skipped **{len(failures)}** image(s): " + ", ".join(f"`{i}`" for i in failures)]
+        lines += ["", f"Failed to scan **{len(failures)}** image(s): " + ", ".join(f"`{i}`" for i in failures)]
     return "\n".join(lines) + "\n"
 
 
@@ -174,12 +210,20 @@ def main() -> int:
     if not args.title:
         parser.error("--title is required unless --update-db-only")
 
-    targets = [tuple(line.split("\t", 1)) for line in sys.stdin.read().splitlines() if line.strip()]
+    raw_lines = [line for line in sys.stdin.read().splitlines() if line.strip()]
+    targets, skipped_platform = partition_targets(raw_lines)
     if not targets:
         if args.sarif:
-            sys.stderr.write("::error::No container images extracted; refusing to write empty SARIF.\n")
+            sys.stderr.write("::error::No Linux container images extracted; refusing to write empty SARIF.\n")
             return 1
-        sys.stdout.write(f"### {args.title}\n\nNo new or updated container images in rendered manifests.\n")
+        msg = f"### {args.title}\n\nNo new or updated Linux container images in rendered manifests.\n"
+        if skipped_platform:
+            msg += (
+                f"\nIgnored **{len(skipped_platform)}** non-Linux image(s): "
+                + ", ".join(f"`{i}`" for i in skipped_platform)
+                + "\n"
+            )
+        sys.stdout.write(msg)
         return 0
 
     if rc := update_db(grype_image, args.cache_dir):
@@ -190,7 +234,7 @@ def main() -> int:
         scan_results = [f.result() for f in futs]
 
     findings, failures = parse_findings(scan_results)
-    sys.stdout.write(render_markdown(args.title, findings, failures))
+    sys.stdout.write(render_markdown(args.title, findings, failures, skipped_platform))
     if args.sarif:
         if failures:
             sys.stderr.write(f"::error::Refusing to write SARIF because {len(failures)} image(s) failed to scan.\n")
