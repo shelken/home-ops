@@ -11,11 +11,13 @@ on:
       - scripts/grype-scan.py
       - .github/workflows/grype.yaml
   schedule:
-    # 两个 cron 表达式同时出现在下方 job 的 if 中，改这里必须同步改 if
+    # 三个 cron 表达式同时出现在下方 job 的 if 中，改这里必须同步改 if
     # 全量扫描：每周一 03:37 UTC
     - cron: "37 3 * * 1"
     # 预热 Grype DB 缓存：上游 DB 每日约 01:31 UTC 发布
     - cron: "23 4 * * *"
+    # 校验全量报告时效：每周二 05:23 UTC（周一全量扫描约 26 小时后）
+    - cron: "23 5 * * 2"
   workflow_dispatch: {}
 
 concurrency:
@@ -32,11 +34,17 @@ env:
     .[]
     | select(.kind | IN("Deployment","StatefulSet","DaemonSet","Job","CronJob","Pod"))
     | (.metadata.namespace // "default") as $ns
-    | (.spec.template.spec // .spec.jobTemplate.spec.template.spec // .spec)
-    | select((.os.name // .nodeSelector["kubernetes.io/os"] // "linux") == "linux")
-    | (.containers[]?, .initContainers[]?, .ephemeralContainers[]?)
+    | (.spec.template.spec // .spec.jobTemplate.spec.template.spec // .spec) as $ps
+    | ($ps.os.name
+      // $ps.nodeSelector["kubernetes.io/os"]
+      // $ps.nodeSelector["beta.kubernetes.io/os"]
+      // ([$ps.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[]?.matchExpressions[]?
+          | select(.key == "kubernetes.io/os" and .operator == "In")
+          | .values[0]] | first)
+      // "linux") as $os
+    | ($ps.containers[]?, $ps.initContainers[]?, $ps.ephemeralContainers[]?)
     | .image // empty
-    | "\(.)\t\($ns)"
+    | "\(.)\t\($ns)\t\($os)"
 
 jobs:
   scan-pr:
@@ -86,16 +94,18 @@ jobs:
               --path "$1/k8s/clusters/home" \
               --supply "$1/.github/flate/inputs.yaml" \
               --skip-kinds Secret \
-              | jq -r "$JQ_IMAGES" | sort -u -t$'\t' -k1,1
+              | jq -r "$JQ_IMAGES" | sort -u
           }
-          extract base | cut -f1 > /tmp/base-imgs.txt
+          extract base | cut -f1 | sort -u > /tmp/base-imgs.txt
           extract pull > /tmp/pull-imgs.tsv
           awk -F'\t' 'NR==FNR{seen[$1]=1; next} !($1 in seen)' /tmp/base-imgs.txt /tmp/pull-imgs.tsv \
             | python3 pull/scripts/grype-scan.py --title "Grype Image Scan (PR)" >> "$GITHUB_STEP_SUMMARY"
 
   report-age:
-    if: ${{ github.event_name == 'schedule' && github.event.schedule == '23 4 * * *' }}
+    if: ${{ github.event_name == 'schedule' && github.event.schedule == '23 5 * * 2' }}
+    name: Grype (Report Age)
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     permissions:
       security-events: read
     steps:
@@ -177,7 +187,7 @@ jobs:
             --path k8s/clusters/home \
             --supply .github/flate/inputs.yaml \
             --skip-kinds Secret \
-            | jq -r "$JQ_IMAGES" | sort -u -t$'\t' -k1,1 \
+            | jq -r "$JQ_IMAGES" | sort -u \
             | python3 scripts/grype-scan.py --title "Grype Image Scan (All Enabled Images)" --sarif grype.sarif >> "$GITHUB_STEP_SUMMARY"
           jq -e '.version == "2.1.0" and (.runs[0].results | type == "array")' grype.sarif >/dev/null
 
