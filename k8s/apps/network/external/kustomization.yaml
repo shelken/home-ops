@@ -5,5 +5,4 @@ kind: Kustomization
 resources:
   - caddy-external/ks.yaml
   - caddy-remote/ks.yaml
-  - ss-rust/ks.yaml
   # - cloudflare-tunnel/ks.yaml
