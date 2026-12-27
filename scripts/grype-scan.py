@@ -28,7 +28,7 @@ def docker_grype(grype_image: str, cache_dir: str, args: list[str], auto_update:
 
 
 def scan_one(grype_image: str, cache_dir: str, image: str, ns: str) -> tuple[str, str, list[dict] | None]:
-    res = docker_grype(grype_image, cache_dir, [image, "--only-fixed", "-o", "json"])
+    res = docker_grype(grype_image, cache_dir, [image, "-o", "json"])
     if res.returncode != 0:
         detail = next((line.strip() for line in res.stderr.splitlines() if line.strip()), f"exit {res.returncode}")
         sys.stderr.write(f"::warning::Failed to scan image {image}: {detail}\n")
@@ -54,7 +54,8 @@ def parse_findings(scan_results: list[tuple[str, str, list[dict] | None]]) -> tu
             art = match.get("artifact") or {}
             sev = vuln.get("severity") or "Unknown"
             is_kev = bool(vuln.get("knownExploited") or vuln.get("known_exploited"))
-            if sev not in SEV_RANK and not is_kev:
+            has_fix = (vuln.get("fix") or {}).get("state") == "fixed"
+            if not is_kev and sev != "Critical" and not (sev == "High" and has_fix):
                 continue
 
             cve = vuln.get("id") or "-"
@@ -91,7 +92,7 @@ def render_markdown(title: str, findings: list[dict], failures: list[str]) -> st
     lines = [f"### {title}", ""]
     if findings:
         lines += [
-            f"Found **{len(findings)}** fixed Critical/High/KEV finding(s) (KEV: **{kev_count}**).",
+            f"Found **{len(findings)}** Critical, fixable High or KEV finding(s) (KEV: **{kev_count}**).",
             "",
             "| Image | Package | Installed | Fixed | Severity | KEV | EPSS | CVE |",
             "| --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -102,7 +103,7 @@ def render_markdown(title: str, findings: list[dict], failures: list[str]) -> st
             ),
         ]
     else:
-        lines.append("No fixed Critical, High, or CISA KEV vulnerabilities found.")
+        lines.append("No Critical, fixable High or CISA KEV findings in the scanned images.")
     if failures:
         lines += ["", f"Skipped **{len(failures)}** image(s): " + ", ".join(f"`{i}`" for i in failures)]
     return "\n".join(lines) + "\n"
