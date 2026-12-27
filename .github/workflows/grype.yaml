@@ -10,6 +10,7 @@ on:
       - .github/flate/**
       - scripts/grype-scan.py
       - .github/workflows/grype.yaml
+      - .github/actions/setup-flate/**
   schedule:
     # 三个 cron 表达式同时出现在下方 job 的 if 中，改这里必须同步改 if
     # 全量扫描：每周一 03:37 UTC
@@ -68,16 +69,10 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
-      - name: Read flate version
-        id: flate-version
-        run: echo "version=$(pull/scripts/mise-version.sh github:home-operations/flate pull/mise.toml)" >> "$GITHUB_OUTPUT"
-
       - name: Setup flate
-        uses: home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
+        uses: $/.github/actions/setup-flate
         with:
-          version: "${{ steps.flate-version.outputs.version }}"
-          base: ""
-          cache: "true"
+          root: pull
 
       - name: Restore Grype DB cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -162,16 +157,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Read flate version
-        id: flate-version
-        run: echo "version=$(scripts/mise-version.sh github:home-operations/flate)" >> "$GITHUB_OUTPUT"
-
       - name: Setup flate
-        uses: home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
-        with:
-          version: "${{ steps.flate-version.outputs.version }}"
-          base: ""
-          cache: "true"
+        uses: $/.github/actions/setup-flate
 
       - name: Restore Grype DB cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
