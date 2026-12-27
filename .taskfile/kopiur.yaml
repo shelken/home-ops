@@ -12,36 +12,53 @@ vars:
 
 tasks:
   restore-drill:
-    desc: "从独立只读 Kopia 副本恢复并校验文件（CONFIG、APP、FILE、SHA256，可选 NAMESPACE）"
+    desc: "从独立只读 Kopia 副本执行整卷恢复演练与完整性校验（CONFIG、APP，可选 NAMESPACE/VERIFY_PCT/CHECK_CMD）"
     silent: true
     requires:
-      vars: [CONFIG, APP, FILE, SHA256]
+      vars: [CONFIG, APP]
     vars:
       NAMESPACE: '{{.NAMESPACE | default "default"}}'
+      VERIFY_PCT: '{{.VERIFY_PCT | default "100"}}'
+      CHECK_CMD: '{{.CHECK_CMD | default ""}}'
     cmds:
       - |
         set -euo pipefail
         config={{.CONFIG | shellQuote}}
         app={{.APP | shellQuote}}
         ns={{.NAMESPACE | shellQuote}}
-        file={{.FILE | shellQuote}}
-        expected={{.SHA256 | shellQuote}}
+        verify_pct={{.VERIFY_PCT | shellQuote}}
+        check_cmd={{.CHECK_CMD | shellQuote}}
         jq -e '.readonly == true' "$config" >/dev/null || { echo '需要以 --readonly 连接的独立仓库配置' >&2; exit 1; }
-        case "/$file/" in *'/../'*|*'//'*|*'/./'*) echo '需要快照内相对文件路径' >&2; exit 1;; esac
         dir=$(mktemp -d)
         trap 'rm -rf "$dir"' EXIT
         start=$(date +%s)
         point=$(kopia --config-file="$config" snapshot list --json --all --show-identical |
           jq -er --arg app "$app" --arg ns "$ns" '
+            def ts: sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601;
             map(select(.source.userName == $app and .source.host == $ns and .source.path == ("/pvc/" + $app)
               and (.incomplete // "") == "" and (.stats.errorCount // 0) == 0))
-            | max_by(.startTime) | if .rootEntry.obj then [.startTime, .rootEntry.obj] | @tsv else error("没有匹配的完整快照") end')
-        read -r timestamp root <<< "$point"
-        kopia --config-file="$config" restore --skip-owners --skip-permissions "$root/$file" "$dir/probe"
-        test -f "$dir/probe" && test ! -L "$dir/probe" || { echo '恢复目标必须为普通文件' >&2; exit 1; }
-        actual=$(shasum -a 256 < "$dir/probe" | cut -d ' ' -f1)
-        test "$actual" = "$expected" || { echo '恢复文件 SHA-256 不匹配' >&2; exit 1; }
-        echo "恢复点 $timestamp，文件 SHA-256 匹配，耗时 $(($(date +%s) - start)) 秒"
+            | if length == 0 then error("没有匹配的完整快照") else max_by(.startTime | ts) end
+            | if .rootEntry.obj then [.id, .startTime, .rootEntry.obj, ((now - (.startTime | ts)) | floor)] | @tsv
+              else error("快照缺少 rootEntry.obj") end')
+        IFS=$'\t' read -r snap_id timestamp root rpo_sec <<< "$point"
+        kopia --config-file="$config" snapshot verify --verify-files-percent="$verify_pct" "$snap_id"
+        kopia --config-file="$config" restore --skip-owners --skip-permissions "$root" "$dir/data"
+        file_count=$(find "$dir/data" -type f | wc -l | tr -d ' ')
+        test "$file_count" -gt 0 || { echo '恢复目录不包含任何普通文件' >&2; exit 1; }
+        sqlite_checked=0
+        if [ -n "$check_cmd" ]; then
+          sh -eu -c "$check_cmd" _ "$dir/data"
+        elif command -v sqlite3 >/dev/null 2>&1; then
+          while IFS= read -r -d '' f; do
+            if [ "$(head -c 15 "$f" 2>/dev/null || true)" = "SQLite format 3" ]; then
+              res=$(sqlite3 -readonly "$f" 'PRAGMA integrity_check;' 2>&1)
+              [ "$res" = "ok" ] || { echo "SQLite 完整性校验失败: $f ($res)" >&2; exit 1; }
+              sqlite_checked=$((sqlite_checked + 1))
+            fi
+          done < <(find "$dir/data" -type f -print0)
+        fi
+        rto_sec=$(($(date +%s) - start))
+        echo "快照 $snap_id，恢复点 $timestamp，文件 $file_count 个（SQLite 校验 $sqlite_checked 个），RPO ${rpo_sec}s，RTO ${rto_sec}s"
   status:
     desc: "查看应用 Kopiur 与工作负载状态（home，APP=<app> [NAMESPACE=default]）"
     silent: true
