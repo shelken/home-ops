@@ -59,6 +59,9 @@ jobs:
       - name: renovate config consistency
         run: python3 scripts/check-renovate.py
 
+      - name: explicit kube context
+        run: git ls-files -z 'Taskfile.yaml' 'Taskfile.yml' '**/Taskfile.yaml' '**/Taskfile.yml' '.taskfile/*.yaml' '.taskfile/*.yml' 'scripts/*.sh' | xargs -0 python3 scripts/check-kube-context.py
+
       - name: ast-grep
         run: |
           ast-grep test --skip-snapshot-tests
@@ -71,4 +74,4 @@ jobs:
             "docker.io/openpolicyagent/conftest:v${version}" verify --policy policies/conftest
           docker run --rm -v "${PWD}:/project:ro" -w /project \
             "docker.io/openpolicyagent/conftest:v${version}" test --combine --policy policies/conftest \
-            --ignore 'cli-proxy-api/app/config(-example)?\.yaml$' k8s/apps
+            --ignore 'cli-proxy-api/app/config(-example)?\.yaml$' k8s/apps k8s/clusters/common/repos

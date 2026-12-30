@@ -3,7 +3,7 @@
 > 本集群使用 `flux-operator` 与 `flux-instance` 声明式管理 Flux 组件，不再使用 CLI 的 `flux bootstrap`
 > 参考：[Flux GitOps Guide](https://fschoenberger.dev/homelab/04-flux-git-ops/)
 
-Flux 分层目录结构、依赖顺序与等待策略见 [架构总览](../ARCHITECTURE.md#8-flux-部署链路)
+Flux 分层目录结构、依赖顺序与等待策略见 [架构总览](../ARCHITECTURE.md#flux-部署链路)
 
 ## 集群冷启动
 

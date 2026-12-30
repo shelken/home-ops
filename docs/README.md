@@ -6,7 +6,7 @@
 
 | 文档 | 用途 |
 | --- | --- |
-| [架构总览](./ARCHITECTURE.md) | 物理部署、网络拓扑、服务分布、入口流量、内网 DNS 归属、监控采集、备份与 Flux 链路 |
+| [架构总览](./ARCHITECTURE.md) | 网络拓扑、入口流量、监控采集、备份与 Flux 部署链路 |
 | [架构决策记录（ADR）](./adr/) | `0001`–`0015`：域名分层、DNS、IPv6、备份复制、nix-config 所有权边界、单集群远程节点架构与目录拍平 |
 | [尸检报告](../postmortems/README.md) | 根因不显然、会复发、护栏落不进代码的事故，按症状检索 |
 
@@ -15,7 +15,7 @@
 | 文档 | 用途 |
 | --- | --- |
 | [网络清单](./network/inventory.md) | LoadBalancer 与 Multus 固定服务地址分配表 |
-| [节点 DNS 与 IPv6 策略](./network/dns.md) | 节点 DNS、IPv6 RA 约束、解析器与 `containerd.log` 排障 |
+| [DNS 分流、内部域契约与节点策略](./network/dns.md) | DNS 解析链、主路由 dnsmasq 归属、内部域契约、节点 DNS/IPv6 与 `containerd.log` 排障 |
 | [路由器配置对接](./network/router/README.md) | 主路由 OpenWrt 的 VLAN、mDNS、BIRD eBGP 对接与排障（配置由 nix-config 声明） |
 
 ## 运维与灾备手册（`runbooks/`）

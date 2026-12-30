@@ -1,0 +1,78 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: fluent-bit-rules
+spec:
+  groups:
+    - name: fluent-bit.rules
+      rules:
+        - alert: FluentBitTargetDown
+          expr: |
+            up{job=~"fluent-bit|fluent-bit-vps-cc"} == 0
+          for: 5m
+          annotations:
+            summary: >-
+              节点 {{ $labels.node }} 的 Fluent Bit 指标抓取失败（{{ $labels.job }}）
+          labels:
+            severity: critical
+
+        - alert: FluentBitOutputDroppedRecords
+          expr: |
+            increase(fluentbit_output_dropped_records_total{job=~"fluent-bit|fluent-bit-vps-cc"}[5m]) > 0
+          for: 1m
+          annotations:
+            summary: >-
+              节点 {{ $labels.node }} 输出端 {{ $labels.name }} 过去 5m 丢弃 {{ $value | printf "%.0f" }} 条日志
+          labels:
+            severity: critical
+
+        # 网络断连走 FLB_RETRY 而非 FLB_ERROR，需同时盯重试耗尽（retries_failed）与不可重试错误（errors）
+        - alert: FluentBitOutputRetryExhaustedOrError
+          expr: |
+            increase(fluentbit_output_retries_failed_total{job=~"fluent-bit|fluent-bit-vps-cc"}[5m]) > 0
+            or increase(fluentbit_output_errors_total{job=~"fluent-bit|fluent-bit-vps-cc"}[5m]) > 0
+          for: 1m
+          annotations:
+            summary: >-
+              节点 {{ $labels.node }} 输出端 {{ $labels.name }} 出现重试耗尽或不可重试错误
+          labels:
+            severity: critical
+
+        # 无限重试下满盘前不会触发丢弃；for(5m) 严格大于窗口(3m) 以过滤单次瞬时抖动
+        - alert: FluentBitOutputRetrying
+          expr: |
+            increase(fluentbit_output_retries_total{job=~"fluent-bit|fluent-bit-vps-cc"}[3m]) > 0
+          for: 5m
+          annotations:
+            summary: >-
+              节点 {{ $labels.node }} 输出端 {{ $labels.name }} 持续重试发送日志
+          labels:
+            severity: warning
+
+        - alert: FluentBitBufferNearFull
+          expr: |
+            fluentbit_output_chunk_available_capacity_percent{job=~"fluent-bit|fluent-bit-vps-cc"} < 20
+          for: 5m
+          annotations:
+            summary: >-
+              节点 {{ $labels.node }} 输出端 {{ $labels.name }} 磁盘缓冲剩余容量仅 {{ $value | printf "%.1f" }}%（< 20%）
+          labels:
+            severity: warning
+
+        # 仅在存在积压或新输入时判定停报，按 (job, instance) 关联防跨节点串台，避免低流量节点自然无请求时误报
+        - alert: FluentBitOutputStalled
+          expr: |
+            (increase(fluentbit_output_proc_records_total{job=~"fluent-bit|fluent-bit-vps-cc"}[3m]) == 0)
+            and on(job, instance)
+            (
+              sum by (job, instance) (fluentbit_storage_chunks{job=~"fluent-bit|fluent-bit-vps-cc"}) > 0
+              or sum by (job, instance) (increase(fluentbit_input_records_total{job=~"fluent-bit|fluent-bit-vps-cc"}[3m])) > 0
+            )
+          for: 2m
+          annotations:
+            summary: >-
+              节点 {{ $labels.node }} 输出端 {{ $labels.name }} 存在日志积压但持续无成功上报
+          labels:
+            severity: critical

@@ -30,9 +30,6 @@ spec:
               # 全仓没有任何消费者（ScrapeConfig 只抓 VPS/sakamoto 的 2019，Homepage 没配它的 widget），直接关掉。
               # 关掉后 Caddyfile 变更仍由 ConfigMap + Reloader 重建 pod 生效；要临时手动 reload 就改回 localhost:2019。
               admin off
-              log {
-                level DEBUG
-              }
               servers {
                 #trusted_proxies static private_ranges 100.96.0.0/11 # 信任局域网的XFF头
                 protocols h1 h2 h3
@@ -42,6 +39,8 @@ spec:
                 api_key {$CROWDSEC_API_KEY}
                 ticker_interval 15s
                 appsec_url http://crowdsec-appsec.security.svc.cluster.local:7422
+                # 大于 crowdsec-appsec 的 auth_timeout(2s)，避免内层认证耗尽外层预算
+                appsec_timeout 5s
               }
             }
 
@@ -75,6 +74,7 @@ spec:
             }
             *.{$MAIN_DOMAIN} {
               import with-tls
+              log
 
               route {
                 crowdsec

@@ -42,18 +42,31 @@ spec:
             http_listen: 0.0.0.0
             http_port: {{ .Values.metricsPort }}
             health_check: on
+            # 默认 2000s，限制最大重试退避以便 VictoriaLogs 恢复后快速补传积压批次
+            scheduler.cap: 60
+            storage.path: /var/lib/fluent-bit/storage
+            storage.sync: normal
+            storage.max_chunks_up: 64
+            storage.backlog.mem_limit: 10M
+            storage.metrics: on
           pipeline:
             inputs:
               - name: tail
                 alias: kubernetes
                 path: /var/log/containers/*.log
+                # 源头排除自身日志，避免断连重试报错自采放大且不依赖 apiserver 元数据
+                exclude_path: /var/log/containers/fluent-bit-*_observability_fluent-bit-*.log
                 parser: containerd
                 tag: kubernetes.*
+                db: /var/lib/fluent-bit/tail.db
+                storage.type: filesystem
                 skip_empty_lines: on
                 skip_long_lines: on
             filters:
               - name: kubernetes
                 match: kubernetes.*
+                # 默认 32k 无法容纳大 Pod 元数据响应，调大以消除 cannot increase buffer 告警
+                buffer_size: 256k
                 merge_log: on
                 kube_tag_prefix: kubernetes.var.log.containers.
                 "k8s-logging.parser": on
@@ -78,6 +91,7 @@ spec:
                   - k_labels_k8s-app app
             outputs:
               - name: http
+                alias: victoria-logs
                 match: kubernetes.*
                 host: victoria-logs-server.observability.svc.cluster.local
                 port: 9428
@@ -86,6 +100,11 @@ spec:
                 json_date_format: iso8601
                 compress: gzip
                 log_response_payload: off
+                net.connect_timeout: 10
+                net.keepalive_idle_timeout: 15
+                # 配合文件系统缓冲无限重试，由磁盘队列上限控制兜底而非默认 1 次失败即丢弃
+                retry_limit: no_limits
+                storage.total_limit_size: 512M
           parsers:
             - name: containerd
               format: regex
@@ -94,9 +113,20 @@ spec:
               time_format: '%Y-%m-%dT%H:%M:%S.%L%z'
     dashboards:
       enabled: true
+    extraVolumes:
+      - name: fluent-bit-state
+        hostPath:
+          path: /var/lib/fluent-bit
+          type: DirectoryOrCreate
+    extraVolumeMounts:
+      - name: fluent-bit-state
+        mountPath: /var/lib/fluent-bit
     serviceMonitor:
       enabled: true
       interval: 60s
+      relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: node
     logLevel: warn
     tolerations:
       - key: node-type

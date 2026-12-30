@@ -10,6 +10,7 @@ Prometheus 与 Alertmanager 的核心配置及配套 Grafana Dashboard CR 见 `a
 | `sakamoto-host` | `sakamoto.lan:9100` | 宿主机 node-exporter |
 | `caddy-vps-cc` | `ts-node-vps.network.svc:2019` | VPS Caddy 指标（经 Tailscale proxy） |
 | `vps-cc` | `ts-node-vps.network.svc:9100` | VPS node-exporter（nix-config `hosts/vps/vps-cc/apps/node-exporter.nix`） |
+| `fluent-bit-vps-cc` | `ts-node-vps.network.svc:2020` | VPS Fluent Bit 指标（经 Tailscale proxy，nix-config `hosts/vps/vps-cc/apps/fluent-bit/`） |
 | `openwrt-mine` | `router-mine.lan:9100` | 主路由 node-exporter（nix-config `hosts/router-mine/home-ops/node-exporter.nix`） |
 | `kube-etcd-nodes` | `192.168.6.80:2381` | k3s 内嵌 etcd 非 Pod，chart 自带 ServiceMonitor 抓不到，改由静态目标抓取控制面 `:2381`（nix-config 开启 `etcd-expose-metrics`） |
 | `comin` | 6 台主机 `:4243`（`300s`） | NixOS GitOps 守护进程指标，各机仅绑私网/隧道接口（`vps-cc` 经 `ts-node-vps` 代理） |

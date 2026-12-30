@@ -5,7 +5,7 @@ instance:
     artifact: oci://ghcr.io/controlplaneio-fluxcd/flux-operator-manifests:${FLUX_OPERATOR_MANIFESTS_VERSION}
     version: 2.x
   cluster:
-    networkPolicy: false  # 限制其他命名空间对flux-system的访问 默认true
+    networkPolicy: true  # 限制其他命名空间对flux-system的访问 默认true
   components:
     - source-controller
     - kustomize-controller

@@ -90,3 +90,21 @@ tasks:
       NS="$ns" rsync -a --no-owner --no-group --partial --mkpath --info=progress2 \
         -e 'sh -c '\''exec kubectl --context home exec -i -n "$NS" "$0" -- "$@"'\''' \
         {{.CLI_ARGS}} "$src" "${pod}:/data/${dest:+${dest}/}"
+
+  pvc-migrate:
+    desc: "用 korb 原地迁移 PVC 到新 StorageClass（PVC=<name> SC=<class> [NS=default] [SIZE=]）"
+    requires:
+      vars: ["PVC", "SC"]
+    vars:
+      NS: '{{.NS | default "default"}}'
+      SIZE: '{{.SIZE | default ""}}'
+    cmd: |
+      set -euo pipefail
+      kc=$(mktemp)
+      trap 'rm -f "$kc"' EXIT
+      # korb 不支持 --context，且本仓库 kubeconfig 不设默认 current-context，需生成临时单 context 配置
+      kubectl --context home config view --minify --flatten --raw > "$kc"
+      chmod 600 "$kc"
+      args=(--kube-config "$kc" --strategy copy-twice-name --source-namespace {{.NS | shellQuote}} --new-pvc-namespace {{.NS | shellQuote}} --new-pvc-storage-class {{.SC | shellQuote}})
+      [ -z {{.SIZE | shellQuote}} ] || args+=(--new-pvc-size {{.SIZE | shellQuote}})
+      korb "${args[@]}" {{.CLI_ARGS}} {{.PVC | shellQuote}}

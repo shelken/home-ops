@@ -7,6 +7,7 @@ on:
     paths:
       - k8s/**
       - .github/workflows/flate.yaml
+      - .github/actions/setup-flate/**
       - .github/flate/**
       - .taskfile/flux.yaml
       - scripts/validate-schemas.sh
@@ -19,6 +20,7 @@ on:
     paths:
       - k8s/**
       - .github/workflows/flate.yaml
+      - .github/actions/setup-flate/**
       - .github/flate/**
       - .taskfile/flux.yaml
       - scripts/validate-schemas.sh
@@ -48,16 +50,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Read flate version
-        id: flate-version
-        run: echo "version=$(scripts/mise-version.sh github:home-operations/flate)" >> "$GITHUB_OUTPUT"
-
       - name: Setup flate
-        uses: home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
-        with:
-          version: "${{ steps.flate-version.outputs.version }}"
-          base: ""
-          cache: "true"
+        uses: $/.github/actions/setup-flate
 
       # 一次渲染供下面所有检查共用；失败时仍保留部分产物，让静态检查独立给出结果
       - name: Render manifests
@@ -121,16 +115,10 @@ jobs:
           persist-credentials: false
           ref: "${{ github.event.repository.default_branch }}"
 
-      - name: Read flate version
-        id: flate-version
-        run: echo "version=$(pull/scripts/mise-version.sh github:home-operations/flate pull/mise.toml)" >> "$GITHUB_OUTPUT"
-
       - name: Setup flate
-        uses: home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
+        uses: $/.github/actions/setup-flate
         with:
-          version: "${{ steps.flate-version.outputs.version }}"
-          base: ""
-          cache: "true"
+          root: pull
 
       - name: Render changed resources and diff
         env:

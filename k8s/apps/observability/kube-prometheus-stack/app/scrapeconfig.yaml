@@ -87,6 +87,22 @@ spec:
   scrapeInterval: 60s
 
 ---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/scrapeconfig_v1alpha1.json
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: &name fluent-bit-vps-cc
+spec:
+  staticConfigs:
+    - targets:
+        - ts-node-vps.network.svc:2020
+      labels:
+        job: *name
+        node: vps-cc
+  metricsPath: /api/v2/metrics/prometheus
+  scrapeInterval: 60s
+
+---
 # k3s 内嵌 etcd 并非 pod，chart 的 kubeEtcd ServiceMonitor 抓不到；
 # 唯一控制面节点 sakamoto-k8s 已开启 etcd-expose-metrics
 # （nix-config modules/features/homelab/k3s-node/），指标暴露在 :2381，

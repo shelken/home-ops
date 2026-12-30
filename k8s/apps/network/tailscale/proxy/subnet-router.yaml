@@ -25,7 +25,7 @@ metadata:
 spec:
   # ref: https://github.com/tailscale/tailscale/blob/main/k8s-operator/api.md#proxyclassspec
   tailscale:
-    acceptRoutes: true
+    acceptRoutes: false
   statefulSet:
     labels:
       app.ooooo.space/need-ipv6: "true"

@@ -9,7 +9,7 @@
 | [VLAN 配置](./vlan.md) | 主网（VLAN 6）与 IoT 网（VLAN 50）划分及物理口标签 |
 | [mDNS 配置](./mdns.md) | Avahi 跨 VLAN 反射配置与 HomeKit 控制排障（nix-config 声明） |
 | [BGP 配置](./bgp.md) | BIRD eBGP 对等、本地三节点路由与验证命令（nix-config 声明） |
-| [内网记录归属](../../ARCHITECTURE.md#内网记录归属) | 主路由 dnsmasq 集群域分流与自举记录（nix-config `home-ops/dns.nix`） |
+| [内网记录归属](../dns.md#内网记录归属) | 主路由 dnsmasq 集群域分流与自举记录（nix-config `home-ops/dns.nix`） |
 | [节点 DNS 策略](../dns.md) | K8s 节点 DNS / IPv6 策略与解析器排障 |
 
 ## 常用检查命令

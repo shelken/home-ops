@@ -1,0 +1,26 @@
+---
+name: Setup flate
+description: 从 mise.toml 读取版本并安装 flate
+
+inputs:
+  root:
+    description: 仓库检出目录（双检出时传 pull）
+    required: false
+    default: "."
+
+runs:
+  using: composite
+  steps:
+    - name: Read flate version
+      id: flate-version
+      shell: bash
+      env:
+        ROOT: ${{ inputs.root }}
+      run: echo "version=$("${ROOT}/scripts/mise-version.sh" github:home-operations/flate "${ROOT}/mise.toml")" >> "$GITHUB_OUTPUT"
+
+    - name: Setup flate
+      uses: home-operations/flate/action@90cd40f400e6c81eda8aaac2be9766e9181790fc # v0.8.3
+      with:
+        version: "${{ steps.flate-version.outputs.version }}"
+        base: ""
+        cache: "true"

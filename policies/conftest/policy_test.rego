@@ -56,3 +56,12 @@ test_colocation if {
 	count([m | m := msgs[_]; contains(m, "[cross-dir-secret]")]) == 1
 	count([m | m := msgs[_]; contains(m, "[cross-dir-configmap]")]) == 1
 }
+
+test_ocirepository if {
+	msgs := warn with input as [
+		{"path": "a/oci.yaml", "contents": {"kind": "OCIRepository", "spec": {"ref": {"tag": "1.0.0", "digest": sprintf("sha256:%s", [dig])}}}},
+		{"path": "b/oci.yaml", "contents": {"kind": "OCIRepository", "spec": {"ref": {"tag": "1.0.0"}}}},
+		{"path": "c/oci.yaml", "contents": {"kind": "OCIRepository", "spec": {"ref": {"digest": sprintf("sha256:%s", [dig])}}}},
+	]
+	count([m | m := msgs[_]; contains(m, "[oci-ref-pin]")]) == 2
+}

@@ -27,7 +27,6 @@ LB IP 池：`192.168.69.0/24`（由 Cilium eBGP 通告，见 [BGP 配置](./rout
 | --- | --- | --- | --- |
 | `netbird` | `192.168.6.44` | `multus-ipv6` | 已停用，保留记录 |
 | `caddy-external` | `192.168.6.47` | `multus-ipv6` | IPv6 入口与 DDNS |
-| `ss-rust` | `192.168.6.55` | `multus-ipv6` | SS 服务器 |
 | `home-assistant` | `192.168.50.51` | `multus-iot` | IoT VLAN / mDNS |
 | `go2rtc` | `192.168.50.53` | `multus-homekit` | HomeKit / mDNS |
 | `qbittorrent` | `192.168.6.58` | `multus-ipv6` | IPv6 / UDP 直连 |
