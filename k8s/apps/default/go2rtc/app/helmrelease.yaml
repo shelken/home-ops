@@ -75,7 +75,6 @@ spec:
                 cpu: 10m
                 memory: 16Mi
               limits:
-                gpu.intel.com/i915: 1
                 memory: 512Mi
 
     defaultPodOptions:
