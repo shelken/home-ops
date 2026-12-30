@@ -22,7 +22,12 @@ spec:
   values:
     controllers:
       authelia:
-        replicas: 1
+        replicas: 2
+        strategy: RollingUpdate
+        # 仅剩 2 台可调度节点时不创建第 3 个 Pod，且滚动期间至少保留 1 个就绪副本
+        rollingUpdate:
+          maxUnavailable: 1
+          maxSurge: 0
         annotations:
           reloader.stakater.com/auto: "true"
         containers:
@@ -77,6 +82,14 @@ spec:
                       - key: node-type
                         operator: In
                         values: [lightweight]
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: authelia
+                      app.kubernetes.io/instance: authelia
+                      app.kubernetes.io/controller: authelia
+                  topologyKey: kubernetes.io/hostname
           enableServiceLinks: false
           securityContext:
             runAsUser: 1000
