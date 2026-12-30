@@ -19,7 +19,12 @@ on:
     - cron: "23 4 * * *"
     # 校验全量报告时效：每周二 05:23 UTC（周一全量扫描约 26 小时后）
     - cron: "23 5 * * 2"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      warm_db_cache:
+        description: "Update and save the Grype DB cache without scanning images"
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -114,7 +119,7 @@ jobs:
             || { echo '::error::No complete Grype report in the last 8 days'; exit 1; }
 
   warm-db-cache:
-    if: ${{ github.event_name == 'schedule' && github.event.schedule == '23 4 * * *' }}
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '23 4 * * *') || (github.event_name == 'workflow_dispatch' && inputs.warm_db_cache) }}
     name: Grype (Warm DB Cache)
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -166,7 +171,7 @@ jobs:
           fail-on-cache-miss: true
 
   scan-scheduled:
-    if: ${{ github.event_name != 'pull_request' && (github.event_name != 'schedule' || github.event.schedule == '37 3 * * 1') }}
+    if: ${{ github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || !inputs.warm_db_cache) && (github.event_name != 'schedule' || github.event.schedule == '37 3 * * 1') }}
     name: Grype (All Enabled Images)
     runs-on: ubuntu-26.04
     timeout-minutes: 20
