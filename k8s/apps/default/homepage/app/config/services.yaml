@@ -41,7 +41,7 @@
         description: Cloudflare Server Monitor
     - Prometheus:
         icon: prometheus.svg
-        href: https://prometheus.${INTERNAL_DOMAIN}
+        href: "https://prometheus.${INTERNAL_DOMAIN}/vmui/?#/rules?page_num=1&type=alert&states=firing"
         description:
         widget:
           type: prometheus
