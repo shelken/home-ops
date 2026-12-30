@@ -472,3 +472,42 @@ rule:
       regex: ^(resources|components|bases)$
     stopBy:
       kind: block_mapping_pair
+---
+id: alert-rule-offset-require-interval
+language: yaml
+severity: error
+message: "PrometheusRule / VMRule 规则组使用 query_offset / eval_offset 时必须显式设置 interval，且 interval 需大于偏移（例如 15s offset 配 1m interval）"
+files:
+  - k8s/**/*.yaml
+  - k8s/**/*.yml
+rule:
+  kind: block_mapping
+  all:
+    - has:
+        kind: block_mapping_pair
+        has:
+          field: key
+          regex: ^['"]?(query_offset|eval_offset)['"]?$
+    - not:
+        has:
+          kind: block_mapping_pair
+          has:
+            field: key
+            regex: ^['"]?interval['"]?$
+    - inside:
+        kind: document
+        has:
+          kind: block_node
+          has:
+            kind: block_mapping
+            has:
+              kind: block_mapping_pair
+              all:
+                - has:
+                    field: key
+                    regex: ^kind$
+                - has:
+                    field: value
+                    regex: ^['"]?(PrometheusRule|VMRule)['"]?$
+          stopBy: end
+        stopBy: end

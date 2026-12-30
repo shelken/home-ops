@@ -98,6 +98,8 @@ spec:
   groups:
     - name: comin.rules
       # scrapeInterval(300s) 恰好等于默认 5m lookback 窗口，偏移 15s 避开抓取超时导致的空序列清零 for 计时
+      # VMAlert 要求 eval_offset 小于 interval；显式设置与旧 Prometheus 默认一致的评估间隔
+      interval: 1m
       query_offset: 15s
       rules:
         # 上游缺陷（https://github.com/nlewo/comin/issues/267）：

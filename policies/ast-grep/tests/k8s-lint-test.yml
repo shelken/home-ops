@@ -379,3 +379,76 @@ invalid:
     kind: Kustomization
     components:
       - "https://example.com/component"
+---
+id: alert-rule-offset-require-interval
+valid:
+  - |
+    apiVersion: monitoring.coreos.com/v1
+    kind: PrometheusRule
+    metadata:
+      name: example
+    spec:
+      groups:
+        - name: example.rules
+          interval: 1m
+          query_offset: 15s
+          rules:
+            - alert: Example
+              expr: up == 0
+  - |
+    apiVersion: operator.victoriametrics.com/v1beta1
+    kind: VMRule
+    metadata:
+      name: example
+    spec:
+      groups:
+        - name: example.rules
+          interval: 1m
+          eval_offset: 15s
+          rules:
+            - alert: Example
+              expr: up == 0
+  - |
+    apiVersion: monitoring.coreos.com/v1
+    kind: PrometheusRule
+    metadata:
+      name: example
+    spec:
+      groups:
+        - name: example.rules
+          rules:
+            - alert: Example
+              expr: up == 0
+  - |
+    apiVersion: helm.toolkit.fluxcd.io/v2
+    kind: HelmRelease
+    metadata:
+      name: example
+    spec:
+      values:
+        query_offset: 15s
+invalid:
+  - |
+    apiVersion: monitoring.coreos.com/v1
+    kind: PrometheusRule
+    metadata:
+      name: comin-rules
+    spec:
+      groups:
+        - name: comin.rules
+          query_offset: 15s
+          rules:
+            - alert: CominExporterDown
+              expr: up{job="comin"} == 0
+  - |
+    apiVersion: operator.victoriametrics.com/v1beta1
+    kind: VMRule
+    metadata:
+      name: example
+    spec:
+      groups:
+        - name: example.rules
+          eval_offset: 15s
+          rules:
+            - alert: Example
+              expr: up == 0
