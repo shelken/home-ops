@@ -130,6 +130,18 @@
       },
     },
     {
+      description: "Intel Device Plugins Group",
+      groupName: "Intel Device Plugins",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "ghcr.io/intel/helm-charts/intel-device-plugins-operator",
+        "ghcr.io/intel/helm-charts/intel-device-plugins-gpu",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
       description: "Mise Toolchain Group",
       groupName: "Mise Toolchain",
       matchManagers: ["mise"],
