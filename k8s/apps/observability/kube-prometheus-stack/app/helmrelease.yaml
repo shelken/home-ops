@@ -50,12 +50,14 @@ spec:
             gethomepage.dev/icon: alertmanager.svg
             gethomepage.dev/description: ""
             gethomepage.dev/app: "alertmanager"
-          enabled: true
+          enabled: false
           hostnames: ["alertmanager.${INTERNAL_DOMAIN}"]
           parentRefs:
             - name: envoy-internal
               namespace: network
       alertmanagerSpec:
+        # 迁移到 VictoriaMetrics 后保留旧数据卷用于回滚
+        replicas: 0
         alertmanagerConfiguration:
           name: alertmanager
           global:
@@ -127,12 +129,14 @@ spec:
     prometheus:
       route:
         main:
-          enabled: true
+          enabled: false
           hostnames: ["prometheus.${INTERNAL_DOMAIN}"]
           parentRefs:
             - name: envoy-internal
               namespace: network
       prometheusSpec:
+        # 迁移到 VictoriaMetrics 后保留旧数据卷用于回滚
+        replicas: 0
         enableAdminAPI: false
         securityContext:
           runAsNonRoot: true

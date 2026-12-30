@@ -1,0 +1,318 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-metrics
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: victoria-metrics
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  # ref: https://github.com/VictoriaMetrics/helm-charts/tree/master/charts/victoria-metrics-k8s-stack
+  values:
+    fullnameOverride: victoria-metrics
+    global:
+      image:
+        registry: quay.io
+    victoria-metrics-operator:
+      crds:
+        cleanup:
+          enabled: false
+      operator:
+        enable_converter_ownership: true
+    # 迁移期沿用 kube-prometheus-stack 提供的 ksm、node-exporter、kubelet/apiserver/coredns 抓取配置，
+    # 避免同 namespace 重名资源与重复抓取；旧栈清理时再切到 chart 内置组件和默认规则
+    grafana:
+      enabled: false
+    defaultDashboards:
+      enabled: false
+    defaultRules:
+      enabled: false
+    syncJob:
+      enabled: false
+    defaultDatasources:
+      grafanaOperator:
+        enabled: false
+    kube-state-metrics:
+      enabled: false
+    prometheus-node-exporter:
+      enabled: false
+    kubeApiServer:
+      enabled: false
+    coreDns:
+      enabled: false
+    kubelet:
+      enabled: false
+    kubeControllerManager:
+      enabled: false
+    kubeScheduler:
+      enabled: false
+    kubeProxy:
+      enabled: false
+    kubeEtcd:
+      enabled: false
+    # 日志栈暂不迁移，继续使用 Fluent Bit + victoria-logs
+    vlsingle:
+      enabled: false
+    vlagent:
+      enabled: false
+    vtsingle:
+      enabled: false
+    vmsingle:
+      route:
+        enabled: true
+        annotations:
+          gethomepage.dev/enabled: "false"
+        hostnames: ["prometheus.${INTERNAL_DOMAIN}"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+      spec:
+        retentionPeriod: "30d"
+        useStrictSecurity: true
+        resources:
+          requests:
+            cpu: 300m
+            memory: 1Gi
+          limits:
+            memory: 3Gi
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+                    - key: node-type
+                      operator: DoesNotExist
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+                    - key: node-type
+                      operator: In
+                      values: ["lightweight"]
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: node.longhorn.io/create-default-disk
+                      operator: In
+                      values: ["true"]
+        storage:
+          storageClassName: longhorn-log
+          resources:
+            requests:
+              storage: 70Gi
+    alertmanager:
+      monzoTemplate:
+        enabled: false
+      route:
+        enabled: true
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: 观测
+          gethomepage.dev/name: AlertManager
+          gethomepage.dev/icon: alertmanager.svg
+          gethomepage.dev/description: ""
+          gethomepage.dev/app: "alertmanager"
+        hostnames: ["alertmanager.${INTERNAL_DOMAIN}"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+      config:
+        route:
+          group_by: ["alertname", "job"]
+          group_interval: 10m
+          group_wait: 1m
+          receiver: "null"
+          repeat_interval: 12h
+          routes:
+            - receiver: "null"
+              matchers:
+                - 'alertname = "InfoInhibitor"'
+            - receiver: heartbeat
+              group_interval: 5m
+              group_wait: 0s
+              repeat_interval: 5m
+              matchers:
+                - 'alertname = "Watchdog"'
+            - receiver: f50-network-recover
+              group_by: ["autoheal"]
+              group_interval: 30m
+              group_wait: 30s
+              repeat_interval: 30m
+              matchers:
+                - 'autoheal = "f50-network"'
+            - receiver: f50-quota-disconnect
+              group_interval: 30m
+              group_wait: 30s
+              repeat_interval: 30m
+              matchers:
+                - 'action = "f50-disconnect-cellular"'
+            - receiver: alert
+              matchers:
+                - 'severity =~ "critical|error"'
+        inhibit_rules:
+          - equal: ["alertname", "namespace"]
+            source_matchers:
+              - 'severity = "critical"'
+            target_matchers:
+              - 'severity = "warning"'
+          - source_matchers:
+              - 'action = "f50-disconnect-cellular"'
+            target_matchers:
+              - 'autoheal = "f50-network"'
+        receivers:
+          - name: "null"
+          - name: heartbeat
+            webhook_configs:
+              - send_resolved: false
+                url_file: /etc/vm/secrets/alertmanager-secret/HEALTHCHECKS_PING_URL
+          - name: f50-network-recover
+            webhook_configs:
+              - url: http://zte-mifi-healer.network.svc.cluster.local:9587/cgi-bin/reconnect
+                send_resolved: false
+              - url: http://localhost:8060/webhook
+                send_resolved: false
+          - name: f50-quota-disconnect
+            webhook_configs:
+              - url: http://zte-mifi-healer.network.svc.cluster.local:9587/cgi-bin/disconnect
+                send_resolved: false
+          - name: alert
+            webhook_configs:
+              - url: http://localhost:8060/webhook
+                send_resolved: false
+      spec:
+        selectAllByDefault: false
+        externalURL: https://alertmanager.${INTERNAL_DOMAIN}
+        # 依赖 global.image.registry=quay.io；Docker Hub 只有 prom/alertmanager，没有 prometheus/alertmanager
+        image:
+          repository: prometheus/alertmanager
+        managedMetadata:
+          annotations:
+            secret.reloader.stakater.com/reload: alertmanager-secret
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+                    - key: node-type
+                      operator: DoesNotExist
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+                    - key: node-type
+                      operator: In
+                      values: ["lightweight"]
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: node.longhorn.io/create-default-disk
+                      operator: In
+                      values: ["true"]
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+        containers:
+          - name: wechatrobot
+            image: ghcr.io/shelken/alertmanager-wechatrobot:0.1.11@sha256:bc1bd92d6a0816b02f6e30b6837152844794ac885a2f5f3aaccde56f6142caa4
+            ports:
+              - containerPort: 8060
+            env:
+              - name: PORT
+                value: "8060"
+              - name: TIMEZONE
+                value: "${TIMEZONE}"
+              - name: WECHAT_WEBHOOK_URL
+                valueFrom:
+                  secretKeyRef:
+                    name: alertmanager-secret
+                    key: WECHAT_WEBHOOK_URL
+            resources:
+              limits:
+                cpu: 100m
+                memory: 64Mi
+              requests:
+                cpu: 10m
+                memory: 32Mi
+        secrets:
+          - alertmanager-secret
+        storage:
+          volumeClaimTemplate:
+            spec:
+              storageClassName: longhorn-log
+              resources:
+                requests:
+                  storage: 1Gi
+    vmagent:
+      spec:
+        scrapeInterval: 30s
+        useStrictSecurity: true
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+                    - key: node-type
+                      operator: DoesNotExist
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+                    - key: node-type
+                      operator: In
+                      values: ["lightweight"]
+          podAntiAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                podAffinityTerm:
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: vmsingle
+                  topologyKey: kubernetes.io/hostname
+        extraArgs:
+          promscrape.dropOriginalLabels: "true"
+          promscrape.maxScrapeSize: 32MiB
+        resources:
+          requests:
+            cpu: 50m
+            memory: 200Mi
+          limits:
+            memory: 1Gi
+    vmalert:
+      spec:
+        evaluationInterval: 30s
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+                    - key: node-type
+                      operator: DoesNotExist
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+                    - key: node-type
+                      operator: In
+                      values: ["lightweight"]
+        resources:
+          requests:
+            cpu: 20m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
