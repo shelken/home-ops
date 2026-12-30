@@ -136,6 +136,21 @@ jobs:
       - name: Update Grype DB
         run: python3 scripts/grype-scan.py --update-db-only
 
+      - name: Check Grype DB cache before saving
+        run: |
+          set -euo pipefail
+          cache="$HOME/.cache/grype"
+          db=$(find "$cache" -type f -name vulnerability.db -size +0c -print)
+          if [[ -z "$db" ]]; then
+            echo "::error::Missing or empty Grype database"
+            exit 1
+          fi
+          unreadable=$(find "$cache" ! -exec test -r {} \; -print)
+          if [[ -n "$unreadable" ]]; then
+            echo "::error::Unreadable Grype cache entries: $unreadable"
+            exit 1
+          fi
+
       - name: Save Grype DB cache
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -176,26 +191,35 @@ jobs:
           restore-keys: grype-db-${{ runner.os }}-
 
       - name: Scan all enabled images and generate SARIF
+        id: scan
         run: |
           set -euo pipefail
+          rc=0
           flate build --no-progress -o json \
             --path k8s/clusters/home \
             --supply .github/flate/inputs.yaml \
             --skip-kinds Secret \
             | jq -r "$JQ_IMAGES" | sort -u \
             | python3 scripts/grype-scan.py --title "Grype Image Scan (All Enabled Images)" --sarif grype.sarif \
-            | tee grype-report.md >> "$GITHUB_STEP_SUMMARY"
+            | tee grype-report.md >> "$GITHUB_STEP_SUMMARY" || rc=$?
+          if [[ -s grype-report.md ]]; then
+            echo "report=true" >> "$GITHUB_OUTPUT"
+          fi
+          if (( rc != 0 )); then
+            exit "$rc"
+          fi
           jq -e '.version == "2.1.0" and (.runs[0].results | type == "array")' grype.sarif >/dev/null
-
-      - name: Archive full Grype report
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: grype-report
-          path: grype-report.md
-          if-no-files-found: error
 
       - name: Upload KEV and fixable Critical alerts to GitHub Security
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: grype.sarif
           category: grype-images
+
+      - name: Archive full Grype report
+        if: ${{ !cancelled() && steps.scan.outputs.report == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: grype-report
+          path: grype-report.md
+          if-no-files-found: error
