@@ -15,4 +15,5 @@ resources:
   - kube-prometheus-stack/ks.yaml
   # - clash-exporter/ks.yaml
   - silence-operator/ks.yaml
+  - victoria-metrics/ks.yaml
   - victoria-logs/ks.yaml

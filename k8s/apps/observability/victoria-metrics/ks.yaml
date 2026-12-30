@@ -1,0 +1,41 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app victoria-metrics
+  namespace: &namespace observability
+spec:
+  components:
+    - ../../../../components/authelia
+  postBuild:
+    substitute:
+      APP: *app
+      AUTHELIA_ROUTE: vmsingle-victoria-metrics
+  patches:
+    - patch: |-
+        - op: add
+          path: /spec/targetRefs/-
+          value:
+            group: gateway.networking.k8s.io
+            kind: HTTPRoute
+            name: vmalertmanager-victoria-metrics
+      # 补丁在变量替换前执行，此时名字还是 ${APP}，只能按类型匹配
+      target:
+        group: gateway.envoyproxy.io
+        kind: SecurityPolicy
+  # 观察期内复用旧栈的 alertmanager-secret，清理旧栈时把 ExternalSecret 迁入本目录
+  dependsOn:
+    - name: kube-prometheus-stack
+      namespace: *namespace
+  interval: 1h
+  path: ./k8s/apps/observability/victoria-metrics/app
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  timeout: 5m
+  wait: false
