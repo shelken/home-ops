@@ -7,6 +7,7 @@ metadata:
   namespace: &namespace observability
 spec:
   # 旧栈保留 7 天用于回滚：实例缩为 0，入口与鉴权由 victoria-metrics 接管
+  # 等待旧 HelmRelease 完成升级，避免新路由在旧路由删除前创建
   dependsOn:
     - name: longhorn
       namespace: longhorn-system
@@ -22,4 +23,4 @@ spec:
     namespace: flux-system
   targetNamespace: *namespace
   timeout: 5m
-  wait: false
+  wait: true

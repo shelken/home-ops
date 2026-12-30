@@ -193,8 +193,34 @@ spec:
       spec:
         selectAllByDefault: false
         externalURL: https://alertmanager.${INTERNAL_DOMAIN}
+        # 依赖 global.image.registry=quay.io；Docker Hub 只有 prom/alertmanager，没有 prometheus/alertmanager
         image:
           repository: prometheus/alertmanager
+        managedMetadata:
+          annotations:
+            secret.reloader.stakater.com/reload: alertmanager-secret
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+                    - key: node-type
+                      operator: DoesNotExist
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+                    - key: node-type
+                      operator: In
+                      values: ["lightweight"]
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: node.longhorn.io/create-default-disk
+                      operator: In
+                      values: ["true"]
         resources:
           requests:
             cpu: 10m
@@ -269,6 +295,21 @@ spec:
     vmalert:
       spec:
         evaluationInterval: 30s
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+                    - key: node-type
+                      operator: DoesNotExist
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+                    - key: node-type
+                      operator: In
+                      values: ["lightweight"]
         resources:
           requests:
             cpu: 20m
