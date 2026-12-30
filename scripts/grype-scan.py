@@ -11,22 +11,25 @@ import os
 import pathlib
 import subprocess
 import sys
+import tempfile
 
 SEV_RANK = {"Critical": 0, "High": 1}
 SEV_SCORE = {"Critical": "9.5", "High": "7.5", "Medium": "5.0", "Low": "3.0"}
 
 
 def docker_grype(grype_image: str, cache_dir: str, args: list[str], auto_update: bool = False) -> subprocess.CompletedProcess[str]:
-    cmd = [
-        "docker", "run", "--rm",
-        "--user", f"{os.getuid()}:{os.getgid()}",
-        "-e", "HOME=/tmp",
-        "-v", f"{cache_dir}:/cache",
-        "-e", "GRYPE_DB_CACHE_DIR=/cache",
-        "-e", f"GRYPE_DB_AUTO_UPDATE={'true' if auto_update else 'false'}",
-        grype_image, *args,
-    ]
-    return subprocess.run(cmd, capture_output=True, text=True, check=False)
+    with tempfile.TemporaryDirectory(prefix="grype-") as tmp_dir:
+        cmd = [
+            "docker", "run", "--rm",
+            "--user", f"{os.getuid()}:{os.getgid()}",
+            "-v", f"{tmp_dir}:/tmp",
+            "-e", "HOME=/tmp",
+            "-v", f"{cache_dir}:/cache",
+            "-e", "GRYPE_DB_CACHE_DIR=/cache",
+            "-e", f"GRYPE_DB_AUTO_UPDATE={'true' if auto_update else 'false'}",
+            grype_image, *args,
+        ]
+        return subprocess.run(cmd, capture_output=True, text=True, check=False)
 
 
 def scan_one(grype_image: str, cache_dir: str, image: str, ns: str) -> tuple[str, str, list[dict] | None]:
