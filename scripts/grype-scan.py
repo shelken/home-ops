@@ -19,6 +19,8 @@ SEV_SCORE = {"Critical": "9.5", "High": "7.5", "Medium": "5.0", "Low": "3.0"}
 def docker_grype(grype_image: str, cache_dir: str, args: list[str], auto_update: bool = False) -> subprocess.CompletedProcess[str]:
     cmd = [
         "docker", "run", "--rm",
+        "--user", f"{os.getuid()}:{os.getgid()}",
+        "-e", "HOME=/tmp",
         "-v", f"{cache_dir}:/cache",
         "-e", "GRYPE_DB_CACHE_DIR=/cache",
         "-e", f"GRYPE_DB_AUTO_UPDATE={'true' if auto_update else 'false'}",
@@ -148,6 +150,8 @@ def write_sarif(out_path: pathlib.Path, findings: list[dict]) -> None:
     rules: dict[str, dict] = {}
     results: list[dict] = []
     for r in findings:
+        if not r["kev"] and r["sev"] != "Critical":
+            continue
         cve = r["cve"]
         if cve not in rules:
             rule = {
@@ -188,7 +192,6 @@ def write_sarif(out_path: pathlib.Path, findings: list[dict]) -> None:
 
 def update_db(grype_image: str, cache_dir: pathlib.Path) -> int:
     cache_dir.mkdir(parents=True, exist_ok=True)
-    cache_dir.chmod(0o777)
     upd = docker_grype(grype_image, str(cache_dir), ["db", "update"], auto_update=True)
     if upd.returncode != 0:
         sys.stderr.write(upd.stderr)

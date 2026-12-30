@@ -142,6 +142,14 @@ jobs:
           path: ~/.cache/grype
           key: grype-db-${{ runner.os }}-${{ github.run_id }}
 
+      - name: Verify saved Grype DB cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/grype
+          key: grype-db-${{ runner.os }}-${{ github.run_id }}
+          lookup-only: true
+          fail-on-cache-miss: true
+
   scan-scheduled:
     if: ${{ github.event_name != 'pull_request' && (github.event_name != 'schedule' || github.event.schedule == '37 3 * * 1') }}
     name: Grype (All Enabled Images)
@@ -175,10 +183,18 @@ jobs:
             --supply .github/flate/inputs.yaml \
             --skip-kinds Secret \
             | jq -r "$JQ_IMAGES" | sort -u \
-            | python3 scripts/grype-scan.py --title "Grype Image Scan (All Enabled Images)" --sarif grype.sarif >> "$GITHUB_STEP_SUMMARY"
+            | python3 scripts/grype-scan.py --title "Grype Image Scan (All Enabled Images)" --sarif grype.sarif \
+            | tee grype-report.md >> "$GITHUB_STEP_SUMMARY"
           jq -e '.version == "2.1.0" and (.runs[0].results | type == "array")' grype.sarif >/dev/null
 
-      - name: Upload to GitHub Security
+      - name: Archive full Grype report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: grype-report
+          path: grype-report.md
+          if-no-files-found: error
+
+      - name: Upload KEV and fixable Critical alerts to GitHub Security
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: grype.sarif
