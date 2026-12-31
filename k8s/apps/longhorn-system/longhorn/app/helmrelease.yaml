@@ -44,7 +44,7 @@ spec:
       orphanResourceAutoDeletion: replica-data
       orphanResourceAutoDeletionGracePeriod: "300"
       # nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
-      # replicaAutoBalance: best-effort # 默认disabled
+      replicaAutoBalance: least-effort # 默认disabled
       storageMinimalAvailablePercentage: "5" # 默认 25
       storageOverProvisioningPercentage: "150"
       storageReservedPercentageForDefaultDisk: "10" # longhorn用90%

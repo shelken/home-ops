@@ -110,7 +110,7 @@ spec:
           storageClassName: longhorn-log
           resources:
             requests:
-              storage: 70Gi
+              storage: 40Gi
     alertmanager:
       monzoTemplate:
         enabled: false
