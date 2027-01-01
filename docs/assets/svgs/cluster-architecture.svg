@@ -287,30 +287,30 @@
 
     <!-- 2.2 计算节点矩阵 (3 大节点卡片) -->
     <g transform="translate(20, 118)">
-      <!-- 节点 1: 控制面节点（真名以占位符名替代） -->
+      <!-- 节点 1: 控制面节点 1（真名以占位符名替代） -->
       <g transform="translate(0, 0)">
         <rect width="212" height="295" rx="5" fill="#181926" stroke="#494d64" stroke-width="1" />
 
         <use href="#ico-server" x="10" y="10" />
-        <text x="32" y="22" font-size="11" font-weight="700" fill="#cad3f5">控制面节点</text>
+        <text x="32" y="22" font-size="11" font-weight="700" fill="#cad3f5">控制面节点 1</text>
         <circle cx="196" cy="18" r="2.5" fill="#a6da95" />
-        <text x="10" y="40" class="font-mono" font-size="9" fill="#b8c0e0">Control-Plane · arm64</text>
+        <text x="10" y="40" class="font-mono" font-size="9" fill="#b8c0e0">Control-Plane · etcd · arm64</text>
         <text x="10" y="53" class="font-mono" font-size="9" fill="#8087a2">192.168.6.80 · Lima VM</text>
 
         <g transform="translate(8, 62)">
           <rect width="196" height="44" rx="3" fill="#1e2030" stroke="#363a4f" stroke-width="0.8" />
           <text x="8" y="18" font-size="9.5" font-weight="600" fill="#cad3f5">k3s Control-Plane · etcd</text>
-          <text x="8" y="34" class="font-mono" font-size="9" fill="#8087a2">registration 192.168.6.80</text>
+          <text x="8" y="34" class="font-mono" font-size="9" fill="#8087a2">API VIP 192.168.6.90</text>
         </g>
         <g transform="translate(8, 110)">
           <rect width="196" height="44" rx="3" fill="#1e2030" stroke="#7dc4e4" stroke-width="0.8" />
           <text x="8" y="18" font-size="9.5" font-weight="600" fill="#cad3f5">etcd 指标暴露</text>
-          <text x="8" y="34" class="font-mono" font-size="9" fill="#7dc4e4">:2381 · Prometheus 抓取</text>
+          <text x="8" y="34" class="font-mono" font-size="9" fill="#7dc4e4">:2381 · vmagent 抓取</text>
         </g>
         <g transform="translate(8, 158)">
           <rect width="196" height="44" rx="3" fill="#1e2030" stroke="#363a4f" stroke-width="0.8" />
-          <text x="8" y="18" font-size="9.5" font-weight="600" fill="#cad3f5">无节点亲和负载</text>
-          <text x="8" y="34" class="font-mono" font-size="9" fill="#8087a2">Prometheus 硬反亲和本节点</text>
+          <text x="8" y="18" font-size="9.5" font-weight="600" fill="#cad3f5">PreferNoSchedule 软污点</text>
+          <text x="8" y="34" class="font-mono" font-size="9" fill="#8087a2">仅作数据盘节点回退</text>
         </g>
         <g transform="translate(8, 206)">
           <rect width="196" height="44" rx="3" fill="#1e2030" stroke="#a6da95" stroke-width="0.8" />
@@ -323,14 +323,14 @@
         </g>
       </g>
 
-      <!-- 节点：工作节点 B（靠右列，面向家庭网络与 Tailscale 出口） -->
+      <!-- 节点：控制面节点 3（靠右列，面向家庭网络与 Tailscale 出口） -->
       <g transform="translate(448, 0)">
         <rect width="212" height="295" rx="5" fill="#181926" stroke="#494d64" stroke-width="1" />
 
         <use href="#ico-server" x="10" y="10" />
-        <text x="32" y="22" font-size="11" font-weight="700" fill="#cad3f5">工作节点 B</text>
+        <text x="32" y="22" font-size="11" font-weight="700" fill="#cad3f5">控制面节点 3</text>
         <circle cx="196" cy="18" r="2.5" fill="#a6da95" />
-        <text x="10" y="40" class="font-mono" font-size="9" fill="#b8c0e0">Worker Node · amd64</text>
+        <text x="10" y="40" class="font-mono" font-size="9" fill="#b8c0e0">Control-Plane · etcd · amd64</text>
         <text x="10" y="53" class="font-mono" font-size="9" fill="#8087a2">192.168.6.110 · PVE VM</text>
 
         <g transform="translate(8, 62)">
@@ -340,8 +340,8 @@
         </g>
         <g transform="translate(8, 116)">
           <rect width="196" height="52" rx="3" fill="#1e2030" stroke="#7dc4e4" stroke-width="0.8" />
-          <text x="8" y="20" font-size="9.5" font-weight="600" fill="#cad3f5">Prometheus · GPU 负载</text>
-          <text x="8" y="38" class="font-mono" font-size="9" fill="#7dc4e4">反亲和控制面 · 优先数据盘</text>
+          <text x="8" y="20" font-size="9.5" font-weight="600" fill="#cad3f5">VictoriaMetrics · GPU 负载</text>
+          <text x="8" y="38" class="font-mono" font-size="9" fill="#7dc4e4">优先数据盘 · etcd :2381</text>
         </g>
         <g transform="translate(8, 174)">
           <rect width="196" height="44" rx="3" fill="#1e2030" stroke="#a6da95" stroke-width="0.8" />
@@ -350,19 +350,19 @@
         </g>
         <g transform="translate(8, 224)">
           <rect width="196" height="62" rx="3" fill="#1e2030" />
-          <text x="6" y="20" class="font-mono" font-size="9" fill="#7dc4e4">WORKER · AMD64 · PVE VM</text>
+          <text x="6" y="20" class="font-mono" font-size="9" fill="#7dc4e4">CONTROL-PLANE · AMD64 · PVE</text>
           <text x="6" y="40" font-size="9" fill="#6e738d">VLAN 50 / NVIDIA vGPU / Intel</text>
         </g>
       </g>
 
-      <!-- 节点：工作节点 A（轻量化） -->
+      <!-- 节点：控制面节点 2（轻量化） -->
       <g transform="translate(224, 0)">
         <rect width="212" height="295" rx="5" fill="#181926" stroke="#494d64" stroke-width="1" />
 
         <use href="#ico-server" x="10" y="10" />
-        <text x="32" y="22" font-size="11" font-weight="700" fill="#cad3f5">工作节点 A</text>
+        <text x="32" y="22" font-size="11" font-weight="700" fill="#cad3f5">控制面节点 2</text>
         <circle cx="196" cy="18" r="2.5" fill="#a6da95" />
-        <text x="10" y="40" class="font-mono" font-size="9" fill="#b8c0e0">Worker Node · arm64</text>
+        <text x="10" y="40" class="font-mono" font-size="9" fill="#b8c0e0">Control-Plane · etcd · arm64</text>
         <text x="10" y="53" class="font-mono" font-size="9" fill="#8087a2">192.168.6.81 · Mac mini Lima</text>
 
         <g transform="translate(8, 62)">
@@ -383,8 +383,8 @@
         </g>
         <g transform="translate(8, 230)">
           <rect width="196" height="56" rx="3" fill="#1e2030" />
-          <text x="6" y="22" class="font-mono" font-size="9" fill="#6e738d">LIGHTWEIGHT · ARM64 · LIMA</text>
-          <text x="6" y="42" font-size="9" fill="#5b6078">Mac mini Lima VM · 轻量业务</text>
+          <text x="6" y="22" class="font-mono" font-size="9" fill="#6e738d">CP · LIGHTWEIGHT · ARM64</text>
+          <text x="6" y="42" font-size="9" fill="#5b6078">etcd :2381 · 无数据盘</text>
         </g>
       </g>
     </g>
