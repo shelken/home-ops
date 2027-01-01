@@ -89,23 +89,11 @@ spec:
             requiredDuringSchedulingIgnoredDuringExecution:
               nodeSelectorTerms:
                 - matchExpressions:
-                    - key: node-role.kubernetes.io/control-plane
-                      operator: DoesNotExist
-                    - key: node-type
-                      operator: DoesNotExist
-                - matchExpressions:
-                    - key: node-role.kubernetes.io/control-plane
-                      operator: DoesNotExist
-                    - key: node-type
-                      operator: In
-                      values: ["lightweight"]
-            preferredDuringSchedulingIgnoredDuringExecution:
-              - weight: 100
-                preference:
-                  matchExpressions:
                     - key: node.longhorn.io/create-default-disk
                       operator: In
                       values: ["true"]
+                    - key: node-type
+                      operator: DoesNotExist
         storage:
           storageClassName: longhorn-log
           resources:
@@ -204,13 +192,9 @@ spec:
             requiredDuringSchedulingIgnoredDuringExecution:
               nodeSelectorTerms:
                 - matchExpressions:
-                    - key: node-role.kubernetes.io/control-plane
-                      operator: DoesNotExist
                     - key: node-type
                       operator: DoesNotExist
                 - matchExpressions:
-                    - key: node-role.kubernetes.io/control-plane
-                      operator: DoesNotExist
                     - key: node-type
                       operator: In
                       values: ["lightweight"]
@@ -265,13 +249,9 @@ spec:
             requiredDuringSchedulingIgnoredDuringExecution:
               nodeSelectorTerms:
                 - matchExpressions:
-                    - key: node-role.kubernetes.io/control-plane
-                      operator: DoesNotExist
                     - key: node-type
                       operator: DoesNotExist
                 - matchExpressions:
-                    - key: node-role.kubernetes.io/control-plane
-                      operator: DoesNotExist
                     - key: node-type
                       operator: In
                       values: ["lightweight"]
@@ -300,13 +280,9 @@ spec:
             requiredDuringSchedulingIgnoredDuringExecution:
               nodeSelectorTerms:
                 - matchExpressions:
-                    - key: node-role.kubernetes.io/control-plane
-                      operator: DoesNotExist
                     - key: node-type
                       operator: DoesNotExist
                 - matchExpressions:
-                    - key: node-role.kubernetes.io/control-plane
-                      operator: DoesNotExist
                     - key: node-type
                       operator: In
                       values: ["lightweight"]
