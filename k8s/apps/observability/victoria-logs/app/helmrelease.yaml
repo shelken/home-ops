@@ -26,8 +26,9 @@ spec:
             - weight: 100
               preference:
                 matchExpressions:
-                  - key: node-role.kubernetes.io/control-plane
-                    operator: DoesNotExist
+                  - key: node.longhorn.io/create-default-disk
+                    operator: In
+                    values: ["true"]
       resources:
         requests:
           cpu: 100m
