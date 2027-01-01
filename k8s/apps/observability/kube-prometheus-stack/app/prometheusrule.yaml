@@ -10,7 +10,7 @@ spec:
       rules:
         # 2026-09-24 控制面 VM 宿主（macOS）内存压缩/换页风暴导致 etcd fsync
         # 延迟飙至 26s，全集群控制器 leader election 失败集体重启。
-        # 宿主机指标由 `sakamoto-host` 直接采集，fsync 延迟作为下游联合验证信号。
+        # 宿主机指标由 `sakamoto-host`/`yuuko-host` 直接采集，fsync 延迟作为下游联合验证信号。
         - alert: ControlPlaneEtcdWalFsyncSlow
           expr: |
             histogram_quantile(0.99, sum by(le, instance) (rate(etcd_disk_wal_fsync_duration_seconds_bucket{job="kube-etcd-nodes"}[5m]))) > 2
@@ -46,24 +46,24 @@ spec:
           labels:
             severity: critical
         # 控制面 macOS 宿主机压缩内存占比持续过高时，物理内存余量收窄，可能引发磁盘争用并拖慢 VM 内 etcd
-        - alert: SakamotoHostMemoryCompressedHigh
+        - alert: ControlPlaneHostMemoryCompressedHigh
           expr: |
-            node_memory_compressed_bytes{job="sakamoto-host"} / node_memory_total_bytes{job="sakamoto-host"} > 0.5
+            node_memory_compressed_bytes{job=~"sakamoto-host|yuuko-host"} / node_memory_total_bytes{job=~"sakamoto-host|yuuko-host"} > 0.5
           for: 5m
           annotations:
             summary: >-
-              控制面宿主机压缩内存占比已达 {{ $value | humanizePercentage }}（> 50%），
+              控制面宿主机 {{ $labels.job }} 压缩内存占比已达 {{ $value | humanizePercentage }}（> 50%），
               存在触发内存压力与拖慢 VM 内 etcd 的风险
           labels:
             severity: critical
         # 宿主机 Swap 实际占用超过 4 GiB，说明物理内存已无法容纳活跃工作集
-        - alert: SakamotoHostSwapUsedHigh
+        - alert: ControlPlaneHostSwapUsedHigh
           expr: |
-            node_memory_swap_used_bytes{job="sakamoto-host"} > 4 * 1024 * 1024 * 1024
+            node_memory_swap_used_bytes{job=~"sakamoto-host|yuuko-host"} > 4 * 1024 * 1024 * 1024
           for: 5m
           annotations:
             summary: >-
-              控制面宿主机 Swap 占用已达 {{ $value | humanize1024 }}B（> 4 GiB），
+              控制面宿主机 {{ $labels.job }} Swap 占用已达 {{ $value | humanize1024 }}B（> 4 GiB），
               需及时核查宿主机与 VM 内存负载
           labels:
             severity: critical

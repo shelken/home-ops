@@ -8,6 +8,7 @@ Prometheus 与 Alertmanager 的核心配置及配套 Grafana Dashboard CR 见 `a
 | --- | --- | --- |
 | `caddy-sakamoto` | `sakamoto.lan:2019` | 宿主机 Caddy 指标 |
 | `sakamoto-host` | `sakamoto.lan:9100` | 宿主机 node-exporter |
+| `yuuko-host` | `yuuko.lan:9100` | 宿主机 node-exporter |
 | `caddy-vps-cc` | `ts-vps-cc.network.svc:2019` | VPS Caddy 指标（经 Tailscale proxy） |
 | `vps-cc` | `ts-vps-cc.network.svc:9100` | VPS node-exporter（nix-config `hosts/vps/vps-cc/apps/node-exporter.nix`） |
 | `fluent-bit-vps-cc` | `ts-vps-cc.network.svc:2020` | VPS Fluent Bit 指标（经 Tailscale proxy，nix-config `hosts/vps/vps-cc/apps/fluent-bit/`） |
