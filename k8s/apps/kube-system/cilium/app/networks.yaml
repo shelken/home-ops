@@ -109,3 +109,17 @@ spec:
           peerAddress: 10.99.0.1
           peerConfigRef:
             name: remote-bgp-peer-config
+        # 切换为 TS 模式时，将上述 peer 替换为 hk1box（peerASN: 64515, peerAddress: 100.97.3.185）
+        # 并同步将下方 CiliumNodeConfig 的 mtu 调为 "1266"
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumnodeconfig_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNodeConfig
+metadata:
+  name: remote-node-mtu
+spec:
+  nodeSelector:
+    matchLabels:
+      node-type: remote
+  defaults:
+    mtu: "1400"

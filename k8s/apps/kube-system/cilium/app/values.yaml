@@ -41,6 +41,7 @@ devices:
   - eth+
   - enp+
   - wg+
+  - tailscale+
 
 # 跨站 WireGuard MTU 为 1420；Cilium #39740 要求 Pod MTU <= L3 出口 MTU - 14B 以太网头
 MTU: 1400
