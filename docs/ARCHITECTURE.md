@@ -29,10 +29,11 @@ graph LR
     end
 
     subgraph K8S["k3s 集群 (home)"]
-        CP["control-plane · 192.168.6.80"]
-        WORKER["worker B · 192.168.6.110"]
-        WORKER2["worker A · 192.168.6.81"]
-        REMOTE["remote · vps-oc-arm"]
+        CP["control-plane,etcd · 192.168.6.80"]
+        WORKER["control-plane,etcd · 192.168.6.110"]
+        WORKER2["control-plane,etcd · 192.168.6.81"]
+        VIP["API VIP (keepalived) · 192.168.6.90"]
+        REMOTE["remote agent · vps-oc-arm"]
 
         subgraph LBIPAM["Cilium LB IPAM · 192.168.69.0/24"]
             K8SGW["k8s-gateway · .41"]

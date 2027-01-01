@@ -114,13 +114,13 @@ limactl disk unlock longhorn
 - `limactl list` 显示 Running 不代表 guest 网络就绪，须在 guest 内核对 `ip -br a`、`ip route`、`networkctl status`
 - 用 `ip -d link` 区分接口名与 `altname`（`enp0s1` 可能只是 `eth0` 的 altname），不要把 `renamed from` 误判为改名
 - 离线挂载 guest 磁盘前必须先停 VM，运行中挂载会破坏 ext4
-- 单控制面场景下，未定位根因前不得盲目重启宿主机
+- 未定位根因前不得盲目重启控制面宿主机，多控制面下亦须逐台维护以保留 etcd quorum
 
 ## 节点升级与重建
 
 ### 控制面启动参数变更守则
 
-k3s 启动参数与版本均在 nix-config 维护（流程见 nix-config `hosts/k8s/README.md`）。部署成功不代表守护进程能以新参数拉起：改控制面启动参数前必须先建回滚点，在有观察窗的时段操作，并确认 k3s 实际重启恢复，单控制面参数写错会直接中断 API
+k3s 启动参数与版本均在 nix-config 维护（流程见 nix-config `hosts/k8s/README.md`）。部署成功不代表守护进程能以新参数拉起：改控制面启动参数前必须先建回滚点，在有观察窗的时段逐台操作，确认 `k3s` 实际重启且 etcd quorum 恢复后再操作下一台，避免并发出错中断 API
 
 ### 重建后节点标签核验
 

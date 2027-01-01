@@ -6,21 +6,21 @@ set: [pipefail]
 
 tasks:
   kubeconfig:
-    desc: "从 k3s 节点拉取 home 集群 kubeconfig（HOST=<ssh-alias>）"
+    desc: "从 k3s 节点拉取 home 集群 kubeconfig（HOST=<ssh-alias> [API_HOST=192.168.6.90]）"
     requires:
       vars: ["HOST"]
     vars:
       SSH_USER: '{{.SSH_USER | default "root"}}'
+      API_HOST: '{{.API_HOST | default "192.168.6.90"}}'
       KUBECONFIG_FILE: "{{.HOME}}/.kube/home-ops.yaml"
     cmds:
       - |
         set -euo pipefail
         mkdir -p "{{.HOME}}/.kube"
-        api_host=$(tailscale ip -4 "{{.HOST}}" 2>/dev/null || ssh -G "{{.HOST}}" | awk '/^hostname /{print $2; exit}')
         tmp=$(mktemp "{{.KUBECONFIG_FILE}}.XXXXXX")
         trap 'rm -f "$tmp"' EXIT
         ssh -l "{{.SSH_USER}}" "{{.HOST}}" cat /etc/rancher/k3s/k3s.yaml \
-          | yq ".clusters[0].cluster.server = \"https://${api_host}:6443\" | .clusters[0].cluster.tls-server-name = \"{{.HOST}}\" | .clusters[0].name = \"home\" | .contexts[0].name = \"home\" | .contexts[0].context.cluster = \"home\" | .contexts[0].context.user = \"home\" | del(.current-context) | .users[0].name = \"home\"" \
+          | yq ".clusters[0].cluster.server = \"https://{{.API_HOST}}:6443\" | del(.clusters[0].cluster.tls-server-name) | .clusters[0].name = \"home\" | .contexts[0].name = \"home\" | .contexts[0].context.cluster = \"home\" | .contexts[0].context.user = \"home\" | del(.current-context) | .users[0].name = \"home\"" \
           > "$tmp"
         chmod 600 "$tmp"
         mv "$tmp" "{{.KUBECONFIG_FILE}}"
