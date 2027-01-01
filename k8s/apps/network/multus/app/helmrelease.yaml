@@ -47,9 +47,8 @@ spec:
                         effect: NoSchedule
                     containers:
                       - name: multus
-                        # EXTERNAL: 绕开 Cilium 冷启动 ClusterIP 死锁（#1389）与 k3s agent 6444 代理短连接泄漏（#1905）
                         env:
                           - name: KUBERNETES_SERVICE_HOST
-                            value: "k8s-vip.lan"
+                            value: "127.0.0.1"
                           - name: KUBERNETES_SERVICE_PORT
-                            value: "6443"
+                            value: "6444"
