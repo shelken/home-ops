@@ -7,7 +7,7 @@ spec:
   type: egress
   replicas: 1
   hostnamePrefix: vps-egress
-  proxyClass: ts-node-vps
+  proxyClass: vps-egress
 
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/refs/heads/master/v1.34.1/service-v1.json
@@ -17,7 +17,7 @@ metadata:
   annotations:
     tailscale.com/tailnet-ip: "100.97.2.1"
     tailscale.com/proxy-group: vps-egress
-  name: ts-node-vps
+  name: ts-vps-cc
 spec:
   externalName: unused
   type: ExternalName
@@ -64,7 +64,7 @@ metadata:
   annotations:
     tailscale.com/tailnet-ip: "100.97.2.2"
     tailscale.com/proxy-group: vps-egress
-  name: ts-node-vps-arm
+  name: ts-vps-oc-arm
 spec:
   externalName: unused
   type: ExternalName
@@ -77,7 +77,7 @@ spec:
 apiVersion: tailscale.com/v1alpha1
 kind: ProxyClass
 metadata:
-  name: ts-node-vps
+  name: vps-egress
 spec:
   tailscale:
     acceptRoutes: false

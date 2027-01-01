@@ -37,7 +37,7 @@ metadata:
 spec:
   staticConfigs:
     - targets:
-        - ts-node-vps.network.svc:2019
+        - ts-vps-cc.network.svc:2019
       labels:
         job: *name
   metricsPath: /metrics
@@ -80,7 +80,7 @@ metadata:
 spec:
   staticConfigs:
     - targets:
-        - ts-node-vps.network.svc:9100
+        - ts-vps-cc.network.svc:9100
       labels:
         job: *name
   metricsPath: /metrics
@@ -95,7 +95,7 @@ metadata:
 spec:
   staticConfigs:
     - targets:
-        - ts-node-vps.network.svc:2020
+        - ts-vps-cc.network.svc:2020
       labels:
         job: *name
         node: vps-cc
@@ -162,12 +162,12 @@ spec:
         job: *name
         comin_host: hk1box
     - targets:
-        - ts-node-vps-arm.network.svc:4243
+        - ts-vps-oc-arm.network.svc:4243
       labels:
         job: *name
         comin_host: vps-oc-arm
     - targets:
-        - ts-node-vps.network.svc:4243
+        - ts-vps-cc.network.svc:4243
       labels:
         job: *name
         comin_host: vps-cc

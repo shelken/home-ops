@@ -64,7 +64,7 @@ graph LR
 - k3s 节点默认网关与主网卡 DNS 直指旁路由，禁用 IPv6 RA 默认网关（[ADR-0005](adr/0005-k8s-node-no-ipv6-egress.md)），细节见 [DNS 分流与节点策略](network/dns.md)
 - 需要 IPv6 直连或接入 IoT VLAN 50 的 Pod 通过 Multus 附加网络独立出入站，固定地址见 [网络清单](network/inventory.md)
 - 主路由 VLAN / mDNS / eBGP 对接见 [路由器配置对接](network/router/README.md)
-- Tailscale subnet router 采用双入口原生 HA：集群内 `ts-router`（`k8s-router`）通告 `192.168.6.0/24`、`192.168.10.0/24`、`192.168.69.0/24` 并兼任 exit node，旁路由（配置由 nix-config 声明）同前缀通告 `192.168.6.0/24` 与 `192.168.69.0/24`；集群侧 `k8s-router` 与 `ts-node-vps` 均设 `acceptRoutes: false` 防路由环路（旁路由在跨站切换至 TS 模式时按需开启并隔离同前缀 HA），旁路由离线时 `k8s-router` 经 Multus IPv6 独立兜底回源
+- Tailscale subnet router 采用双入口原生 HA：集群内 `ts-router`（`k8s-router`）通告 `192.168.6.0/24`、`192.168.10.0/24`、`192.168.69.0/24` 并兼任 exit node，旁路由（配置由 nix-config 声明）同前缀通告 `192.168.6.0/24` 与 `192.168.69.0/24`；集群侧 `k8s-router` 与 `vps-egress` 均设 `acceptRoutes: false` 防路由环路（旁路由在跨站切换至 TS 模式时按需开启并隔离同前缀 HA），旁路由离线时 `k8s-router` 经 Multus IPv6 独立兜底回源
 - 远程节点 `vps-oc-arm` 由 nix-config 隔离跨站 WireGuard（`wg0`）与 Tailscale 路径，避免 Tailscale 借道 `wg0`
 
 ## 服务分布
@@ -115,7 +115,7 @@ graph LR
 
 ```mermaid
 graph LR
-    VPS["VPS (node-exporter / Caddy / Fluent Bit)"] --> TS["ts-node-vps.network.svc"]
+    VPS["VPS (node-exporter / Caddy / Fluent Bit)"] --> TS["ts-vps-cc.network.svc"]
     SAKA["sakamoto (node-exporter / Caddy)"] --> Prom["Prometheus"]
     ROUTER["主路由 (node-exporter)"] --> Prom
     TS --> Prom
