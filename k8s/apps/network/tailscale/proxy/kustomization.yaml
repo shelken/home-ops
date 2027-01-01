@@ -3,4 +3,4 @@ kind: Kustomization
 resources:
   - subnet-router.yaml
   - proxyclass.yaml
-  - node-vps.yaml
+  - vps-egress.yaml

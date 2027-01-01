@@ -14,29 +14,29 @@ endpoints:
       - type: custom
   - <<: *common
     name: vps-caddy
-    url: "tcp://ts-node-vps.network.svc:443"
+    url: "tcp://ts-vps-cc.network.svc:443"
     interval: 2m
     conditions:
       - "[CONNECTED] == true"
     ui: {}
   - <<: *common
     name: openlist
-    url: http://ts-node-vps.network.svc:5244/api/public/settings
+    url: http://ts-vps-cc.network.svc:5244/api/public/settings
     method: HEAD
   - <<: *common
     name: kopia
-    url: http://ts-node-vps.network.svc:51515/api/v1/repo/status
+    url: http://ts-vps-cc.network.svc:51515/api/v1/repo/status
     conditions:
       - "[STATUS] == 401"
       - "[BODY] == any(Missing credentials., Invalid or missing CSRF token.)"
   - <<: *common
     name: vps-node-exporter
-    url: "tcp://ts-node-vps.network.svc:9100"
+    url: "tcp://ts-vps-cc.network.svc:9100"
     conditions:
       - "[CONNECTED] == true"
   - <<: *common
     name: anytls
-    url: "tcp://ts-node-vps.network.svc:5444" # 探真实入口，比原来数进程准
+    url: "tcp://ts-vps-cc.network.svc:5444" # 探真实入口，比原来数进程准
     conditions:
       - "[CONNECTED] == true"
   # hysteria2 是纯 UDP 入站，Gatus 没有 UDP 探针；原来那条只能靠 docker API 数进程。
@@ -44,7 +44,7 @@ endpoints:
   # 上报到 Gatus 的 external/push 检查。
   - name: dnsmasq
     group: vps
-    url: ts-node-vps.network.svc:5353
+    url: ts-vps-cc.network.svc:5353
     interval: 2m
     dns:
       query-name: example.com # 走它自己的上游，与集群状态解耦

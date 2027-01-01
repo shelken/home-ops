@@ -1,11 +1,23 @@
+---
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyGroup
+metadata:
+  name: vps-egress
+spec:
+  type: egress
+  replicas: 1
+  hostnamePrefix: vps-egress
+  proxyClass: vps-egress
+
+---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/refs/heads/master/v1.34.1/service-v1.json
 apiVersion: v1
 kind: Service
 metadata:
   annotations:
     tailscale.com/tailnet-ip: "100.97.2.1"
-    tailscale.com/proxy-class: ts-node-vps
-  name: ts-node-vps
+    tailscale.com/proxy-group: vps-egress
+  name: ts-vps-cc
 spec:
   externalName: unused
   type: ExternalName
@@ -28,12 +40,41 @@ spec:
     - port: 2020
       protocol: TCP
       name: fluent-bit-metrics
+    - port: 5244
+      protocol: TCP
+      name: openlist
+    - port: 51515
+      protocol: TCP
+      name: kopia
+    - port: 5444
+      protocol: TCP
+      name: anytls
+    - port: 5353
+      protocol: UDP
+      name: dnsmasq-udp
+
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/refs/heads/master/v1.34.1/service-v1.json
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    tailscale.com/tailnet-ip: "100.97.2.2"
+    tailscale.com/proxy-group: vps-egress
+  name: ts-vps-oc-arm
+spec:
+  externalName: unused
+  type: ExternalName
+  ports:
+    - port: 4243
+      protocol: TCP
+      name: comin
 
 ---
 apiVersion: tailscale.com/v1alpha1
 kind: ProxyClass
 metadata:
-  name: ts-node-vps
+  name: vps-egress
 spec:
   tailscale:
     acceptRoutes: false
