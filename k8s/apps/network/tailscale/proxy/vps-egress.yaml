@@ -52,9 +52,6 @@ spec:
     - port: 5353
       protocol: UDP
       name: dnsmasq-udp
-    - port: 5353
-      protocol: TCP
-      name: dnsmasq-tcp
 
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/refs/heads/master/v1.34.1/service-v1.json
