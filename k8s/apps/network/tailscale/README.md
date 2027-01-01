@@ -17,5 +17,5 @@
 - **TUN 设备**：依赖 `generic-device-plugin` 分配 `squat.ai/tun: "1"`
 - **Multus IPv6**：ProxyClass 挂载 [`multus-ipv6`](../multus/networks/ipv6.yaml)，设置 `net.ipv6.conf.eth1.accept_ra=2` 与固定 `PORT=44555`（配合主路由防火墙放行）
 - **禁收对端路由防环**：`ProxyClass/k8s-router` 与 `ProxyClass/vps-egress` 均设 `tailscale.acceptRoutes: false`，避免集群侧代理接收旁路由通告的同前缀内网路由导致环路
-- **跨站隧道隔离**：远程节点 `vps-oc-arm` 在 nix-config 中隔离跨站 WireGuard（`wg0`）与 Tailscale 流量，避免借道产生双层封装
+- **跨站隧道隔离与切换**：远程节点 `vps-oc-arm` 在 nix-config 中隔离跨站 WireGuard（`wg0`）与 Tailscale 流量，避免借道产生双层封装；双路切换流程由 nix-config 的 `hosts/remote-transport.md` 统一维护
 - **控制面权限**：Tailscale 控制面需配置 OAuth Client 与 `tagOwners`，凭据经 ExternalSecret 注入
