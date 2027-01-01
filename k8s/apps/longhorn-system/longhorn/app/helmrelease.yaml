@@ -44,6 +44,8 @@ spec:
       orphanResourceAutoDeletion: replica-data
       orphanResourceAutoDeletionGracePeriod: "300"
       # nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
+      # 让 detached 且缺副本的多副本卷（如 KEDA 缩容到 0 的服务）自动临时挂载补齐副本再恢复 detached
+      offlineReplicaRebuilding: "true"
       replicaAutoBalance: least-effort # 默认disabled
       storageMinimalAvailablePercentage: "5" # 默认 25
       storageOverProvisioningPercentage: "150"
