@@ -162,6 +162,7 @@ spec:
         job: *name
         comin_host: hk1box
     - targets:
+        # 切换为 TS 模式时改为 100.97.2.2:4243
         - 10.99.0.2:4243
       labels:
         job: *name
