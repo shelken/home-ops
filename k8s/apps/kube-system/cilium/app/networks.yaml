@@ -104,12 +104,12 @@ spec:
     - name: cilium
       localASN: 64514
       peers:
-        - name: router-mine-wg
-          peerASN: 64513
-          peerAddress: 10.99.0.1
+        - name: hk1box-ts
+          peerASN: 64515
+          peerAddress: 100.97.3.185
           peerConfigRef:
             name: remote-bgp-peer-config
-        # 切换为 TS 模式时，将上述 peer 替换为 hk1box（peerASN: 64515, peerAddress: 100.97.3.185）
+        # 切回 WG 模式时，将上述 peer 替换为 router-mine（peerASN: 64513, peerAddress: 10.99.0.1）
 ---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumnodeconfig_v2.json
 apiVersion: cilium.io/v2
