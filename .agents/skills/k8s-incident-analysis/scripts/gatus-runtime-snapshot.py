@@ -194,6 +194,14 @@ def summarize(endpoints: list[dict[str, Any]], args: argparse.Namespace) -> dict
     }
 
 
+def result_error(result: dict[str, Any]) -> str | None:
+    errors = result.get("errors")
+    if isinstance(errors, list) and errors:
+        return "; ".join(str(item) for item in errors if item)
+    error = result.get("error")
+    return str(error) if error else None
+
+
 def result_for_json(result: dict[str, Any]) -> dict[str, Any]:
     raw_ts = result.get("timestamp")
     return {
@@ -202,7 +210,7 @@ def result_for_json(result: dict[str, Any]) -> dict[str, Any]:
         "status": result.get("status"),
         "duration_ns": result.get("duration"),
         "failed_conditions": failed_conditions(result),
-        "error": result.get("error"),
+        "error": result_error(result),
     }
 
 
@@ -306,7 +314,7 @@ def print_text(summary: dict[str, Any], args: argparse.Namespace) -> None:
                 continue
             for item in items:
                 failed = "; ".join(failed_conditions(item)) or "-"
-                error = item.get("error") or "-"
+                error = result_error(item) or "-"
                 print(
                     f"    {format_utc(item.get('timestamp')) or '-'} success={str(item.get('success')).lower()} "
                     f"status={item.get('status', '-')} duration={duration_text(item.get('duration'))} "

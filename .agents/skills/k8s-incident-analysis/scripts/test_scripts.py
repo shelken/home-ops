@@ -49,7 +49,13 @@ class GatusRuntimeSnapshotTests(unittest.TestCase):
                 "group": "g",
                 "name": "fail",
                 "key": "g_fail",
-                "results": [{"timestamp": "2026-12-02T01:01:00.000000001Z", "success": False}],
+                "results": [
+                    {
+                        "timestamp": "2026-12-02T01:01:00.000000001Z",
+                        "success": False,
+                        "errors": ["dial tcp: i/o timeout"],
+                    }
+                ],
             },
         ]
         with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8", delete=False) as f:
@@ -68,6 +74,8 @@ class GatusRuntimeSnapshotTests(unittest.TestCase):
             self.assertEqual(data["summary"]["window_end"], "2026-12-02T01:01:00.000000001Z")
             plus8 = next(item for item in data["timeline"] if item["key"] == "g_ok_plus8")
             self.assertEqual(plus8["last_timestamp"], "2026-12-02T01:00:00.9Z")
+            failed = next(item for item in data["timeline"] if item["key"] == "g_fail")
+            self.assertEqual(failed["results"][0]["error"], "dial tcp: i/o timeout")
 
             text_out = subprocess.check_output(
                 [sys.executable, str(SCRIPTS_DIR / "gatus-runtime-snapshot.py"), "--raw-file", str(tmp_path)],

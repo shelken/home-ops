@@ -18,20 +18,20 @@ description: Kubernetes 事故取证与故障断点定位。Use when 服务离�
 
 具体命令、端口与避坑 Tips 统一维护在 **[docs/runbooks/operations-notes.md](../../../docs/runbooks/operations-notes.md)**，按命中的信号直接跳转：
 
-- **查历史日志（K8s / 主路由 syslog / VPS / CrowdSec）** → `operations-notes.md`「VictoriaLogs」
-  - Tip：先用 LogSQL `| stats by (...) count()` 服务端聚合，再抽样看明细；`k_container_name` 放 `_stream:{...}` 之外；路由器 14 天日志直接在 `_stream:{hostname="router-mine"}` 查
+- **查历史日志（K8s / 主路由 syslog / 外部采集 / CrowdSec）** → `operations-notes.md`「VictoriaLogs」
+  - Tip：先用 LogSQL `| stats by (...) count()` 服务端聚合，跨源合并用 `partition by` 分组截取防高频源覆盖；`k_container_name` 放 `_stream:{...}` 之外；路由器 14 天日志直接在 `_stream:{hostname="router-mine"}` 查
 - **查指标、抓取失败、告警规则、静默与通知断链** → `operations-notes.md`「VictoriaMetrics 栈」
-  - Tip：记住 4 个独立 proxy 角色：`vmsingle:8428`（时序，含 Flux `gotk_resource_info`）、`vmagent:8429`（`/api/v1/targets`）、`vmalert:8080`（规则与告警，端口 `8080`）、`vmalertmanager:9093`（告警/静默）+ 同 Pod `wechatrobot` 容器与 `Silence` CR；发件与接收端必须成对核对
+  - Tip：4 个独立 proxy 角色：`vmsingle:8428`（时序，含 Flux `gotk_resource_info`）、`vmagent:8429`（`/api/v1/targets`）、`vmalert:8080`（规则与告警，端口 `8080`）、`vmalertmanager:9093`（告警/静默）；注意默认 receiver 为 `"null"`、`warning` 默认不发且 `send_resolved: false`，再成对核对 `Silence` CR、`wechatrobot` 容器与下游接收端
 - **查探测异常（Gatus / Blackbox / KEDA）** → `operations-notes.md`「Gatus / Blackbox / KEDA / Grafana」
-  - Tip：Gatus 为内存窗口，先跑 `scripts/gatus-runtime-snapshot.py`；Blackbox 可经 proxy 传 `&debug=true` 看实时诊断
+  - Tip：Gatus 为内存窗口，先跑 `scripts/gatus-runtime-snapshot.py`，并核对端点实际 `alerts[].type` 与规则覆盖范围；Blackbox 可经 proxy 传 `&debug=true` 看实时诊断
 - **查升级回归 / Flux 卡死** → `operations-notes.md`「Flux 与变更核对」
-  - Tip：对齐 Git 声明、集群实时镜像、`flux --context home get ks,hr -A`（警惕 `Stalled: True` 终态）与近期 Renovate PR
+  - Tip：对齐 Git 声明、集群实时镜像摘要（含 `initContainerStatuses`）、`flux --context home get ks -A` / `get hr -A --status-selector stalled=true` 与近期 Renovate PR
 - **查入口 401 / 403 / 超时 / GeoIP / CrowdSec** → `operations-notes.md`「入口与网络」+ [docs/runbooks/crowdsec.md](../../../docs/runbooks/crowdsec.md)
   - Tip：`task show-route` 看路由映射；先区分 Caddy/AppSec 与 Envoy GeoIP `rbac_access_denied_matched_policy[DENY]`（VPS 已停用 `crowdsec-firewall-bouncer`）
 - **查外网抖动 / 路由器 / 旁路由 / DNS / F50** → `operations-notes.md`「外部网络、路由器、旁路由与 F50」+ [docs/network/dns.md](../../../docs/network/dns.md) + [docs/network/router/README.md](../../../docs/network/router/README.md)
   - Tip：实时路由与 DNS 快照跑 `scripts/router-network-snapshot.sh <ROUTER_HOST>`；公网出口、旁路由 `hk1box`（sing-box）、主路由 dnsmasq、集群 `k8s-gateway` 逐层拆测
 - **查备份、恢复、存储与数据库** → [docs/runbooks/kopiur.md](../../../docs/runbooks/kopiur.md) + [CloudNativePG README](../../../k8s/apps/database/cloudnative-pg/README.md) + `operations-notes.md`「存储、备份与数据库」
-  - Tip：单应用备份状态先跑 `task kopiur:status APP=<app>`；区分本地 RustFS 与云端 `yun139`
+  - Tip：单应用备份状态先跑 `task kopiur:status APP=<app> NAMESPACE=<ns>`（默认 `default`）；CNPG 备份须用完整资源名 `backups.postgresql.cnpg.io`；区分本地 RustFS 与云端 `yun139`
 - **追溯手动写操作 / GitOps 漂移** → `operations-notes.md`「Audit Log」
   - Tip：同时扫 `audit.log` 与轮转文件并声明可见窗口；`Metadata` 级别靠 `verb=patch` + `fieldManager` + `dryRun` 近似判定
 

@@ -6,7 +6,7 @@
 
 | 想查什么 | 最佳入口 | 留存与边界 |
 | --- | --- | --- |
-| 历史日志（K8s / 路由器 / VPS / CrowdSec） | VictoriaLogs 直连 `192.168.69.66:9428` | 14 天，控制面不通也可查；不含 Fluent Bit 自身日志 |
+| 历史日志（K8s / 路由器 syslog / 外部采集 / CrowdSec） | VictoriaLogs 直连 `192.168.69.66:9428` | 14 天，控制面不通也可查；不含 Fluent Bit 自身日志 |
 | 当前容器日志与退出前日志 | `kubectl --context home logs`（含 `--previous`） | 仅当前与上一个容器实例，补 Fluent Bit 自身日志 |
 | 时序指标（含 Flux、etcd、宿主机、comin） | VMSingle proxy（`vmsingle-victoria-metrics:8428`） | 30 天，不评估告警规则 |
 | 指标抓取目标状态与报错 | VMAgent proxy（`vmagent-victoria-metrics:8429`） | 实时 `/api/v1/targets` |
@@ -14,7 +14,7 @@
 | 告警路由、静默与发件记录 | VMAlertmanager proxy（`vmalertmanager-victoria-metrics:9093`） | 同 Pod 含 `wechatrobot` sidecar；静默声明见 `Silence` CR |
 | 端点探测现状与内存窗口 | `gatus-runtime-snapshot.py` / Blackbox proxy `:9115` | Gatus 为内存存储，随重启清空；Blackbox 支持 `&debug=true` |
 | 网关路由、403、CrowdSec、DNS | `task show-route`、VictoriaLogs、[CrowdSec](./crowdsec.md)、[DNS](../network/dns.md) | 401/403 先拆 Caddy/AppSec 与 Envoy GeoIP |
-| PVC 备份、数据库与对象存储 | `task kopiur:status`、[Kopiur](./kopiur.md)、[CNPG](../../k8s/apps/database/cloudnative-pg/README.md)、`.agents/skills/rustfs-cli/` | 区分本地 RustFS 与云端 `yun139` |
+| PVC 备份、数据库与对象存储 | `task kopiur:status APP=<app> NAMESPACE=<ns>`、[Kopiur](./kopiur.md)、[CNPG](../../k8s/apps/database/cloudnative-pg/README.md)、`.agents/skills/rustfs-cli/` | 区分本地 RustFS 与云端 `yun139`（`NAMESPACE` 默认 `default`） |
 | 路由器、旁路由与 F50 出口 | VictoriaLogs `hostname="router-mine"`、`router-network-snapshot.sh`、`f50 status` | 历史看 VictoriaLogs，实时链路测快照 |
 | 历史根因与非显然坑 | [尸检报告症状表](../../postmortems/README.md) | 先按症状关键词排查，避免重踩 |
 
@@ -24,43 +24,49 @@
 
 LoadBalancer 固定地址 `192.168.69.66:9428`（内网与 Tailscale 直连，不依赖控制面 VIP），Web UI 在 `/select/vmui/`，返回格式为每行一条 JSON
 
-四类已汇入的日志流：
+常见日志流：
 
 - K8s 容器：`_stream:{k_namespace_name="<NS>",k_pod_name=~"<POD>.*",app="<APP>"}`
-- 主路由 OpenWrt syslog（TCP `:1514`）：`_stream:{hostname="router-mine",app_name=~"bird|netifd|watchcat|kernel|avahi-daemon|dropbear"}`
-- VPS `vps-cc` 日志：`_stream:{hostname="vps-cc",source="vps"}`
+- 主路由 OpenWrt syslog（TCP `:1514`）：`_stream:{hostname="router-mine"}`（按 `app_name` 区分 `bird`、`netifd`、`watchcat`、`kernel` 等）
 - CrowdSec 封禁决策：`_stream:{instance="k8s",scenario=~".+"}`（含 `ip`、`country`、`asname`、`entry`、`duration` 字段）
+- 其他外部采集源（如 VPS Fluent Bit）：不硬记外部标签，先用 `/select/logsql/stream_field_names` 与 `/select/logsql/field_values` 动态查看当前流字段
 
 关键 Tips：
 
 - Fluent Bit 的 `_stream_fields` 仅为 `stream,k_namespace_name,k_pod_name,app`；`k_container_name` 是普通字段，必须写在 `_stream:{...}` 之外（`k_container_name:="..."`）
 - 统计聚合直接在服务端用 `| stats by (...) count()` 完成，无需拉全量到本地再用脚本处理；写事故结论时用固定窗口 `_time:[<START_UTC>,<END_UTC>]` 防滑动漂移，且 `count()` 返回字符串，喂给 `jq` 运算时须 `tonumber`
-- 不记得字段名或可选值时，直接用 `/select/logsql/field_names`、`/select/logsql/stream_field_names` 与 `/select/logsql/field_values` 探索
+- 跨源合并查询切勿直接共用全局 `limit=200`（高频源如 Gatus 会吞掉低频告警与接收端日志），须用 `| last N by (_time) partition by (k_pod_name, k_container_name)` 分组截取后再按时间排序
 - 含特殊字符的 JSON 字段（如 `:authority`）优先换无特殊字符同义字段（如 `requested_server_name`）；Grafana 变量用 `field:$var` 展开，仅正则输入放进 regexp filter
-- [Fluent Bit](../../k8s/apps/observability/fluent-bit/app/helmrelease.yaml) 显式排除了自身日志，排查日志断采必须看 `kubectl --context home -n observability logs ds/fluent-bit` 与 VM 中的 `fluentbit_output_*` 指标
+- [Fluent Bit](../../k8s/apps/observability/fluent-bit/app/helmrelease.yaml) 显式排除了自身日志，排查日志断采须覆盖全部节点或先按 `fluentbit_output_*` 指标的 `node` 标签定位故障节点，不能只跑不带参数、默认仅选单 Pod 的 `kubectl logs ds/fluent-bit`
 
 ```bash
-# 按窗口查指定容器（支持用 _time:6h 或 _time:[<START_UTC>,<END_UTC>]）
-curl -sS -G 'http://192.168.69.66:9428/select/logsql/query' \
+VL_ENDPOINT=192.168.69.66:9428
+
+# 按窗口查指定容器（支持 _time:6h 或 _time:[<START_UTC>,<END_UTC>]）
+curl -sS -G "http://${VL_ENDPOINT}/select/logsql/query" \
   --data-urlencode 'query=_stream:{k_namespace_name="observability",k_pod_name=~"gatus.*"} k_container_name:="app" "success=false" _time:6h | fields _time,_msg' \
   --data-urlencode 'limit=200'
 
-# 跨源合并时间线（单次查询串联探测、告警与接收端）
-curl -sS -G 'http://192.168.69.66:9428/select/logsql/query' \
-  --data-urlencode 'query=_stream:{k_pod_name=~"gatus.*|vmalertmanager.*|zte-mifi-healer.*"} _time:6h | fields _time,k_pod_name,k_container_name,_msg' \
-  --data-urlencode 'limit=200'
+# 跨源合并时间线（按 Pod/容器各自保留最近 N 条，避免高频源覆盖低频源）
+curl -sS -G "http://${VL_ENDPOINT}/select/logsql/query" \
+  --data-urlencode 'query=_stream:{k_pod_name=~"gatus.*|vmalertmanager.*|zte-mifi-healer.*"} _time:6h | last 50 by (_time) partition by (k_pod_name, k_container_name) | sort by (_time) | fields _time,k_pod_name,k_container_name,_msg'
 
 # 主路由历史 syslog：先按模块聚合看分布，再按 app_name 下钻（避免被高频重复日志截断）
-curl -sS -G 'http://192.168.69.66:9428/select/logsql/query' \
+curl -sS -G "http://${VL_ENDPOINT}/select/logsql/query" \
   --data-urlencode 'query=_stream:{hostname="router-mine"} _time:24h | stats by (app_name) count() as n | sort by (n) desc'
-curl -sS -G 'http://192.168.69.66:9428/select/logsql/query' \
+curl -sS -G "http://${VL_ENDPOINT}/select/logsql/query" \
   --data-urlencode 'query=_stream:{hostname="router-mine"} _time:24h app_name:in("bird","netifd","kernel") | sort by (_time) | fields _time,app_name,_msg' \
   --data-urlencode 'limit=200'
 
-# 探索某类日志流的可选字段与取值
-curl -sS -G 'http://192.168.69.66:9428/select/logsql/field_values' \
+# 动态探索未知日志源的流字段与取值
+curl -sS -G "http://${VL_ENDPOINT}/select/logsql/stream_field_names" --data-urlencode 'query=_time:24h'
+curl -sS -G "http://${VL_ENDPOINT}/select/logsql/field_values" \
   --data-urlencode 'query=_stream:{hostname="router-mine"} _time:24h' \
   --data-urlencode 'field=app_name' --data-urlencode 'limit=30'
+
+# 补查未采集日志（Fluent Bit 自身全节点，或实时容器按 UTC 窗口补查）
+mise exec -- kubectl --context home -n observability logs ds/fluent-bit --all-pods=true --prefix --since=30m
+mise exec -- kubectl --context home -n <NS> logs <POD> -c <CONTAINER> --timestamps=true --since-time=<START_UTC>
 ```
 
 ### VictoriaMetrics 栈（免 `port-forward` 直查 API）
@@ -98,13 +104,13 @@ mise exec -- kubectl --context home -n observability get --raw \
 
 关键 Tips：
 
-- **查告警断链必须成对核对**：VMAgent 是否有样本 → VMAlert 规则 `health`/`for` 是否满足（`activeAt` 为条件起算点） → 是否被 `Silence` CR（[silences.yaml](../../k8s/apps/observability/silence-operator/silences/silences.yaml)，`silence-operator` 生成的长期静默 `endsAt` 在百年后属正常）或 `inhibit_rules`（如 `f50-disconnect-cellular` 抑制 `f50-network`）压制 → `vmalertmanager-victoria-metrics-0` 的 `alertmanager`（`startsAt` 为过 `for` 后的通知起点）与 `wechatrobot` 容器日志 → 下游动作接收端（如 `network/zte-mifi-healer`）
+- **查告警断链必须成对核对**：VMAgent 是否有样本 → VMAlert 规则 `health`/`for` 是否满足（`activeAt` 为条件起算点） → Alertmanager 路由树是否命中非 `"null"` receiver（[helmrelease.yaml](../../k8s/apps/observability/victoria-metrics/app/helmrelease.yaml) 默认 receiver 为 `"null"`，仅 `severity=~"critical|error"` 进企微，`warning` 默认不发且各 webhook 均设 `send_resolved: false`） → 是否被 `Silence` CR（[silences.yaml](../../k8s/apps/observability/silence-operator/silences/silences.yaml)，长期静默 `endsAt` 在百年后属正常）或 `inhibit_rules`（如 `f50-disconnect-cellular` 抑制 `f50-network`）压制 → `vmalertmanager-victoria-metrics-0` 的 `alertmanager`（`startsAt` 为过 `for` 后的通知起点）与 `wechatrobot` 容器日志 → 下游动作接收端（如 `network/zte-mifi-healer`）
 - **查 Flux 历史状态**：`kube-state-metrics` 扩展了 `gotk_resource_info`（带 `ready`、`suspended`、`stalled` 标签），可在 VMSingle 回溯 Kustomization 与 HelmRelease 状态变化；Flux 报错事件也经 [components/alerts/alertmanager](../../k8s/components/alerts/alertmanager/alert.yaml) 直推 VMAlertmanager
 - **外部与特殊抓取目标**：宿主机、VPS、主路由、k3s 内嵌 etcd（`:2381`）与 6 台主机 `comin`（`:4243`，300s 间隔）清单见 [victoria-metrics README](../../k8s/apps/observability/victoria-metrics/README.md)；无样本先对照目标重启时间与 `up{job="..."}` 排除抓取断档
 
 ### Gatus / Blackbox / KEDA / Grafana
 
-- **Gatus**：使用 `emptyDir` 无持久化，先用脚本锁定当前进程内存窗口；同时存在两条告警链（自带企微/TG/Slack webhook，以及经 VMAgent → VMAlert `gatus-rules` → VMAlertmanager），漏告警先区分哪条链。Pod 内含 `app`、`gatus-sidecar`（native sidecar，多 `matches` 的 `HTTPRoute` 需显式标注 `gatus.home-operations.com/endpoint`）与 `anubis`（公网状态页 PoW 保护，外网访问受阻时先区分是否被 Anubis 拦截）。DNS 探测失败须拆开 `[CONNECTED]`、`[DNS_RCODE]` 与 `[RESPONSE_TIME]`
+- **Gatus**：使用 `emptyDir` 无持久化，先用脚本锁定当前进程内存窗口；查漏告警前先确认对应端点实际启用的通知链，[config.yaml](../../k8s/apps/observability/gatus/app/resources/config.yaml) 虽声明了多个提供方，但发送取决于端点自身的 `alerts[].type`（当前均为 `type: custom` 企微），且 [gatus-rules](../../k8s/apps/observability/gatus/app/prometheusrule.yaml) 不覆盖 `router`/`vps` 分组（如 `router-generate-204` 自愈规则位于 [zte-mifi-healer prometheusrule](../../k8s/apps/network/internal/zte-mifi-healer/app/prometheusrule.yaml)）。Pod 内含 `app`、`gatus-sidecar`（native sidecar，多 `matches` 的 `HTTPRoute` 需显式标注 `gatus.home-operations.com/endpoint`）与 `anubis`（公网状态页 PoW 保护）。DNS 探测失败须拆开 `[CONNECTED]`、`[DNS_RCODE]` 与 `[RESPONSE_TIME]`
   ```bash
   # 纯只读；默认 --context home 且统一以 UTC 输出
   .agents/skills/k8s-incident-analysis/scripts/gatus-runtime-snapshot.py
@@ -130,9 +136,9 @@ mise exec -- kubectl --context home -n observability get --raw \
 怀疑升级回归时，先核对 GitOps 声明、集群实时镜像/重启状态与近期 PR，再决定修复或回退：
 
 ```bash
-# 集群实际镜像、启动时间与重启原因
+# 集群实际镜像摘要（含 native sidecar 的 initContainerStatuses）、启动时间与重启原因
 mise exec -- kubectl --context home -n <NS> get pod -l app.kubernetes.io/name=<APP> -o json \
-  | jq '.items[] | {name:.metadata.name,node:.spec.nodeName,startTime:.status.startTime,containers:[.status.containerStatuses[] | {name,image,restartCount,state,lastState}]}'
+  | jq '.items[] | {name:.metadata.name,node:.spec.nodeName,startTime:.status.startTime,containers:[((.status.initContainerStatuses // []) + (.status.containerStatuses // []))[] | {name,image,imageID,restartCount,state,lastState}]}'
 
 # 本仓库近期提交与 Renovate PR
 git log --oneline -n 10 -- k8s/apps/<NS>/<APP>
@@ -144,21 +150,24 @@ gh pr list --state all --search 'renovate <APP>' --limit 10 --json number,title,
 优先排查近期提交是否引入不一致，不将反复 suspend / resume 作为常规同步手段。长期 `Ready: False` 先查是否进入 `Stalled: True`：
 
 ```bash
-flux --context home get ks,hr -A
+flux --context home get ks -A
+flux --context home get hr -A
+# 显式筛选进入 Stalled 终态的 HelmRelease（默认列表仅显示 Ready 与 Message）
+flux --context home get hr -A --status-selector stalled=true
 ```
 
-`Stalled` 是终态（`Reason: RetriesExceeded`，默认 `install.remediation.retries: 0`），控制器不再自动重试，`kustomize-controller` 的 healthCheck 会直接短路并拖死下游依赖链，底层 Pod 往往本身健康。按规范处理方式是确认目标后删除该 HelmRelease 再触发 reconcile（属删除操作，执行前确认目标）：
+`Stalled` 是终态（`Reason: RetriesExceeded`，默认 `install.remediation.retries: 0`），控制器不再自动重试，`kustomize-controller` 的 healthCheck 会直接短路并拖死下游依赖链，底层 Pod 往往本身健康。按规范处理方式是确认目标后删除该 HelmRelease 再触发对应命名空间的 Kustomization reconcile（属删除操作，执行前确认目标）：
 
 ```bash
 mise exec -- kubectl --context home delete hr <NAME> -n <NS>
-flux --context home reconcile ks <KS_NAME> -n flux-system
+flux --context home reconcile ks <KS_NAME> -n <KS_NAMESPACE>
 ```
 
 ### 子级停滞、OCIRepository 与 postBuild 盲区
 
 - **子级停滞**：按父级到子级看 `flux --context home get ks -A`、`kustomize-controller` 日志与失败子级的 `next try in`；未声明 `retryInterval` 的子级按 `interval` 重试，瞬时竞态会被放大成小时级等待
 - **OCIRepository API 版本不匹配**：报 `no matches for kind "OCIRepository" in version "source.toolkit.fluxcd.io/v1"` 时，检查本地 Flux CLI 版本（Flux 2.6 起升级为 `v1`，2.5 为 `v1beta2`）
-- **新增 postBuild 变量**：strict 模式下须核对三处替换机制，漏一处即失败：Flux `substituteFrom`、标注 `substitution.flux/disabled: "true"` 时的进程内展开（需补 Deployment `env`）、kustomize 层替换
+- **新增 postBuild 变量**：strict 模式下须核对三处替换机制，漏一处即失败：Flux `substituteFrom`（子 Kustomization 标注 `substitution.flux/disabled: "true"` 会跳过统一注入）、资源注解 `kustomize.toolkit.fluxcd.io/substitute: disabled` 时的进程内展开（如 Gatus ConfigMap，需补容器 `env`）、kustomize 层替换
 
 ## 入口与网络
 
@@ -170,19 +179,22 @@ flux --context home reconcile ks <KS_NAME> -n flux-system
   - Envoy 返回 `rbac_access_denied_matched_policy[DENY]` → 先用 VictoriaLogs 服务端聚合定位受影响 Pod 与起点，核对 `ClientTrafficPolicy.clientIPDetection` 与 `geoip-updater` DaemonSet 分布，重启 Envoy 前先锁 `/config_dump` 与 `/stats/prometheus`
 
 ```bash
+VL_ENDPOINT=192.168.69.66:9428
+
 # VictoriaLogs 服务端按 Pod 与拒绝原因聚合 Envoy 403（替代本地拉全量脚本）
-curl -sS -G 'http://192.168.69.66:9428/select/logsql/query' \
+curl -sS -G "http://${VL_ENDPOINT}/select/logsql/query" \
   --data-urlencode 'query=_stream:{k_namespace_name="network",k_pod_name=~"envoy-.*"} k_container_name:="envoy" _time:24h | unpack_json | filter response_code:="403" | stats by (k_pod_name, response_code_details) count() as n | sort by (n) desc'
 
-# 重启 Envoy Pod 前锁现场（Envoy Proxy admin 端口为 19000；Envoy Gateway 控制面端口为 19001）
+# 重启 Envoy Pod 前锁现场（Envoy Proxy 与 Envoy Gateway 控制面 admin 均为容器内 19000；19001 是 metrics 端口）
 mise exec -- kubectl --context home -n network get securitypolicy,clienttrafficpolicy,envoyproxy -o wide
+tmp_dir=$(mktemp -d)
 mise exec -- kubectl --context home -n network port-forward pod/<ENVOY_POD> 19000:19000
 # 另一终端抓快照：
-curl -fsS http://127.0.0.1:19000/config_dump > /tmp/envoy-config-dump.json
-curl -fsS http://127.0.0.1:19000/stats/prometheus > /tmp/envoy-stats.prom
+curl -fsS http://127.0.0.1:19000/config_dump > "$tmp_dir/envoy-config-dump.json"
+curl -fsS http://127.0.0.1:19000/stats/prometheus > "$tmp_dir/envoy-stats.prom"
 
-# Envoy Gateway 控制面管理端口
-mise exec -- kubectl --context home -n network port-forward svc/envoy-gateway 19001:19001
+# Envoy Gateway 控制面管理控制台（映射到本地 19001 -> 容器 19000）
+mise exec -- kubectl --context home -n network port-forward deployment/envoy-gateway 19001:19000
 ```
 
 ### Cilium
@@ -236,8 +248,8 @@ postRenderers:
 
 ### Kopiur / CNPG / RustFS
 
-- **Kopiur PVC 备份与恢复**：查单应用状态用 `task kopiur:status APP=<app>`，查全集群仓库与复制状态用 `mise exec -- kubectl --context home get clusterrepository,snapshotreplication,restore -A`；详细恢复与云端切换见 [Kopiur 备份与恢复](./kopiur.md)，WebDAV `BLOB not found` / `Locked` 根因见 [postmortem 029](../../postmortems/029-kopia-webdav-move-silent-rename-failure.md)
-- **CloudNativePG**：查集群与备份状态用 `mise exec -- kubectl --context home -n database get cluster.postgresql.cnpg.io,backup`，手动备份与 `barman-cloud` 恢复见 [CloudNativePG README](../../k8s/apps/database/cloudnative-pg/README.md)
+- **Kopiur PVC 备份与恢复**：查单应用状态用 `task kopiur:status APP=<app> NAMESPACE=<ns>`（`NAMESPACE` 默认 `default`，查 `security` 等命名空间须显式传入），查全集群仓库与复制状态用 `mise exec -- kubectl --context home get clusterrepository,snapshotreplication,restore -A`；详细恢复与云端切换见 [Kopiur 备份与恢复](./kopiur.md)，WebDAV `BLOB not found` / `Locked` 根因见 [postmortem 029](../../postmortems/029-kopia-webdav-move-silent-rename-failure.md)
+- **CloudNativePG**：查集群与备份状态须显式带完整 API 组（短名 `backup` 会被 Longhorn CRD 抢占），命令为 `mise exec -- kubectl --context home -n database get clusters.postgresql.cnpg.io,backups.postgresql.cnpg.io`；手动备份与 `barman-cloud` 恢复见 [CloudNativePG README](../../k8s/apps/database/cloudnative-pg/README.md)
 - **RustFS**：命令行建桶、Service Account 与权限验证见 `.agents/skills/rustfs-cli/`
 
 ### Longhorn
@@ -275,6 +287,10 @@ postRenderers:
 - **磁盘无法挂载**（`failed to run attach disk "longhorn", in use by instance ...`）：确认无活跃实例占用后执行 `limactl disk unlock longhorn`
 - **宿主变更注意**：`additionalDisks` 须显式设 `format: false` 防 `mkfs` 覆盖 Longhorn 数据；`limactl list` 显示 Running 不代表 guest 网络就绪，须在 guest 核对 `ip -br a`、`ip route`、`networkctl status`；用 `ip -d link` 区分接口名与 `altname`；离线挂载 guest 磁盘前须先停 VM；未定位根因前不得盲目重启控制面宿主机，多控制面维护须逐台操作保留 etcd quorum
 - **控制面启动参数变更**：先建回滚点，有观察窗时段逐台操作，确认 `k3s` 实际重启且 etcd quorum 恢复再动下一台
+- **批处理窗口节点/kubelet CPU 异常但业务 Pod CPU 不高**：排查未设 `fsGroupChangePolicy: OnRootMismatch` 引发的递归 chown：
+  ```bash
+  mise exec -- kubectl --context home get events -A --field-selector reason=VolumePermissionChangeInProgress
+  ```
 - **重建后节点标签核验**（由 nix-config `shelken.k3s.nodeLabels` 自动写入）：
   ```bash
   mise exec -- kubectl --context home get nodes -L nvidia.com/gpu.present,intel.feature.node.kubernetes.io/gpu,node.longhorn.io/create-default-disk
@@ -282,12 +298,13 @@ postRenderers:
 
 ### Audit Log（手动操作追溯）
 
-追溯谁执行过 `apply`/`patch`/`delete` 或核查 GitOps 漂移时，须同时扫描当前 `audit.log` 与轮转文件 `audit-<timestamp>.log`，先声明可见时间窗与轮转盲区。`Metadata` 级别无 request body，靠 `verb=patch` + `fieldManager` + `dryRun` 近似判定；对象上的 `last-applied-configuration` 注解只能说明曾被 apply，不限定于最近窗口：
+追溯谁执行过 `apply`/`patch`/`delete` 或核查 GitOps 漂移时，须同时扫描当前 `audit.log` 与轮转文件 `audit-<timestamp>.log`，先声明可见时间窗与轮转盲区。`Metadata` 级别无 request body，靠 `verb=patch` + `fieldManager` + `dryRun` 近似判定；对象上的 `last-applied-configuration` 注解只能说明曾被 apply，不限定于最近窗口（对外引用结果时按 `AGENTS.md` 脱敏）：
 
 ```bash
-# 在控制面节点筛选近期 kubectl 写操作，按 apply-like / rollout / delete / debug 分类
-ssh <CONTROL_HOST> 'sudo python3 - <<"PY"
-import json, glob, urllib.parse, collections
+# 在控制面节点筛选 kubectl 写操作（可设 START_UTC / END_UTC 过滤窗口，输出完整操作者、API 组、子资源、fieldManager 与 dryRun）
+ssh <CONTROL_HOST> 'START_UTC="" END_UTC="" sudo -E python3 - <<"PY"
+import json, glob, os, urllib.parse, collections
+start_utc, end_utc = os.environ.get("START_UTC", ""), os.environ.get("END_UTC", "")
 rows = []
 for fn in sorted(glob.glob("<AUDIT_DIR>/audit*.log")):
     first = last = None; n = 0
@@ -297,28 +314,34 @@ for fn in sorted(glob.glob("<AUDIT_DIR>/audit*.log")):
         ts = e.get("requestReceivedTimestamp") or e.get("stageTimestamp")
         if not ts: continue
         first = first or ts; last = ts; n += 1
-        verb = e.get("verb", "")
-        ua = e.get("userAgent", "")
+        if (start_utc and ts < start_utc) or (end_utc and ts > end_utc):
+            continue
+        verb, ua = e.get("verb", ""), e.get("userAgent", "")
         if verb in {"create","update","patch","delete","deletecollection"} and "kubectl" in ua.lower():
             ri = e.get("objectRef", {})
-            qs = urllib.parse.parse_qs(urllib.parse.urlparse(e.get("requestURI","")).query)
+            uri = e.get("requestURI", "")
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(uri).query)
             fm = (qs.get("fieldManager") or [""])[0]
+            dry = (qs.get("dryRun") or [""])[0]
+            sub = ri.get("subresource", "")
             cat = (
-                "apply-dryRun" if verb == "patch" and not ri.get("subresource") and fm in {"kubectl","kubectl-client-side-apply"} and "dryRun=All" in e.get("requestURI","")
-                else "apply-actual" if verb == "patch" and not ri.get("subresource") and fm in {"kubectl","kubectl-client-side-apply"}
+                "apply-dryRun" if verb == "patch" and not sub and fm in {"kubectl","kubectl-client-side-apply"} and dry == "All"
+                else "apply-actual" if verb == "patch" and not sub and fm in {"kubectl","kubectl-client-side-apply"}
                 else "rollout" if fm == "kubectl-rollout"
                 else "delete" if verb == "delete"
-                else "debug/exec" if ri.get("subresource") in {"exec","attach","ephemeralcontainers"}
+                else "debug/exec" if sub in {"exec","attach","ephemeralcontainers"}
                 else "other"
             )
-            rows.append((ts, cat, verb, ri.get("namespace",""), ri.get("resource",""), ri.get("name",""), e.get("responseStatus",{}).get("code")))
+            rows.append((ts, e.get("user",{}).get("username","-"), cat, verb, ri.get("apiGroup","-"), ri.get("resource","-"), ri.get("namespace","-"), ri.get("name","-"), sub or "-", fm or "-", dry or "-", e.get("responseStatus",{}).get("code","-")))
     print(fn, "events:", n, "window:", first, "->", last)
-print("\nby category:", collections.Counter(r[1] for r in rows))
-for r in rows[-40:]:
-    print(*r)
+print("\nkubectl writes:", len(rows), "by category:", collections.Counter(r[2] for r in rows))
+for r in rows:
+    print("|".join(str(x) for x in r))
 PY'
 
-# 核对集群中仍带 last-applied-configuration 注解的对象
-mise exec -- kubectl --context home get deploy,ds,sts,svc,cm,httproute,securitypolicy -A -o json \
-  | jq -r '.items[] | select(.metadata.annotations["kubectl.kubernetes.io/last-applied-configuration"] != null) | "\(.kind)\t\(.metadata.namespace)/\(.metadata.name)"'
+# 核对集群全量可 list 资源中带 last-applied-configuration 注解的对象（避免漏掉 HelmRelease / Kustomization / PVC / CR）
+resources=$(mise exec -- kubectl --context home api-resources --verbs=list -o name | grep -vE '^(events(\.|$)|leases(\.|$)|tokenreviews|subjectaccessreviews|selfsubject)')
+for r in $resources; do
+  mise exec -- kubectl --context home get "$r" -A -o jsonpath='{range .items[?(@.metadata.annotations.kubectl\.kubernetes\.io/last-applied-configuration)]}{.apiVersion}{"\t"}{.kind}{"\t"}{.metadata.namespace}{"\t"}{.metadata.name}{"\t"}{.metadata.labels.kustomize\.toolkit\.fluxcd\.io/name}{"\t"}{.metadata.labels.helm\.toolkit\.fluxcd\.io/name}{"\t"}{.metadata.creationTimestamp}{"\n"}{end}' 2>/dev/null || true
+done | sort -u
 ```
