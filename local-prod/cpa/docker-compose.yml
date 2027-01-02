@@ -1,7 +1,7 @@
 services:
   cpa:
     # 与集群完全同版本同 digest, 避免 token/config 格式漂移
-    image: eceasy/cli-proxy-api:v8.1.41@sha256:46474397d01c8c1e982a252e4abda1def7bd07f4f342629dc9d8c4b9a71b1155
+    image: eceasy/cli-proxy-api:v8.2.1@sha256:bd4b48ff329e6b72d097e10925c3e322d800b60f62e30e21b5b118384206ba5e
     container_name: cli-proxy-api-local
     user: "1000:1000"
     command: ["/CLIProxyAPI/CLIProxyAPI", "--config", "/config/config.yaml"]
