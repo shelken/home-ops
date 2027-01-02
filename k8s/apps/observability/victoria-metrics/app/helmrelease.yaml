@@ -28,29 +28,123 @@ spec:
           enabled: false
       operator:
         enable_converter_ownership: true
-    # 迁移期沿用 kube-prometheus-stack 提供的 ksm、node-exporter、kubelet/apiserver/coredns 抓取配置，
-    # 避免同 namespace 重名资源与重复抓取；旧栈清理时再切到 chart 内置组件和默认规则
     grafana:
       enabled: false
     defaultDashboards:
       enabled: false
     defaultRules:
-      enabled: false
+      enabled: true
     syncJob:
       enabled: false
     defaultDatasources:
       grafanaOperator:
         enabled: false
     kube-state-metrics:
-      enabled: false
+      enabled: true
+      fullnameOverride: kube-state-metrics
+      rbac:
+        extraRules:
+          - apiGroups: [kustomize.toolkit.fluxcd.io]
+            resources: [kustomizations]
+            verbs: [list, watch]
+          - apiGroups: [helm.toolkit.fluxcd.io]
+            resources: [helmreleases]
+            verbs: [list, watch]
+      customResourceState:
+        enabled: true
+        config:
+          spec:
+            resources:
+              - groupVersionKind:
+                  group: kustomize.toolkit.fluxcd.io
+                  version: v1
+                  kind: Kustomization
+                metricNamePrefix: gotk
+                metrics:
+                  - name: resource_info
+                    help: The current state of a Flux Kustomization resource.
+                    each:
+                      type: Info
+                      info:
+                        labelsFromPath:
+                          name: [metadata, name]
+                    labelsFromPath:
+                      exported_namespace: [metadata, namespace]
+                      ready: [status, conditions, "[type=Ready]", status]
+                      suspended: [spec, suspend]
+                      stalled: [status, conditions, "[type=Stalled]", status]
+              - groupVersionKind:
+                  group: helm.toolkit.fluxcd.io
+                  version: v2
+                  kind: HelmRelease
+                metricNamePrefix: gotk
+                metrics:
+                  - name: resource_info
+                    help: The current state of a Flux HelmRelease resource.
+                    each:
+                      type: Info
+                      info:
+                        labelsFromPath:
+                          name: [metadata, name]
+                    labelsFromPath:
+                      exported_namespace: [metadata, namespace]
+                      ready: [status, conditions, "[type=Ready]", status]
+                      suspended: [spec, suspend]
+                      stalled: [status, conditions, "[type=Stalled]", status]
+      metricLabelsAllowlist:
+        - pods=[*]
+        - deployments=[*]
+        - persistentvolumeclaims=[*]
+      vmScrape:
+        spec:
+          endpoints:
+            - port: http
+              honorLabels: true
+              metricRelabelConfigs:
+                - action: labeldrop
+                  regex: (uid|container_id|image_id)
+              relabelConfigs:
+                - action: replace
+                  regex: (.*)
+                  replacement: $1
+                  sourceLabels: ["__meta_kubernetes_pod_node_name"]
+                  targetLabel: kubernetes_node
     prometheus-node-exporter:
-      enabled: false
+      enabled: true
+      fullnameOverride: node-exporter
+      vmScrape:
+        spec:
+          endpoints:
+            - port: metrics
+              metricRelabelConfigs:
+                - action: drop
+                  source_labels: [mountpoint]
+                  regex: "/var/lib/kubelet/pods.+"
+              relabelConfigs:
+                - action: replace
+                  regex: (.*)
+                  replacement: $1
+                  sourceLabels: ["__meta_kubernetes_pod_node_name"]
+                  targetLabel: kubernetes_node
     kubeApiServer:
-      enabled: false
+      enabled: true
     coreDns:
-      enabled: false
+      enabled: true
     kubelet:
-      enabled: false
+      enabled: true
+      vmScrapes:
+        kubelet:
+          spec:
+            metricRelabelConfigs:
+              # k3s 控制面进程共享全局 metrics registry，改为白名单仅保留 kubelet 自身及告警/仪表盘依赖的指标族
+              - action: keep
+                sourceLabels: [__name__]
+                regex: (kubelet|storage_operation|volume_manager|csi_operations|rest_client|process|go)_.*
+      vmScrape:
+        spec:
+          # 降低远程节点跨通道抓取流量
+          interval: "60s"
+    # k3s 内置组件共享全局 metrics registry（由 apiserver 统一采集），etcd 由 scrapeconfig 静态抓取 :2381
     kubeControllerManager:
       enabled: false
     kubeScheduler:
