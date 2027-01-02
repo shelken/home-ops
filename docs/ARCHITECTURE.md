@@ -116,15 +116,16 @@ graph LR
 ```mermaid
 graph LR
     VPS["VPS (node-exporter / Caddy / Fluent Bit)"] --> TS["ts-vps-cc.network.svc"]
-    SAKA["sakamoto (node-exporter / Caddy)"] --> Prom["Prometheus"]
-    ROUTER["主路由 (node-exporter)"] --> Prom
-    TS --> Prom
+    SAKA["sakamoto (node-exporter / Caddy)"] --> VM["VictoriaMetrics"]
+    YUUKO["yuuko (node-exporter)"] --> VM
+    ROUTER["主路由 (node-exporter)"] --> VM
+    TS --> VM
     VPS --> VL["VictoriaLogs"]
     FB_K8S["集群 Fluent Bit"] --> VL
     Gatus["Gatus"] --> TS & Public["VPS 公网 URL"]
 ```
 
-外部与特殊抓取目标（含 k3s 内嵌 etcd 与 comin）见 [kube-prometheus-stack README](../k8s/apps/observability/kube-prometheus-stack/README.md)
+外部与特殊抓取目标（含 k3s 内嵌 etcd 与 comin）见 [victoria-metrics README](../k8s/apps/observability/victoria-metrics/README.md)
 
 ## 备份链路
 
