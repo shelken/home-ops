@@ -92,16 +92,6 @@ spec:
             "ips": ["192.168.6.66/24"],
             "mac": "02:2E:5F:AE:6A:66"
           }]
-      affinity:
-        nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100 # 必须指定权重 (1-100)
-              preference: # 必须包含 preference 字段
-                matchExpressions:
-                  - key: kubernetes.io/hostname
-                    operator: In
-                    values:
-                      - homelab-1
       securityContext:
         sysctls:
           - name: net.ipv6.conf.eth1.accept_ra

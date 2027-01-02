@@ -79,15 +79,6 @@ spec:
               limits:
                 memory: 4Gi
     defaultPodOptions:
-      affinity:
-        nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              preference:
-                matchExpressions:
-                  - key: node-type
-                    operator: In
-                    values: [lightweight]
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
