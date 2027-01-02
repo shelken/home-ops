@@ -12,7 +12,7 @@ spec:
   ref:
     tag: 4.0.1
     digest: sha256:98df27ca64a00845e8ea05b3b8d36cae6533a4cd7d13b18c871be2b33e7810fd
-  url: oci://codeberg.org/k8s-gateway/charts/k8s-gateway
+  url: oci://codefloe.com/k8s-gateway/charts/k8s-gateway
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -33,6 +33,8 @@ spec:
     remediation:
       retries: 3
   values:
+    image:
+      repository: codefloe.com/k8s-gateway/k8s_gateway
     resources:
       requests:
         cpu: 10m
