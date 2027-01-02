@@ -20,7 +20,7 @@
 > 例外操作：绕过 GitOps 直接创建 `Backup` CR，仅用于升级或重大变更前的临时备份
 
 ```bash
-mise exec -- kubectl apply -n database -f - <<EOF
+mise exec -- kubectl --context home apply -n database -f - <<EOF
 apiVersion: postgresql.cnpg.io/v1
 kind: Backup
 metadata:
@@ -33,8 +33,8 @@ spec:
     name: barman-cloud.cloudnative-pg.io
 EOF
 
-mise exec -- kubectl get backups -n database
-mise exec -- kubectl describe backup <backup-name> -n database
+mise exec -- kubectl --context home get backups.postgresql.cnpg.io -n database
+mise exec -- kubectl --context home describe backup.postgresql.cnpg.io <backup-name> -n database
 ```
 
 ## 备份恢复流程

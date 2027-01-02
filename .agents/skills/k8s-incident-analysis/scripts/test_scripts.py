@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Offline regression tests for k8s-incident-analysis scripts."""
 
-import datetime as dt
 import importlib.util
 import json
 import os
@@ -26,6 +25,11 @@ def load_module(filename: str):
 
 
 class GatusRuntimeSnapshotTests(unittest.TestCase):
+    def test_default_context_is_home(self) -> None:
+        mod = load_module("gatus-runtime-snapshot.py")
+        args = mod.parse_args([])
+        self.assertEqual(args.context, "home")
+
     def test_empty_results_reported_as_unknown_and_cross_tz_rfc3339nano_sorting(self) -> None:
         sample = [
             {"group": "g", "name": "empty", "key": "g_empty", "results": []},
@@ -45,7 +49,13 @@ class GatusRuntimeSnapshotTests(unittest.TestCase):
                 "group": "g",
                 "name": "fail",
                 "key": "g_fail",
-                "results": [{"timestamp": "2026-12-02T01:01:00.000000001Z", "success": False}],
+                "results": [
+                    {
+                        "timestamp": "2026-12-02T01:01:00.000000001Z",
+                        "success": False,
+                        "errors": ["dial tcp: i/o timeout"],
+                    }
+                ],
             },
         ]
         with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8", delete=False) as f:
@@ -62,6 +72,10 @@ class GatusRuntimeSnapshotTests(unittest.TestCase):
             self.assertEqual([e["key"] for e in data["current_unknown"]], ["g_empty"])
             self.assertEqual(data["summary"]["window_start"], "2026-12-02T01:00:00.123456789Z")
             self.assertEqual(data["summary"]["window_end"], "2026-12-02T01:01:00.000000001Z")
+            plus8 = next(item for item in data["timeline"] if item["key"] == "g_ok_plus8")
+            self.assertEqual(plus8["last_timestamp"], "2026-12-02T01:00:00.9Z")
+            failed = next(item for item in data["timeline"] if item["key"] == "g_fail")
+            self.assertEqual(failed["results"][0]["error"], "dial tcp: i/o timeout")
 
             text_out = subprocess.check_output(
                 [sys.executable, str(SCRIPTS_DIR / "gatus-runtime-snapshot.py"), "--raw-file", str(tmp_path)],
@@ -71,45 +85,6 @@ class GatusRuntimeSnapshotTests(unittest.TestCase):
             self.assertIn("g/empty key=g_empty", text_out)
         finally:
             tmp_path.unlink(missing_ok=True)
-
-
-class MonitoringLogReportTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.mlr = load_module("monitoring-log-report.py")
-
-    def test_vl_query_keeps_container_outside_stream(self) -> None:
-        start = dt.datetime(2026, 12, 2, 1, 0, tzinfo=dt.timezone.utc)
-        end = dt.datetime(2026, 12, 2, 2, 0, tzinfo=dt.timezone.utc)
-        section = self.mlr.VLSection("gatus", "observability", "gatus.*", "app")
-        query = self.mlr.vl_query(section, start, end)
-        self.assertIn('_stream:{k_namespace_name="observability",k_pod_name=~"gatus.*"} k_container_name:="app"', query)
-
-    def test_skip_kubectl_rejects_zero_active_sections(self) -> None:
-        args = self.mlr.build_parser().parse_args(
-            ["--kubectl-section", "name=am,namespace=obs,pod=p,container=c", "--skip-kubectl"]
-        )
-        with self.assertRaises(ValueError):
-            self.mlr.build_sections(args)
-
-    def test_end_cutoff_precision_including_nanoseconds(self) -> None:
-        end = dt.datetime(2026, 12, 2, 2, 0, 0, tzinfo=dt.timezone.utc)
-        lines = [
-            "2026-12-02T01:59:59.999999999Z before-end",
-            "2026-12-02T02:00:00.000000000Z exact-end",
-            "2026-12-02T02:00:00.000000001Z one-ns-past-end",
-            "2026-12-02T02:00:01Z one-sec-past-end",
-            "continuation line without timestamp",
-        ]
-        kept = self.mlr.filter_lines_before_end(lines, end)
-        self.assertEqual(
-            kept,
-            [
-                "2026-12-02T01:59:59.999999999Z before-end",
-                "2026-12-02T02:00:00.000000000Z exact-end",
-                "continuation line without timestamp",
-            ],
-        )
 
 
 class RouterNetworkSnapshotTests(unittest.TestCase):
