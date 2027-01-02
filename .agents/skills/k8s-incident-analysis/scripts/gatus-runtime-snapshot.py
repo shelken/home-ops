@@ -14,6 +14,7 @@ import subprocess
 import sys
 from typing import Any
 
+DEFAULT_CONTEXT = "home"
 DEFAULT_NAMESPACE = "observability"
 DEFAULT_SERVICE = "gatus"
 DEFAULT_PORT = "80"
@@ -33,6 +34,17 @@ def parse_ts(value: str) -> tuple[dt.datetime, int]:
     else:
         parsed = parsed.astimezone(dt.timezone.utc)
     return parsed.replace(microsecond=0), nanos
+
+
+def format_utc(value: str | None) -> str | None:
+    if not value:
+        return None
+    sec, nanos = parse_ts(value)
+    base = sec.strftime("%Y-%m-%dT%H:%M:%S")
+    if nanos:
+        frac = f"{nanos:09d}".rstrip("0")
+        return f"{base}.{frac}Z"
+    return f"{base}Z"
 
 
 def run(cmd: list[str]) -> str:
@@ -172,8 +184,8 @@ def summarize(endpoints: list[dict[str, Any]], args: argparse.Namespace) -> dict
     return {
         "total_endpoints": len(endpoints),
         "matched_endpoints": len(filtered),
-        "window_start": min(timestamps_start, key=parse_ts) if timestamps_start else None,
-        "window_end": max(timestamps_end, key=parse_ts) if timestamps_end else None,
+        "window_start": format_utc(min(timestamps_start, key=parse_ts)) if timestamps_start else None,
+        "window_end": format_utc(max(timestamps_end, key=parse_ts)) if timestamps_end else None,
         "current_failed": current_failed,
         "current_unknown": current_unknown,
         "ever_failed": ever_failed,
@@ -183,8 +195,9 @@ def summarize(endpoints: list[dict[str, Any]], args: argparse.Namespace) -> dict
 
 
 def result_for_json(result: dict[str, Any]) -> dict[str, Any]:
+    raw_ts = result.get("timestamp")
     return {
-        "timestamp": result.get("timestamp"),
+        "timestamp": format_utc(str(raw_ts)) if raw_ts else None,
         "success": result.get("success"),
         "status": result.get("status"),
         "duration_ns": result.get("duration"),
@@ -195,13 +208,14 @@ def result_for_json(result: dict[str, Any]) -> dict[str, Any]:
 
 def endpoint_for_json(endpoint: dict[str, Any]) -> dict[str, Any]:
     last = last_result(endpoint)
+    raw_ts = last.get("timestamp") if last else None
     return {
         "group": endpoint.get("group"),
         "name": endpoint.get("name"),
         "key": endpoint.get("key"),
         "failure_count": failure_count(endpoint),
         "last_success": is_success(last) if last is not None else None,
-        "last_timestamp": last.get("timestamp") if last else None,
+        "last_timestamp": format_utc(str(raw_ts)) if raw_ts else None,
     }
 
 
@@ -261,7 +275,7 @@ def print_text(summary: dict[str, Any], args: argparse.Namespace) -> None:
         failed = "; ".join(failed_conditions(last)) or "-"
         print(
             f"  {endpoint_label(endpoint)} status={last.get('status', '-')} "
-            f"duration={duration_text(last.get('duration'))} ts={last.get('timestamp', '-')} "
+            f"duration={duration_text(last.get('duration'))} ts={format_utc(last.get('timestamp')) or '-'} "
             f"failed={failed}"
         )
 
@@ -277,7 +291,7 @@ def print_text(summary: dict[str, Any], args: argparse.Namespace) -> None:
         last = last_result(endpoint)
         print(
             f"  {failure_count(endpoint):>4}  last_success={str(is_success(last)).lower():<5}  "
-            f"{endpoint_label(endpoint)} last={last_timestamp(endpoint)}"
+            f"{endpoint_label(endpoint)} last={format_utc(last_timestamp(endpoint))}"
         )
 
     if args.key or args.group or args.name:
@@ -294,7 +308,7 @@ def print_text(summary: dict[str, Any], args: argparse.Namespace) -> None:
                 failed = "; ".join(failed_conditions(item)) or "-"
                 error = item.get("error") or "-"
                 print(
-                    f"    {item.get('timestamp', '-')} success={str(item.get('success')).lower()} "
+                    f"    {format_utc(item.get('timestamp')) or '-'} success={str(item.get('success')).lower()} "
                     f"status={item.get('status', '-')} duration={duration_text(item.get('duration'))} "
                     f"failed={failed} error={error}"
                 )
@@ -307,7 +321,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--namespace", default=DEFAULT_NAMESPACE, help="Gatus namespace")
     parser.add_argument("--service", default=DEFAULT_SERVICE, help="Gatus service name")
     parser.add_argument("--port", default=DEFAULT_PORT, help="Gatus service port")
-    parser.add_argument("--context", help="kubectl context")
+    parser.add_argument("--context", default=DEFAULT_CONTEXT, help="kubectl context")
     parser.add_argument("--raw-file", help="Read statuses JSON from a file instead of kubectl")
     parser.add_argument("--group", help="Exact Gatus endpoint group filter")
     parser.add_argument("--name", help="Exact Gatus endpoint name filter")

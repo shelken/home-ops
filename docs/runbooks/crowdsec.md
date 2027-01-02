@@ -30,7 +30,7 @@ VPS agent / 集群 AppSec / 远程 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL 
 
 ## 运行时约束
 
-- LAPI Service 类型为 LoadBalancer，供 VPS 侧访问，当前地址通过 `mise exec -- kubectl -n security get svc crowdsec-service -o wide` 查询
+- LAPI Service 类型为 LoadBalancer，供 VPS 侧访问，当前地址通过 `mise exec -- kubectl --context home -n security get svc crowdsec-service -o wide` 查询
 - VPS agent 禁用本地 LAPI，在 VPS 容器内执行 `cscli bouncers list` 会报错，查 bouncer、alerts 与 decisions 统一在集群 LAPI 执行
 - VPS Caddyfile 由 NixOS 声明挂载，修改后需在 `nix-config` 重新部署重建容器，容器内 `caddy reload` 仍读取旧挂载
 - VPS Caddy 访问日志写入 `/var/log/caddy/access.log`，不输出到 `docker logs caddy`
@@ -42,21 +42,21 @@ VPS agent / 集群 AppSec / 远程 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL 
 
 - 查看组件状态与日志
   ```bash
-  mise exec -- kubectl -n security get pods,svc,pvc | grep crowdsec
-  mise exec -- kubectl -n security logs deploy/crowdsec-lapi --tail=200
-  mise exec -- kubectl -n security describe helmrelease crowdsec
+  mise exec -- kubectl --context home -n security get pods,svc,pvc | grep crowdsec
+  mise exec -- kubectl --context home -n security logs deploy/crowdsec-lapi --tail=200
+  mise exec -- kubectl --context home -n security describe helmrelease crowdsec
   ```
 - 查看与手动解封 decisions
   ```bash
-  mise exec -- kubectl -n security exec deploy/crowdsec-lapi -- cscli decisions list
-  mise exec -- kubectl -n security exec deploy/crowdsec-lapi -- cscli decisions list --origin crowdsec
-  mise exec -- kubectl -n security exec deploy/crowdsec-lapi -- cscli decisions delete -i <IP>
+  mise exec -- kubectl --context home -n security exec deploy/crowdsec-lapi -- cscli decisions list
+  mise exec -- kubectl --context home -n security exec deploy/crowdsec-lapi -- cscli decisions list --origin crowdsec
+  mise exec -- kubectl --context home -n security exec deploy/crowdsec-lapi -- cscli decisions delete -i <IP>
   ```
 - 查看 alerts 与 bouncers
   ```bash
-  mise exec -- kubectl -n security exec deploy/crowdsec-lapi -- cscli alerts list --since 6h
-  mise exec -- kubectl -n security exec deploy/crowdsec-lapi -- cscli alerts inspect <ALERT_ID> -d
-  mise exec -- kubectl -n security exec deploy/crowdsec-lapi -- cscli bouncers list
+  mise exec -- kubectl --context home -n security exec deploy/crowdsec-lapi -- cscli alerts list --since 6h
+  mise exec -- kubectl --context home -n security exec deploy/crowdsec-lapi -- cscli alerts inspect <ALERT_ID> -d
+  mise exec -- kubectl --context home -n security exec deploy/crowdsec-lapi -- cscli bouncers list
   ```
 - 查看集群 AppSec 已加载规则与日志采集指标
   ```bash
@@ -94,7 +94,7 @@ VPS agent / 集群 AppSec / 远程 AppSec -> 集群 CrowdSec LAPI -> PostgreSQL 
 - Caddy 报错 `appsec component not authenticated: 401 Unauthorized` → 排查 VPS `crowdsec-agent` 到集群 LAPI `HEAD /v1/decisions/stream` 的连通性与 API key，短暂出现多为 agent 重启窗口
   ```bash
   ssh <VPS_HOST> 'docker logs crowdsec-agent --since 10m | grep -Ei "unauthorized|invalid API key|Error checking auth|decisions/stream"'
-  mise exec -- kubectl -n security logs deploy/crowdsec-lapi --since=10m | grep 'HEAD /v1/decisions/stream'
+  mise exec -- kubectl --context home -n security logs deploy/crowdsec-lapi --since=10m | grep 'HEAD /v1/decisions/stream'
   ```
 - 区分拦截来源 → 401 为 AppSec 鉴权失败，403 可能来自业务、Caddy（CrowdSec/AppSec）或 Envoy Gateway GeoIP `SecurityPolicy`，429 来自限流
 - 误判自家出口 IP → 通过 `cscli alerts inspect <ALERT_ID> -d` 区分本地生成（`Kind: crowdsec`）与社区情报（`Source: CAPI`），确认出口 IP 时交叉比对国内回显、代理回显与 VPS Caddy access log 中的 `client_ip`

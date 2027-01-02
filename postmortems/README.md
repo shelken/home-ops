@@ -1,6 +1,6 @@
 # Postmortems
 
-只保留根因不显然、会复发、护栏落不进代码的事故。其余教训在对应运维文档或 `.agents/skills/k8s-incident-analysis/REFERENCE.md`，排障时先按症状查文档
+只保留根因不显然、会复发、护栏落不进代码的事故。其余教训与排查入口见 [运维笔记与排障速查](../docs/runbooks/operations-notes.md)，排障时先按症状查文档
 
 | 症状关键词 | 组件 | 报告 |
 | --- | --- | --- |

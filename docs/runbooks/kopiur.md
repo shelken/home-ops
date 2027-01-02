@@ -77,7 +77,7 @@ mise exec -- kubectl --context home exec -n kopiur-system deploy/kopia -- kopia 
 查看云端复制快照（均位于 `kopiur-system`）：
 
 ```bash
-mise exec -- kubectl -n kopiur-system get snapshot -l kopiur.home-operations.com/origin=replicated
+mise exec -- kubectl --context home -n kopiur-system get snapshot -l kopiur.home-operations.com/origin=replicated
 ```
 
 临时挂载 PVC 查看数据：
