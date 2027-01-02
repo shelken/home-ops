@@ -40,6 +40,8 @@ spec:
       concurrentAutomaticEngineUpgradePerNodeLimit: "1"
       # 保留 instance-manager 的运行保障；历史峰值表明不应为消除容量告警继续下调。
       guaranteedInstanceManagerCPU: '{"v1":"8","v2":"8"}'
+      # 允许对 detached 多副本卷（如 KEDA 缩容到 0 的服务）在缺副本时自动离线重建，避免节点维护被 PDB 阻塞。
+      offlineReplicaRebuilding: "true"
       # orphan replica data 不是业务状态，保留 5 分钟用于误判缓冲，之后由 Longhorn 自动清理。
       orphanResourceAutoDeletion: replica-data
       orphanResourceAutoDeletionGracePeriod: "300"
