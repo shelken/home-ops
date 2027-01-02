@@ -24,10 +24,11 @@ spec:
       target:
         group: gateway.envoyproxy.io
         kind: SecurityPolicy
-  # 观察期内复用旧栈的 alertmanager-secret，清理旧栈时把 ExternalSecret 迁入本目录
   dependsOn:
-    - name: kube-prometheus-stack
-      namespace: *namespace
+    - name: longhorn
+      namespace: longhorn-system
+    - name: bitwarden-store
+      namespace: external-secrets
   interval: 1h
   path: ./k8s/apps/observability/victoria-metrics/app
   prune: true

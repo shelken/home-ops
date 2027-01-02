@@ -12,7 +12,6 @@ resources:
   - gatus/ks.yaml
   - grafana/ks.yaml
   - keda/ks.yaml
-  - kube-prometheus-stack/ks.yaml
   # - clash-exporter/ks.yaml
   - silence-operator/ks.yaml
   - victoria-metrics/ks.yaml
