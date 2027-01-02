@@ -72,16 +72,6 @@ spec:
             "ips": ["192.168.6.58/24"],
             "mac": "02:1A:7C:8E:4F:B3"
           }]
-      affinity:
-        nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              preference:
-                matchExpressions:
-                  - key: kubernetes.io/hostname
-                    operator: In
-                    values:
-                      - homelab-1
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
